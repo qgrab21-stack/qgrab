@@ -1,0 +1,69 @@
+{# Support Assistant widget markup — the floating
+   "AI Assistant" button (QGrab's own animated Q-orb avatar
+   since 2026-11-16 — pure SVG/CSS, NOT a ghost and not the
+   old robot emoji) and its chat panel. Included once on
+   the main pages (home, platform, script-prompt), next to the
+   matching script in _assistantjs.html. The owner asked for a
+   ROBOT face and the readable word "AI Assistant" (renamed
+   from "Assistant" 2026-11-08.12) — never a chat-dots icon —
+   so every visitor understands what it is.
+   Styles live in _extras.html (.asst-*), but the composer's
+   critical layout (2026-11-08.7) is INLINE on the elements:
+   the site's global mobile rule .btn{width:100%} used to
+   defeat the stylesheet's flex sizing on phones and crush
+   the input — inline styles cannot be overridden that way.
+   "Talk to Support" sits in the panel HEADER (owner's
+   placement), beside the title; the version label under the
+   panel shows which build a phone is actually running. #}
+<button type="button" class="asst-fab" id="asstBtn"
+        aria-haspopup="dialog" aria-expanded="false"
+        aria-controls="asstPanel">
+<svg class="asst-orb" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g class="qorb-ring"><circle cx="24" cy="24" r="21.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 6" opacity=".65"/><circle cx="24" cy="2.5" r="2.6" fill="var(--accent2)"/></g><circle cx="24" cy="25" r="15.5" style="fill:var(--accent)"/><circle class="qorb-eye" cx="18.5" cy="22" r="2.1" fill="#fff"/><circle class="qorb-eye" cx="29.5" cy="22" r="2.1" fill="#fff"/><path d="M18.5 29.5c1.8 2 3.6 2.8 5.5 2.8s3.7-.8 5.5-2.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M32.5 34 38.5 40" stroke="var(--accent2)" stroke-width="3.4" stroke-linecap="round"/></svg>
+  <span class="asst-fab-label">AI Assistant</span>
+</button>
+<div class="asst-panel" id="asstPanel" style="display:none"
+     role="dialog" aria-label="QGrab Assistant">
+  <div class="asst-head">
+    <span class="asst-title"><svg class="asst-orb asst-orb-sm" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g class="qorb-ring"><circle cx="24" cy="24" r="21.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 6" opacity=".65"/><circle cx="24" cy="2.5" r="2.6" fill="var(--accent2)"/></g><circle cx="24" cy="25" r="15.5" style="fill:var(--accent)"/><circle class="qorb-eye" cx="18.5" cy="22" r="2.1" fill="#fff"/><circle class="qorb-eye" cx="29.5" cy="22" r="2.1" fill="#fff"/><path d="M18.5 29.5c1.8 2 3.6 2.8 5.5 2.8s3.7-.8 5.5-2.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M32.5 34 38.5 40" stroke="var(--accent2)" stroke-width="3.4" stroke-linecap="round"/></svg>QGrab Assistant</span>
+    <span class="asst-head-actions">
+      <button type="button" class="asst-support-btn" id="asstSupportBtn">Talk to Support</button>
+      <button type="button" class="asst-close" id="asstClose"
+              aria-label="Close assistant">✕</button>
+    </span>
+  </div>
+  <div class="asst-view" id="asstChatView">
+    <p class="asst-note">Ask me anything about QGrab — downloads, tools, plans.</p>
+    <div class="asst-msgs" id="asstMsgs" style="direction:ltr"></div>
+    <div class="asst-status" id="asstStatus" role="status"></div>
+    <div class="asst-chip" id="asstChip" hidden>
+      <img class="asst-chip-img" id="asstChipImg" alt="Attached photo preview">
+      <span class="asst-chip-name" id="asstChipName"></span>
+      <button type="button" class="asst-chip-x" id="asstChipRemove"
+              aria-label="Remove attached photo" title="Remove photo">✕</button>
+    </div>
+    <form class="asst-form" id="asstForm" style="display:flex;gap:8px;align-items:stretch">
+      <input id="asstInput" type="text" maxlength="500" dir="auto" data-voice="1"
+             style="flex:1 1 auto;min-width:0;width:auto;min-height:44px;font-size:16px;color:var(--text);background:var(--bg2)"
+             autocomplete="off" placeholder="Type your question..."
+             aria-label="Your question">
+      <button type="button" class="asst-attach" id="asstAttach"
+              aria-label="Attach a photo" title="Attach a photo">📎</button>
+      <input id="asstFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      <button class="btn asst-send" id="asstSend" type="submit"
+              style="flex:0 0 auto;width:auto;min-height:44px;padding:0 14px">Send</button>
+    </form>
+  </div>
+  <form class="asst-view" id="asstSupportForm" style="display:none">
+    <p class="asst-note">Tell us your problem and your email — a real person reads every message and replies to your email within 24–48 hours.</p>
+    <input id="asstSupEmail" type="email" maxlength="254"
+           autocomplete="email" placeholder="Your email"
+           aria-label="Your email">
+    <textarea id="asstSupMsg" rows="4" maxlength="2000"
+              placeholder="Describe your problem (at least 10 characters)"
+              aria-label="Your message"></textarea>
+    <button class="btn" id="asstSupSend" type="submit">Send to Support</button>
+    <div class="asst-status" id="asstSupStatus" role="status"></div>
+    <button type="button" class="asst-back" id="asstBackBtn">← Back to chat</button>
+  </form>
+  <div class="asst-ver" id="asstVer">QGrab Assistant · v2026-11-20.41</div>
+</div>

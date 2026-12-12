@@ -1,0 +1,46 @@
+<div class="grab sp-box">
+  <form id="spForm">
+    <div class="grab-row">
+      <input id="spUrl" type="url" inputmode="url" autocomplete="off" data-voice="1"
+             placeholder="{{ t.sp_ph }}" required>
+    </div>
+    <div class="sp-btns">
+      <button class="btn" id="spBtnScript" type="button">{{ t.sp_btn_script }}</button>
+      <button class="btn" id="spBtnPrompts" type="button">{{ t.sp_btn_prompts }}</button>
+    </div>
+  </form>
+  <div class="hint">{{ t.sp_note }}</div>
+  <div class="sp-quota hint">
+    <div id="spLeftScript"></div>
+    <div id="spLeftPrompts"></div>
+    <div id="spRefreshAt"></div>
+  </div>
+  <div class="spinner" id="spSpinner"></div>
+  <div class="sp-error" id="spError"></div>
+  <div class="sp-toast" id="spToast" role="status"></div>
+  <div id="spResult">
+    <div class="sp-pane">
+      <div class="sp-pane-head">
+        <h2>{{ t.sp_script_h }}</h2>
+        <button type="button" class="sp-copy" id="spCopyScript">{{ t.sp_copy }}</button>
+      </div>
+      <textarea class="sp-out sp-script-edit" id="spScript" rows="14"
+                spellcheck="false"></textarea>
+      <div class="hint sp-edit-hint">{{ t.sp_edit_hint }}</div>
+      <div class="sp-actions">
+        <button type="button" class="sp-copy" id="spDlScript">{{ t.sp_download }}</button>
+      </div>
+    </div>
+    <div class="sp-pane">
+      <div class="sp-pane-head">
+        <h2>{{ t.sp_prompts_h }}</h2>
+        <button type="button" class="sp-copy" id="spCopyPrompts">{{ t.sp_copy }}</button>
+      </div>
+      <div id="spPrompts"></div>
+      <div class="sp-actions">
+        <button type="button" class="sp-copy" id="spDlPrompts">{{ t.sp_download }}</button>
+        <button type="button" class="sp-copy" id="spRegenPrompts">{{ t.sp_regenerate }}</button>
+      </div>
+    </div>
+  </div>
+</div>

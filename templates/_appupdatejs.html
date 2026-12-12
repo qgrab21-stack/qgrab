@@ -1,0 +1,217 @@
+{# "Update App" button logic — the on-demand refresh for the
+   installed PWA, included on every page that carries the
+   footer (home, platform, tool pages). Its toast hides itself
+   after a few seconds — the site's established .sp-toast
+   behaviour. #}
+<script>
+/* --- "Update App" button (footer only — the owner's order
+   2026-11-08.11 removed the header twin; the bottom copy is
+   the one and only Update App button) ---
+   The installed PWA's on-demand refresh, the owner's model: a
+   user who presses Update gets today's version immediately; a
+   user who never presses is never disturbed. The press fetches
+   /api/version with cache:"no-store" (the endpoint itself is
+   also served no-store) and compares it with the version this
+   browser last recorded (localStorage "qgrab_app_version"):
+   - equal  -> a toast says the app is already latest; no reload.
+   - differ -> the service worker is asked to update, EVERY
+     Cache Storage entry is deleted (the shell cache name is
+     static — "qgrab-shell-v7" — so clearing is what guarantees
+     the reload cannot be answered by the old shell), the new
+     version is recorded, a one-shot sessionStorage flag is set,
+     and the page reloads; on the way back in, the flag produces
+     the "App updated" toast and is cleared.
+   - fetch fails (offline) -> a toast explains, button restored.
+   Feedback reuses the site's .sp-toast styling/mechanism: the
+   SP section's own #spToast element when the page has one, a
+   same-class element created on the fly when it does not
+   (platform pages). No timers count anything down — the toast
+   simply hides itself after a few seconds. */
+(function () {
+  var footBtn = document.getElementById('appUpdateBtn');
+
+  var toastTimer = null;
+  function toastEl() {
+    var t = document.getElementById('spToast') ||
+            document.getElementById('appToast');
+    if (!t && document.body) {
+      t = document.createElement('div');
+      t.className = 'sp-toast';
+      t.id = 'appToast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    return t;
+  }
+  function showToast(msg) {
+    var t = toastEl();
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 4500);
+  }
+
+  /* Arriving back from an update reload: say so once. */
+  try {
+    if (window.sessionStorage &&
+        window.sessionStorage.getItem('qgrab_just_updated') === '1') {
+      window.sessionStorage.removeItem('qgrab_just_updated');
+      showToast('App updated — you now have the latest version ✔');
+    }
+  } catch (e) { /* storage unavailable: nothing to announce */ }
+
+  var buttons = [];
+  if (footBtn) buttons.push(footBtn);
+  if (!buttons.length) return;
+  var busy = false;
+  function setBusy(on) {
+    busy = on;
+    buttons.forEach(function (b) {
+      b.disabled = on;
+      var span = b.querySelector ? b.querySelector('span') : null;
+      var label = span || b;
+      if (on) {
+        if (!b.dataset.label) b.dataset.label = label.textContent;
+        label.textContent = 'Checking…';
+      } else if (b.dataset.label) {
+        label.textContent = b.dataset.label;
+      }
+    });
+  }
+  async function doUpdate() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      var resp = await fetch('/api/version', { cache: 'no-store' });
+      if (!resp || !resp.ok) throw new Error('bad response');
+      var data = await resp.json();
+      var version = data && data.version;
+      if (!version) throw new Error('no version');
+      var current = null;
+      try { current = window.localStorage.getItem('qgrab_app_version'); }
+      catch (e) { /* treated as unset: the update path runs */ }
+      if (current === version) {
+        showToast('You already have the latest version.');
+        setBusy(false);
+        return;
+      }
+      try {
+        if ('serviceWorker' in window.navigator &&
+            window.navigator.serviceWorker.getRegistration) {
+          var reg = await window.navigator.serviceWorker.getRegistration();
+          if (reg && reg.update) await reg.update();
+        }
+      } catch (e) { /* a failed SW poke never blocks the refresh */ }
+      try {
+        if (typeof caches !== 'undefined' && caches.keys) {
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }
+      } catch (e) { /* same: clearing is best-effort, reload decides */ }
+      try {
+        window.localStorage.setItem('qgrab_app_version', version);
+        window.sessionStorage.setItem('qgrab_just_updated', '1');
+      } catch (e) { /* the reload still brings the fresh shell */ }
+      window.location.reload();
+    } catch (e) {
+      showToast("Couldn't check for updates — please check your connection and try again.");
+      setBusy(false);
+    }
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', doUpdate); });
+})();
+</script>
+<script>
+/* --- App update gate — qgrab-migration-41 (build 2026-11-20.41) ---
+   Internal note (never shown to visitors): this build's update
+   destination is https://qgrab-lrin.onrender.com; the account
+   behind the OLD address (qgrab.onrender.com) was closed by Google,
+   so the old site can never receive another update the normal way.
+   This block is INERT on every host except the old address.
+   Owner's order (2026-11-20, strengthening 2026-11-19): on the old
+   address the update notice must be a BLOCKING gate, not a polite
+   prompt — the moment any page opens there, a single update card
+   appears in the exact centre of the screen over a full-screen
+   cover, and the site behind it cannot be used at all (no clicks,
+   no scrolling, no downloads) until the visitor taps "Update Now"
+   and continues at the update destination. There is deliberately
+   NO dismiss button, no close control and no session bypass: the
+   only way forward is the update. The visible wording stays a
+   plain app update, exactly as the owner ordered — it never says
+   anything about addresses changing. */
+(function () {
+  if (window.location.hostname !== 'qgrab.onrender.com') return;
+  var NEW_BASE = 'https://qgrab-lrin.onrender.com';
+
+  function newUrl() {
+    return NEW_BASE + window.location.pathname + window.location.search;
+  }
+
+  var css = document.createElement('style');
+  css.textContent =
+    '#qgrabMigOverlay{position:fixed;inset:0;z-index:100000;display:flex;' +
+    'align-items:center;justify-content:center;background:rgba(0,0,0,.62);' +
+    'padding:18px}' +
+    '#qgrabMigCard{background:#fff;color:#14202b;max-width:420px;width:100%;' +
+    'border-radius:16px;padding:26px 22px;text-align:center;' +
+    'box-shadow:0 18px 50px rgba(0,0,0,.35)}' +
+    '#qgrabMigCard h2{margin:0 0 10px;font-size:21px}' +
+    '#qgrabMigCard p{margin:0 0 18px;font-size:14.5px;line-height:1.55;' +
+    'color:#3c4a57}' +
+    '#qgrabMigGo{display:block;background:#0b5cad;color:#fff;font-weight:700;' +
+    'font-size:16px;padding:13px 16px;border-radius:12px;' +
+    'text-decoration:none}';
+  document.head.appendChild(css);
+
+  function lockScroll() {
+    try {
+      document.documentElement.style.overflow = 'hidden';
+      if (document.body) document.body.style.overflow = 'hidden';
+    } catch (e) { /* the cover alone already blocks use */ }
+  }
+
+  function buildUi() {
+    if (!document.body) return;
+    if (document.getElementById('qgrabMigOverlay')) return;
+    lockScroll();
+    var overlay = document.createElement('div');
+    overlay.id = 'qgrabMigOverlay';
+    overlay.innerHTML =
+      '<div id="qgrabMigCard" role="dialog" aria-modal="true">' +
+      '<h2>QGrab Update</h2>' +
+      '<p>A new version of QGrab is ready. This update brings voice ' +
+      'search, new tools and a smoother experience. To keep using ' +
+      'QGrab, tap Update Now \u2014 it only takes a few seconds, and ' +
+      'you can continue right where you left off.</p>' +
+      '<a id="qgrabMigGo" href="#">Update Now</a></div>';
+    document.body.appendChild(overlay);
+    overlay.querySelector('#qgrabMigGo').addEventListener('click',
+      function (ev) {
+        ev.preventDefault();
+        window.location.href = newUrl();
+      });
+  }
+  if (document.body) buildUi();
+  else document.addEventListener('DOMContentLoaded', buildUi);
+
+  /* Second layer: even if the cover were somehow removed, every
+     interaction on this host is stopped and the gate is re-shown.
+     The only click allowed through is the update button itself. */
+  function guard(ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest('#qgrabMigGo')) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    buildUi();
+    var overlay = document.getElementById('qgrabMigOverlay');
+    if (overlay) overlay.style.display = 'flex';
+    lockScroll();
+  }
+  document.addEventListener('click', guard, true);
+  document.addEventListener('submit', guard, true);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); }
+  }, true);
+})();
+</script>

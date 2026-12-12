@@ -1,0 +1,628 @@
+  /* specs table (Addition 1) */
+  .specs{max-width:640px;margin:0 auto;background:var(--card);border:1px solid var(--line);
+         border-radius:16px;overflow:hidden;box-shadow:0 10px 26px var(--sh-soft);text-align:left}
+  .spec{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}
+  .spec:last-child{border-bottom:0}
+  .spec .sic{font-size:1.15rem;width:26px;text-align:center;flex:none}
+  .spec .sl{font-weight:700;min-width:104px;flex:none}
+  .spec .sv{color:var(--muted)}
+  .spec .sv small{font-size:.8rem}
+  @media (max-width:560px){ .spec .sl{min-width:82px} .spec{padding:12px 14px} }
+
+  /* Header layout (2026-11-08.11 — the owner's order): brand
+     group LEFT (logo + "QGrab" wordmark) and the day/night
+     toggle + three-dot menu together
+     as ONE cluster in the RIGHT corner. NO center slot and NO
+     "Update App" button in the header at all — Update App
+     lives only at the BOTTOM of the page (the footer copy).
+     .nav itself is defined per page (a wrapping flex row,
+     gap >= 16px, justify-content:space-between); the slots
+     are shared by every page with the full header, so they
+     live here. */
+  .brand-side{display:flex;align-items:center;gap:14px;min-width:0;flex:none}
+  .nav-right{display:flex;align-items:center;gap:10px;flex:none}
+  .nav-right .hmenu{margin-left:0;margin-right:0}
+
+  /* header controls: day/night toggle + three-dot menu (header round) */
+  .hnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .theme-toggle{display:inline-flex;align-items:center;justify-content:center;
+    width:36px;height:36px;border-radius:999px;flex:none;padding:0;cursor:pointer;
+    background:var(--bg2);border:1.5px solid var(--line);color:var(--accent2)}
+  .theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  .theme-toggle svg{width:19px;height:19px;display:block}
+  .theme-toggle .ic-moon{display:none}
+  .theme-toggle .ic-eye{display:none}
+  html[data-theme="light"] .theme-toggle .ic-moon{display:block}
+  html[data-theme="light"] .theme-toggle .ic-sun{display:none}
+  html[data-theme="eyecare"] .theme-toggle .ic-eye{display:block}
+  html[data-theme="eyecare"] .theme-toggle .ic-sun{display:none}
+  html[data-theme="eyecare"] .theme-toggle .ic-moon{display:none}
+  .hmenu{position:relative;display:inline-block;margin-left:10px}
+  .hmenu-btn{display:inline-flex;align-items:center;justify-content:center;
+    width:36px;height:36px;border-radius:999px;flex:none;padding:0;cursor:pointer;
+    background:var(--bg2);border:1.5px solid var(--line);color:var(--muted)}
+  .hmenu-btn:hover{border-color:var(--accent);color:var(--text)}
+  .hmenu-btn svg{width:19px;height:19px;display:block}
+  .hmenu-panel{position:absolute;top:calc(100% + 10px);right:0;width:232px;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:8px;z-index:50;box-shadow:0 16px 34px var(--sh-strong);text-align:left}
+  .hmenu-panel[hidden]{display:none}
+  .hmenu-panel>a{display:block;color:var(--text);font-weight:600;font-size:.95rem;
+    padding:9px 11px;border-radius:9px;margin:0;white-space:nowrap}
+  .hmenu-panel>a:hover{background:var(--bg2)}
+  .hmenu-sec{border-top:1px solid var(--line);margin-top:6px;padding:10px 11px 5px;
+    color:var(--muted);font-size:.78rem;font-weight:800;letter-spacing:1.2px;
+    text-transform:uppercase}
+  .hmenu-langs{max-height:264px;overflow:auto}
+  .hmenu-langs a{display:block;color:var(--muted);padding:7px 11px;border-radius:8px;
+    font-size:.92rem;margin:0;white-space:nowrap}
+  .hmenu-langs a:hover{background:var(--bg2);color:var(--text)}
+  .hmenu-langs a.on{color:var(--text);font-weight:700}
+  [dir="rtl"] .hmenu{margin-left:0;margin-right:10px}
+  [dir="rtl"] .hmenu-panel{right:auto;left:0;text-align:right}
+
+  /* Tools dropdown (2026-11-16.26, the owner's order): the
+     nav "Tools" item is a dropdown listing EVERY tool,
+     grouped like the Tools Hub, so a visitor picks one tool
+     and lands on it directly. Styled after the three-dot
+     menu panel above so it feels native in all three
+     themes (light / dark / eyecare all ride the same vars).
+     Item rules are prefixed with .tmenu-panel so they beat
+     the per-page ".nav nav a" boilerplate. */
+  .tmenu{position:relative;display:inline-block}
+  .tmenu-btn{display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+    background:none;border:0;font:inherit;text-align:left}
+  .tmenu-btn .tchev{width:13px;height:13px;flex:none;
+    transition:transform .18s ease}
+  .tmenu-btn.open .tchev{transform:rotate(180deg)}
+  .tmenu-panel{position:absolute;top:calc(100% + 10px);left:0;width:258px;
+    max-width:calc(100vw - 16px);max-height:min(80vh,620px);overflow:auto;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:8px;z-index:60;box-shadow:0 16px 34px var(--sh-strong);
+    text-align:left}
+  .tmenu-panel[hidden]{display:none}
+  .tmenu-panel .tmenu-sec{padding:9px 11px 4px;color:var(--muted);
+    font-size:.72rem;font-weight:800;letter-spacing:1.2px;
+    text-transform:uppercase}
+  .tmenu-panel .tmenu-sec:first-child{padding-top:3px}
+  .tmenu-panel .tmenu-item{display:block;color:var(--text);font-weight:600;
+    font-size:.93rem;padding:7px 11px;border-radius:9px;margin:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tmenu-panel .tmenu-item:hover{background:var(--bg2);color:var(--accent)}
+  .tmenu-panel .tmenu-all{display:block;border-top:1px solid var(--line);
+    margin:6px 0 0;padding:9px 11px 5px;color:var(--accent);
+    font-weight:700;font-size:.9rem;white-space:nowrap}
+  .tmenu-panel .tmenu-all:hover{color:var(--text)}
+  [dir="rtl"] .tmenu-panel{text-align:right}
+  /* flash that points at the control a nav-dropdown pick
+     activated (Script / Prompts buttons in the SP tool) */
+  .tool-flash{animation:qgToolFlash 1.4s ease}
+  @keyframes qgToolFlash{0%,60%{box-shadow:0 0 0 3px var(--accent)}
+    100%{box-shadow:0 0 0 0 transparent}}
+  @media (prefers-reduced-motion: reduce){
+    .tool-flash{animation:none}
+    .tmenu-btn .tchev{transition:none} }
+
+  /* Responsive nav (2026-11-16.26, the owner's order): on
+     DESKTOP widths the header menu stays exactly as it was —
+     the whole row in front, and the Menu (hamburger) button
+     never renders. On PHONE widths (<= 820px) the row
+     collapses behind the Menu button; tapping it opens the
+     same nav as a stacked panel, and inside that panel the
+     Tools dropdown stops floating and expands INLINE
+     (accordion-style) so a tool can still be picked and
+     opened. The theme / three-dot cluster rides at the
+     panel's end when it is open. */
+  .nav-burger{display:none;align-items:center;gap:7px;cursor:pointer;
+    background:var(--bg2);border:1.5px solid var(--line);color:var(--text);
+    font:inherit;font-weight:700;font-size:.92rem;
+    padding:7px 13px;border-radius:999px;flex:none}
+  .nav-burger:hover{border-color:var(--accent)}
+  .nav-burger svg{width:17px;height:17px;display:block}
+  @media (max-width:820px){
+    .nav-burger{display:inline-flex}
+    .hnav{display:none}
+    .hnav.nav-open{display:flex;flex-direction:column;
+      align-items:stretch;flex-basis:100%;gap:2px;
+      padding:8px 0 6px}
+    .hnav.nav-open .nav-link{display:block;padding:10px 9px}
+    .hnav.nav-open .tmenu{display:block}
+    .hnav.nav-open .tmenu-btn{display:flex;width:100%;
+      justify-content:space-between;padding:10px 9px}
+    .hnav.nav-open .tmenu-panel{position:static;width:auto;
+      max-width:none;max-height:none;overflow:visible;
+      box-shadow:none;border:0;background:transparent;
+      border-radius:0;padding:0 0 4px 14px}
+    .hnav.nav-open .tmenu-panel .tmenu-item{padding:9px 11px}
+    .hnav.nav-open .nav-right{margin-top:6px;padding:4px 9px 2px}
+  }
+
+  /* (2026-11-08.12 — the owner's order: NO Install App button
+     in the header, and the install guide sheet that only it
+     could open is retired with it. Installing now lives only
+     in the homepage's #install section: its own button, shown
+     by the homepage script when the browser offers an install
+     prompt, plus the always-visible manual steps.) */
+
+  /* RTL: keep layout intact, keep the URL field LTR */
+  [dir="rtl"] .hint{text-align:right}
+  [dir="rtl"] .grab input{direction:ltr;text-align:left}
+  [dir="rtl"] .specs{text-align:right}
+  [dir="rtl"] .foot-grid{text-align:right}
+  [dir="rtl"] .install .steps-mini{text-align:right}
+  [dir="rtl"] .install .steps-mini li{margin:4px 18px 4px 0}
+  [dir="rtl"] #result,[dir="rtl"] #error{text-align:right}
+  [dir="rtl"] .vid-head h2,[dir="rtl"] .faq summary{text-align:right}
+
+  /* grouped format list + captions row (features round) */
+  .fgroup{font-weight:800;font-size:.95rem;margin:14px 0 4px;color:var(--text)}
+  .fgroup:first-child{margin-top:0}
+  .capsrow{flex-wrap:wrap;justify-content:flex-start}
+  .capsrow select{background:var(--bg);color:var(--text);border:1.5px solid var(--line);
+    border-radius:8px;padding:8px 10px;font-size:.92rem;max-width:100%}
+  .capsrow a{background:var(--ok);color:#fff;font-weight:700;font-size:.9rem;
+    padding:8px 14px;border-radius:8px;white-space:nowrap}
+
+  /* all-tools list (features round) */
+  .tools{display:flex;flex-direction:column;gap:9px;max-width:660px;margin:0 auto;text-align:left}
+  .tool{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:13px 16px;color:var(--text);
+    transition:transform .15s ease,border-color .15s ease}
+  .tool:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .tool .tic{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center}
+  .tool .tic svg{width:26px;height:26px}
+  .tool .tt{display:block;font-weight:700}
+  .tool .tp{display:block;color:var(--muted);font-size:.88rem}
+  .tool .arr{margin-left:auto;color:var(--accent);font-weight:800;font-size:1.1rem;flex:none}
+  [dir="rtl"] .tools{text-align:right}
+  [dir="rtl"] .tool .arr{margin-left:0;margin-right:auto;transform:scaleX(-1)}
+
+  /* ratings & reviews (features round) */
+  .rate-box{max-width:660px;margin:0 auto;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:22px;box-shadow:0 10px 26px var(--sh-soft);text-align:left}
+  [dir="rtl"] .rate-box{text-align:right}
+  .rate-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .stars-view{position:relative;display:inline-block;font-size:1.55rem;line-height:1;
+    color:var(--star-off);letter-spacing:3px;white-space:nowrap}
+  .stars-fill{position:absolute;top:0;left:0;overflow:hidden;color:var(--star);white-space:nowrap}
+  [dir="rtl"] .stars-fill{left:auto;right:0}
+  .rate-num{font-size:1.35rem;font-weight:800}
+  .rate-count{color:var(--muted);font-size:.92rem}
+  .rate-form{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .rate-label{font-weight:700;font-size:.92rem}
+  .star-input{display:flex;gap:4px}
+  .star-input button{background:none;border:0;padding:0 2px;font-size:1.9rem;line-height:1;
+    color:var(--star-off);cursor:pointer}
+  .star-input button.on{color:var(--star)}
+  .rate-form input,.rate-form textarea{background:var(--bg);border:1.5px solid var(--line);
+    border-radius:10px;color:var(--text);font-size:.95rem;padding:11px 12px;outline:none;
+    font-family:inherit;width:100%;resize:vertical}
+  .rate-form input:focus,.rate-form textarea:focus{border-color:var(--accent)}
+  .rate-form .btn{align-self:flex-start}
+  .rate-msg{color:var(--muted);font-size:.92rem;margin-top:12px}
+  .rate-msg.ok{color:var(--ok);font-weight:600}
+  .rate-reviews-h{font-size:1.05rem;margin:20px 0 10px}
+  .reviews{display:flex;flex-direction:column;gap:9px}
+  .review{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .review-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .review-stars{color:var(--star);letter-spacing:1px}
+  .review-date{color:var(--muted);font-size:.8rem;margin-left:auto}
+  [dir="rtl"] .review-date{margin-left:0;margin-right:auto}
+  .review-text{color:var(--muted);font-size:.93rem;margin-top:6px;white-space:pre-line}
+
+  /* video -> script + prompts tool (this round) */
+  .sp-box{max-width:none;margin-left:auto;margin-right:auto;text-align:left}
+  [dir="rtl"] .sp-box{text-align:right}
+  /* roomier tool (owner: the paste box was too small to read in):
+     a tall URL field and slimmer card padding on phones */
+  .sp-box #spUrl{font-size:16px;padding:17px 16px}
+  @media (max-width:560px){ .sp-box{padding:14px 10px} }
+  /* two generation buttons (Create Script / Create Prompts) */
+  .sp-btns{display:flex;gap:10px;margin-top:10px}
+  .sp-btns .btn{flex:1}
+  @media (max-width:560px){ .sp-btns{flex-direction:column} }
+  /* the script preview is an editable box in the pane's own style;
+     a tall reading area so a full script can be read comfortably */
+  textarea.sp-out{width:100%;box-sizing:border-box;resize:vertical;
+    min-height:340px;height:45vh;max-height:85vh}
+  .sp-edit-hint{text-align:left;margin-top:8px}
+  [dir="rtl"] .sp-edit-hint{text-align:right}
+  /* Download / Regenerate row under a pane */
+  .sp-actions{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .sp-error{display:none;margin-top:16px;background:var(--err-bg);border:1px solid var(--err-line);
+    color:var(--err-text);padding:12px 14px;border-radius:10px;font-size:.95rem}
+  /* "this takes about 2-3 minutes" toast: shown when a job
+     starts, fades itself after ~5s, informational only — it
+     never blocks or gates the result */
+  /* "Update App" footer button: asks /api/version and
+     refreshes the installed app's shell on demand — the logic
+     lives in _appupdatejs.html. */
+  .app-update-foot{background:var(--bg2);border:1px solid var(--line);
+    color:var(--text);border-radius:9px;font-weight:700;font-size:.9rem;
+    padding:9px 16px;cursor:pointer;font-family:inherit}
+  .app-update-foot:active{transform:scale(.98)}
+  .app-update-foot:disabled{opacity:.6;cursor:default}
+  .sp-toast{display:none;position:fixed;left:50%;bottom:22px;
+    transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);
+    background:var(--card);color:var(--text);border:1px solid var(--line);
+    border-radius:12px;padding:12px 18px;box-shadow:0 14px 36px var(--sh-strong);
+    font-size:.95rem;text-align:center;animation:sp-toast-in .25s ease-out}
+  @keyframes sp-toast-in{from{opacity:0}to{opacity:1}}
+  /* Support Assistant: floating button + chat panel
+     (markup in _assistant.html, logic in _assistantjs.html).
+     z-index 40/45: above page content, below the toast (60)
+     and the player modal (60). */
+  .asst-fab{position:fixed;right:20px;bottom:20px;z-index:40;
+    display:flex;align-items:center;gap:8px;border-radius:999px;
+    padding:10px 18px 10px 14px;background:var(--card);
+    border:1.5px solid var(--accent);color:var(--text);
+    box-shadow:0 12px 30px var(--sh-strong);cursor:pointer;
+    font-family:inherit}
+  .asst-fab:hover{border-color:var(--accent2)}
+  .asst-fab:active{transform:scale(.97)}
+  .asst-fab-emoji{font-size:1.3rem;line-height:1}
+  .asst-fab-label{font-weight:800;font-size:.95rem}
+  [dir="rtl"] .asst-fab{right:auto;left:20px}
+  /* Portrait chat sheet (2026-11-08 phone fix): the panel used
+     to size itself to its content with no working scroll area,
+     which crushed the composer into a tiny blank box. It is now
+     a fixed-height portrait sheet — header on top, scrolling
+     messages in the middle, composer pinned at the bottom. */
+  .asst-panel{position:fixed;right:12px;bottom:86px;z-index:45;
+    width:min(430px,calc(100vw - 24px));height:min(80vh,660px);
+    display:flex;flex-direction:column;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 18px 44px var(--sh-strong);overflow:hidden}
+  [dir="rtl"] .asst-panel{right:auto;left:12px}
+  .asst-head{display:flex;align-items:center;justify-content:space-between;
+    padding:12px 14px;border-bottom:1px solid var(--line);
+    background:var(--bg2)}
+  .asst-title{font-weight:800;font-size:1rem}
+  /* header right side: the Talk to Support pill + close,
+     together (2026-11-08.7 — the pill moved up here from the
+     bottom of the chat view, at the owner's request) */
+  .asst-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .asst-close{background:none;border:none;color:var(--muted);
+    font-size:1rem;cursor:pointer;padding:4px 8px;font-family:inherit}
+  .asst-close:hover{color:var(--text)}
+  .asst-view{display:flex;flex-direction:column;min-height:0;flex:1}
+  .asst-note{padding:10px 14px 4px;color:var(--muted);
+    font-size:.88rem;line-height:1.45}
+  .asst-msgs{overflow-y:auto;padding:8px 12px;display:flex;
+    flex-direction:column;gap:8px;min-height:0;flex:1}
+  /* dir="auto" (set per bubble in _assistantjs.html) plus
+     plaintext bidi isolation: on an RTL-language page an English
+     message used to render reversed ("i olleH"). Each bubble now
+     picks its own direction from its text. */
+  .asst-msg{max-width:88%;padding:9px 12px;border-radius:12px;
+    font-size:.93rem;line-height:1.5;white-space:pre-wrap;
+    word-break:break-word;unicode-bidi:plaintext;text-align:start}
+  .asst-msg.bot{background:var(--bg);border:1px solid var(--line);
+    align-self:flex-start;border-bottom-left-radius:4px}
+  .asst-msg.me{background:linear-gradient(120deg,var(--accent),var(--accent2));
+    color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .asst-goto{display:block;margin-top:8px;background:var(--bg2);
+    border:1.5px solid var(--accent);color:var(--text);
+    border-radius:8px;padding:7px 13px;font-weight:700;
+    cursor:pointer;font-size:.88rem;font-family:inherit}
+  .asst-goto:hover{border-color:var(--accent2)}
+  .asst-status{padding:2px 14px;min-height:1.2em;color:var(--muted);
+    font-size:.88rem}
+  /* Composer: the critical sizing is INLINE in _assistant.html
+     since 2026-11-08.7. Root cause of the crushed input: the
+     pages' global mobile rule @media (max-width:560px)
+     .btn{width:100%} (meant for the hero grab buttons) also hit
+     the composer's Send button; .asst-form .btn set flex:none
+     but never width, so on every phone Send took width:100% as
+     its flex base and the flex:1 input shrank to a sliver. The
+     .4 "fix" only changed flex properties, which is why nothing
+     changed on the owner's phone. width:auto is set here too as
+     a second layer; the inline styles are the guarantee. */
+  .asst-form{display:flex;gap:8px;padding:10px 12px;
+    border-top:1px solid var(--line);align-items:stretch}
+  .asst-form input{flex:1;min-width:0;min-height:44px;
+    background:var(--bg2);border:1.5px solid var(--line);
+    border-radius:9px;padding:10px 12px;color:var(--text);
+    font-family:inherit;font-size:16px}
+  .asst-form input:focus{border-color:var(--accent);outline:none}
+  .asst-form .btn{flex:none;width:auto;min-height:44px}
+  .asst-send{padding:0 14px;font-size:.9rem}
+  /* Talk to Support as a compact pill in the panel header */
+  .asst-support-btn{margin:0;background:var(--bg);
+    border:1.5px solid var(--accent);color:var(--text);
+    border-radius:999px;padding:6px 12px;font-weight:700;
+    cursor:pointer;font-family:inherit;font-size:.82rem;
+    white-space:nowrap;flex:none}
+  .asst-support-btn:hover{border-color:var(--accent2)}
+  /* tiny build label at the panel's foot: which release this
+     phone is actually running (set from /api/version on open;
+     the static text in _assistant.html is the fallback) */
+  .asst-ver{padding:0 14px 10px;text-align:center;
+    color:var(--faint);font-size:.72rem}
+  .asst-attn{border-color:var(--star);animation:asst-pulse 1.1s ease-in-out 3}
+  @keyframes asst-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  #asstSupportForm{padding-bottom:12px;overflow-y:auto}
+  #asstSupportForm input,#asstSupportForm textarea{margin:8px 12px 0;
+    background:var(--bg);border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;color:var(--text);
+    font-family:inherit;font-size:.95rem;resize:vertical}
+  #asstSupportForm .btn{margin:10px 12px 0}
+  #asstSupportForm .asst-status{padding:8px 14px 0}
+  .asst-back{background:none;border:none;color:var(--accent2);
+    font-weight:700;cursor:pointer;font-family:inherit;
+    font-size:.9rem;padding:8px 14px 2px;text-align:left}
+  [dir="rtl"] .asst-back{text-align:right}
+  #spResult{display:none}
+  .sp-pane{margin-top:20px}
+  .sp-pane-head{display:flex;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:8px}
+  .sp-pane-head h2{font-size:1.05rem}
+  .sp-copy{background:var(--bg2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer;font-size:.88rem;
+    white-space:nowrap}
+  .sp-copy:hover{border-color:var(--accent)}
+  .sp-out{white-space:pre-wrap;word-break:break-word;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;padding:14px;
+    font-family:inherit;font-size:16px;line-height:1.7;max-height:480px;
+    overflow:auto;color:var(--text)}
+  .sp-prompt{position:relative;margin-bottom:10px}
+  .sp-prompt .sp-out{max-height:max(340px,45vh)}
+  .sp-prompt-n{position:absolute;top:-9px;left:12px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    color:#fff;font-size:.75rem;font-weight:800;border-radius:999px;
+    padding:2px 9px;z-index:1}
+  [dir="rtl"] .sp-prompt-n{left:auto;right:12px}
+  /* standalone homepage section: gradient-ring card, clearly its
+     own block below the downloader */
+  .sp-sec .sp-box{border:1.5px solid transparent;
+    background:linear-gradient(var(--card),var(--card)) padding-box,
+               linear-gradient(120deg,var(--accent),var(--accent2)) border-box;
+    box-shadow:0 14px 36px var(--sh-strong)}
+  /* small link-style button in the download-result area:
+     scroll + prefill only, never a generation trigger */
+  .sp-row{justify-content:center}
+  .sp-result-btn{background:none;border:1.5px solid var(--line);color:var(--text);
+    border-radius:8px;font-weight:700;padding:9px 18px;cursor:pointer;
+    font-size:.92rem;font-family:inherit}
+  .sp-result-btn:hover{border-color:var(--accent);color:var(--accent2)}
+
+  /* brand glyphs drawn for the dark UI (white TikTok / X icons,
+     orange tool icons) adapt to the day theme */
+  html[data-theme="light"] svg[fill="#FFFFFF"]{fill:#14181f}
+  html[data-theme="light"] svg[stroke="#ff8a5c"]{stroke:var(--accent2)}
+
+  /* ===== Round 2 (2026-11-16): Dahot-shaped header/hero,
+     Download History, usage counters, Q-orb assistant ===== */
+     /* ROUND 4 FIX (2026-11-16.24): the comment above was
+        UNCLOSED from Round 2 until now — it swallowed this
+        ENTIRE block (brand lockup, nav links, hero chips,
+        trust chips, usage counters, history list) on every
+        page, which is why the live site rendered them as
+        unstyled run-on text. Keep every comment closed. */
+     .logo .brand-text{display:flex;flex-direction:column;
+       line-height:1.12;min-width:0;gap:1px}
+     .logo .wm{display:block;line-height:1.05}
+     .tagline{display:block;font-size:.68rem;font-weight:600;
+       color:var(--muted);letter-spacing:.01em;line-height:1.3;
+       white-space:normal}
+     .hnav .nav-link{font-weight:700;color:var(--muted);
+       padding:7px 9px;border-radius:8px;white-space:nowrap}
+     .hnav .nav-link:hover{color:var(--text);background:var(--bg2)}
+     .hnav .nav-link.on{color:var(--accent)}
+     @media (max-width:560px){ .tagline{white-space:normal} }
+     .grab-title{font-weight:800;font-size:1.02rem;text-align:left;
+       margin-bottom:12px}
+     [dir="rtl"] .grab-title{text-align:right}
+     .works-line{color:var(--muted);font-size:.88rem;margin-top:10px;
+       text-align:left}
+     [dir="rtl"] .works-line{text-align:right}
+     .pchip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+     .pchip{display:inline-flex;align-items:center;gap:6px;
+       border:1px solid var(--line);background:var(--bg2);
+       border-radius:999px;padding:4px 11px;font-size:.8rem;
+       font-weight:600;color:var(--text)}
+     .pchip-ic{width:15px;height:15px;flex:none;display:block}
+     a.pchip{text-decoration:none}
+     a.pchip:hover{border-color:var(--accent);color:var(--accent)}
+     .pchip.beta{border-style:dashed;opacity:.78}
+     .works-note{color:var(--muted);font-size:.8rem;margin-top:8px;
+       text-align:left}
+     [dir="rtl"] .works-note{text-align:right}
+     .tchip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+     .tchip{display:inline-flex;align-items:center;gap:6px;
+       border:1px solid var(--line);border-radius:999px;
+       padding:4px 11px;font-size:.8rem;color:var(--muted)}
+     .tchip b{color:var(--ok);font-weight:800}
+     .plan-pill{display:inline-block;margin-top:12px;border-radius:999px;
+       padding:5px 13px;font-size:.85rem;font-weight:700;
+       background:var(--bg2);border:1px solid var(--accent);
+       color:var(--accent)}
+     .hist-list{display:flex;flex-direction:column;gap:9px;
+       max-width:760px;margin:0 auto;text-align:left}
+     [dir="rtl"] .hist-list{text-align:right}
+     .hist-item{display:flex;gap:12px;align-items:center;
+       background:var(--card);border:1px solid var(--line);
+       border-radius:13px;padding:10px 12px}
+     .hist-thumb{width:96px;height:54px;object-fit:cover;flex:none;
+       border-radius:8px;background:var(--bg2)}
+     .hist-ph{width:96px;height:54px;flex:none;border-radius:8px;
+       background:var(--bg2);display:flex;align-items:center;
+       justify-content:center;color:var(--muted);font-weight:800;
+       font-size:.8rem;text-align:center;padding:4px}
+     .hist-body{flex:1;min-width:0}
+     .hist-title{font-weight:700;font-size:.92rem;white-space:nowrap;
+       overflow:hidden;text-overflow:ellipsis}
+     .hist-meta{color:var(--muted);font-size:.8rem;margin-top:2px}
+     .hist-again{flex:none;background:var(--accent);color:#fff;
+       font-weight:700;font-size:.85rem;padding:8px 13px;
+       border-radius:8px;white-space:nowrap}
+     .hist-empty{color:var(--muted);text-align:center;
+       max-width:760px;margin:0 auto}
+     .hist-clear{display:block;margin:14px auto 0;background:none;
+       border:1.5px solid var(--line);color:var(--muted);
+       border-radius:999px;padding:7px 16px;font-weight:700;
+       cursor:pointer;font-family:inherit}
+     .hist-clear:hover{border-color:var(--err-line);color:var(--text)}
+     /* QGrab's OWN animated assistant avatar (2026-11-16): a
+        rounded "Q" orb with blinking eyes, a smile and an
+        orbiting ring — pure SVG + CSS, deliberately NOTHING
+        like Dahot's ghost. */
+     .asst-orb{width:30px;height:30px;flex:none;display:block;
+       animation:qorbFloat 3.2s ease-in-out infinite}
+     .asst-orb .qorb-ring{transform-box:view-box;
+       transform-origin:center;
+       animation:qorbSpin 9s linear infinite}
+     .asst-orb .qorb-eye{transform-box:fill-box;
+       transform-origin:center;animation:qorbBlink 4.6s infinite}
+     @keyframes qorbFloat{0%,100%{transform:translateY(0)}
+       50%{transform:translateY(-3px)}}
+     @keyframes qorbSpin{to{transform:rotate(360deg)}}
+     @keyframes qorbBlink{0%,92%,100%{transform:scaleY(1)}
+       95%{transform:scaleY(.12)}}
+     .asst-orb-sm{width:20px;height:20px;vertical-align:-4px;
+       margin-right:6px}
+     @media (prefers-reduced-motion:reduce){
+       .asst-orb,.asst-orb .qorb-ring,.asst-orb .qorb-eye{
+         animation:none}}
+     .asst-attach{flex:0 0 auto;width:auto;min-height:44px;
+       padding:0 11px;background:var(--bg2);color:var(--text);
+       border:1.5px solid var(--line);border-radius:10px;
+       cursor:pointer;font-size:1.05rem}
+     .asst-attach.on{border-color:var(--accent);color:var(--accent)}
+     .asst-chip{display:flex;align-items:center;gap:8px;
+       margin:0 0 8px;padding:6px 8px;background:var(--bg2);
+       border:1.5px solid var(--line);border-radius:10px}
+     .asst-chip[hidden]{display:none}
+     .asst-chip-img{width:36px;height:36px;object-fit:cover;
+       border-radius:6px;flex:0 0 auto}
+     .asst-chip-name{flex:1 1 auto;min-width:0;font-size:.82rem;
+       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+     .asst-chip-x{flex:0 0 auto;width:auto;min-height:32px;
+       padding:0 9px;background:transparent;color:var(--text);
+       border:1.5px solid var(--line);border-radius:8px;
+       cursor:pointer;font-size:.85rem}
+
+/* === Round 3 (2026-11-16): scroll reveals, Tools animation,
+   iPhone card, Telegram Proxies list ===
+   .rv elements start slightly lowered and transparent; the
+   IntersectionObserver in _animjs.html adds .inview as they
+   approach the viewport. If JS/IO is unavailable the elements
+   simply stay visible (the .rv class is only ever ADDED by
+   JS, never present in the HTML), and prefers-reduced-motion
+   disables the whole effect. */
+.rv{opacity:0;transform:translateY(26px);
+    transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.3,1)}
+.rv.inview{opacity:1;transform:none}
+@keyframes qgToolL{from{opacity:0;transform:translateX(-46px) scale(.96)}
+                   to{opacity:1;transform:none}}
+@keyframes qgToolR{from{opacity:0;transform:translateX(46px) scale(.96)}
+                   to{opacity:1;transform:none}}
+@keyframes qgToolU{from{opacity:0;transform:translateY(38px) scale(.96)}
+                   to{opacity:1;transform:none}}
+.ai-tool.tool-pop{animation:qgToolU .55s cubic-bezier(.2,.7,.3,1) both}
+.ai-grid .ai-tool:nth-child(odd).tool-pop{animation-name:qgToolL}
+.ai-grid .ai-tool:nth-child(even).tool-pop{animation-name:qgToolR}
+.ai-grid .ai-tool:nth-child(3n).tool-pop{animation-name:qgToolU}
+.ios-card{margin:18px auto 0;max-width:520px;text-align:left;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:14px 18px}
+.ios-card h3{font-size:1rem;font-weight:800;margin-bottom:6px}
+.ios-apple{width:.95em;height:.95em;vertical-align:-.1em}
+.ios-card p{margin:6px auto 0}
+.pc-box .btn{margin-top:16px;display:inline-block}
+.px-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.px-item{display:flex;align-items:center;gap:12px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.px-addr{font-weight:700;font-size:.95rem;word-break:break-all}
+.px-meta{color:var(--muted);font-size:.8rem}
+.px-connect{margin-left:auto;flex:none;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  color:#fff;font-weight:800;border-radius:10px;padding:9px 14px;
+  font-size:.88rem;text-decoration:none}
+.px-connect:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){
+  .rv{opacity:1;transform:none;transition:none}
+  .ai-tool.tool-pop{animation:none}
+}
+
+/* === Popup shell (Round 3) — originally built for the
+   subscribe popup; since release 2026-11-16.27 removed ALL
+   subscribe UI (owner's order), these rules now serve the
+   Invite/Share popup (_invitejs.html), which reuses the same
+   shell classes. The subscribe-form rules (.sub-form, .sub-row,
+   .sub-msg, .sub-note, .sub-pop-form/-msg/-note) were deleted
+   with the forms. === */
+.sub-pop-overlay{position:fixed;inset:0;background:rgba(6,8,12,.62);
+  display:flex;align-items:center;justify-content:center;z-index:1200;padding:18px}
+.sub-pop{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  max-width:400px;width:100%;padding:22px;text-align:center;
+  box-shadow:0 18px 50px var(--sh-strong);
+  animation:qgToolU .45s cubic-bezier(.2,.7,.3,1) both}
+.sub-pop-title{font-size:1.25rem;font-weight:800}
+.sub-pop p{color:var(--muted);margin:8px 0 0}
+.sub-pop-no{margin-top:12px;background:none;border:none;color:var(--muted);
+  font-size:.9rem;font-weight:700;cursor:pointer;text-decoration:underline}
+
+/* === Round 3: invite popup (low-rating reason chips were
+   removed by the owner's correction 2026-11-16 — ratings are
+   stars-only, visitors are never asked why) === */
+.share-opts{display:flex;flex-direction:column;gap:9px;margin-top:14px;text-align:left}
+.share-opt{display:flex;align-items:center;gap:10px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px;padding:11px 14px;
+  color:var(--text);font-weight:700;text-decoration:none;cursor:pointer;
+  font-size:.95rem;width:100%}
+.share-opt:active{transform:scale(.98)}
+
+/* === Round 4 (2026-11-16.24): Tools Hub + hover polish ===
+   The nav "Tools" destination is now a real hub (templates/
+   _toolshub.html, section #tools-hub on the homepage): every
+   tool in the app as a chooser card, grouped — AI Tools,
+   Video Toolkit, Script + Prompt. Cards pop in with the
+   staggered L/R/U entrances when the hub is opened from the
+   nav (logic in _animjs.html), and every card/button on the
+   site gets a lift + glow hover. Transform/opacity only. */
+.btn{transition:filter .15s ease,box-shadow .15s ease,transform .1s ease}
+.btn:hover{filter:brightness(1.07);box-shadow:0 8px 22px var(--sh-soft)}
+.tk-tool,.ai-tool{transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.tk-tool:hover,.ai-tool:hover{transform:translateY(-3px);border-color:var(--accent);
+  box-shadow:0 10px 22px var(--sh-soft)}
+/* Footer grid hardening (found by the .24 overflow audit):
+   1fr tracks cannot shrink below the longest unbreakable
+   link ("Video to Script + AI Prompts", the contact email),
+   which pushed the footer — and the whole page — ~93px
+   sideways at 390px. Let tracks shrink and links wrap. */
+.foot-grid>*{min-width:0}
+.foot-col a{overflow-wrap:anywhere}
+.hub-group{margin-top:26px}
+.hub-group:first-of-type{margin-top:6px}
+.hub-group-h{font-size:.82rem;font-weight:800;letter-spacing:1.4px;
+  text-transform:uppercase;color:var(--muted);text-align:left;
+  margin:0 auto 10px;max-width:860px}
+[dir="rtl"] .hub-group-h{text-align:right}
+.hub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  max-width:860px;margin:0 auto}
+@media (max-width:900px){ .hub-grid{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:640px){ .hub-grid{grid-template-columns:1fr} }
+.hub-card{display:flex;gap:12px;align-items:flex-start;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:15px 16px;
+  color:var(--text);text-align:left;text-decoration:none;
+  box-shadow:0 8px 20px var(--sh-soft);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+[dir="rtl"] .hub-card{text-align:right}
+.hub-card:hover{transform:translateY(-4px);border-color:var(--accent);
+  box-shadow:0 16px 34px var(--sh-strong)}
+.hub-card:active{transform:scale(.98)}
+.hub-card .hic{width:40px;height:40px;flex:none;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center}
+.hub-card .hic svg{width:21px;height:21px;color:#fff}
+.hub-card .ht{display:block;font-weight:800;font-size:.98rem;line-height:1.3}
+.hub-card .hp{display:block;color:var(--muted);font-size:.86rem;
+  margin-top:2px;line-height:1.4}
+.hub-card.hub-pop{animation:qgToolU .55s cubic-bezier(.2,.7,.3,1) both}
+.hub-grid .hub-card:nth-child(3n+1).hub-pop{animation-name:qgToolL}
+.hub-grid .hub-card:nth-child(3n+2).hub-pop{animation-name:qgToolU}
+.hub-grid .hub-card:nth-child(3n).hub-pop{animation-name:qgToolR}
+@media (prefers-reduced-motion: reduce){
+  .hub-card.hub-pop{animation:none}
+  .hub-card:hover,.tk-tool:hover,.ai-tool:hover{transform:none}
+  .btn{transition:none}
+}

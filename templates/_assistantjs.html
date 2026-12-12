@@ -1,0 +1,304 @@
+{# Support Assistant logic — the floating "🤖 Assistant"
+   panel: chat (POST /api/assistant) + the Talk to Support
+   form (POST /api/support). Included right after
+   _appupdatejs.html on every page that carries the widget
+   markup (_assistant.html): home, platform, script-prompt.
+   All visitor/model text is rendered with textContent only;
+   a "goto" answer renders a "Take me there →" button that
+   closes the panel and smooth-scrolls to the named section
+   (or hops to the homepage anchor when the section lives on
+   another page). No countdown anywhere — a plain "Please
+   wait" while the answer is on its way. #}
+<script>
+/* --- Support Assistant (chat + Talk to Support) --- */
+(function () {
+  var btn = document.getElementById('asstBtn');
+  var panel = document.getElementById('asstPanel');
+  if (!btn || !panel) return;
+  var closeBtn = document.getElementById('asstClose');
+  var chatView = document.getElementById('asstChatView');
+  var msgs = document.getElementById('asstMsgs');
+  var status = document.getElementById('asstStatus');
+  var form = document.getElementById('asstForm');
+  var input = document.getElementById('asstInput');
+  var sendBtn = document.getElementById('asstSend');
+  var supportBtn = document.getElementById('asstSupportBtn');
+  var supportForm = document.getElementById('asstSupportForm');
+  var supEmail = document.getElementById('asstSupEmail');
+  var supMsg = document.getElementById('asstSupMsg');
+  var supSend = document.getElementById('asstSupSend');
+  var supStatus = document.getElementById('asstSupStatus');
+  var backBtn = document.getElementById('asstBackBtn');
+  var verEl = document.getElementById('asstVer');
+  var verFetched = false;
+  var attachBtn = document.getElementById('asstAttach');
+  var fileInput = document.getElementById('asstFile');
+  var chip = document.getElementById('asstChip');
+  var chipImg = document.getElementById('asstChipImg');
+  var chipName = document.getElementById('asstChipName');
+  var chipRemove = document.getElementById('asstChipRemove');
+  var pendingImage = null;  /* {mime, data} — one photo, Dahot-style */
+
+  /* Photo attach (2026-11-16): the visitor may send ONE photo
+     with a question (a payment receipt, a screenshot of a
+     problem). Client cap 4 MB keeps the base64 body under the
+     server's cap; the server re-validates mime + size. */
+  if (attachBtn && fileInput) {
+    attachBtn.addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (!f) return;
+      if (['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            .indexOf(f.type) === -1) {
+        status.textContent = 'Please choose a JPG, PNG, WebP or GIF photo.';
+        return;
+      }
+      if (f.size > 4 * 1024 * 1024) {
+        status.textContent = 'That photo is too large — please send one under 4 MB.';
+        return;
+      }
+      var rd = new FileReader();
+      rd.onload = function () {
+        var parts = String(rd.result || '').split(',');
+        if (parts.length < 2) return;
+        pendingImage = { mime: f.type, data: parts.slice(1).join(',') };
+        attachBtn.classList.add('on');
+        /* Preview chip (owner's order, 2026-11-16): the
+           visitor SEES the attached photo above the composer,
+           with a ✕ that takes it back — never a blind send. */
+        if (chip && chipImg) {
+          chipImg.src = String(rd.result || '');
+          if (chipName) chipName.textContent = f.name || 'Photo';
+          chip.hidden = false;
+        }
+        status.textContent = 'Photo attached — press Send.';
+      };
+      rd.readAsDataURL(f);
+    });
+  }
+  function clearPendingImage() {
+    pendingImage = null;
+    if (attachBtn) attachBtn.classList.remove('on');
+    if (chip) chip.hidden = true;
+    if (chipImg) chipImg.removeAttribute('src');
+    if (chipName) chipName.textContent = '';
+  }
+  if (chipRemove) {
+    chipRemove.addEventListener('click', function () {
+      clearPendingImage();
+      status.textContent = '';
+    });
+  }
+
+  var history = [];   /* [{role: 'user'|'assistant', text}] */
+  var open = false;
+  var busy = false;
+
+  var ERRORS = {
+    invalid_request: 'Please type a question first.',
+    ai_unavailable: 'The AI is busy right now — please try again in a few minutes.',
+    not_configured: 'The assistant is not available right now. Please try Talk to Support.',
+  };
+  var SUP_ERRORS = {
+    invalid_request: 'Please enter a valid email and a message of at least 10 characters.',
+    rate_limited: 'You have already sent several messages today — please try again tomorrow.',
+    save_failed: 'Sorry, your message could not be saved. Please try again.',
+  };
+
+  function setOpen(on) {
+    open = on;
+    panel.style.display = on ? 'flex' : 'none';
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on && input && input.focus) input.focus();
+    if (on && !verFetched) {
+      /* Stamp the panel with the build the SERVER is running
+         (the label's static text is the fallback): a screenshot
+         of the panel then proves which release a phone holds. */
+      verFetched = true;
+      try {
+        fetch('/api/version', { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (verEl && d && d.version) {
+              verEl.textContent = 'QGrab Assistant · v' + d.version;
+            }
+          })
+          .catch(function () { /* keep the static label */ });
+      } catch (e) { /* keep the static label */ }
+    }
+  }
+  btn.addEventListener('click', function () { setOpen(!open); });
+  if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+  document.addEventListener('keydown', function (e) {
+    if (open && e && e.key === 'Escape') setOpen(false);
+  });
+
+  function showChat() {
+    if (supportForm) supportForm.style.display = 'none';
+    if (chatView) chatView.style.display = '';
+  }
+  function showSupport() {
+    if (chatView) chatView.style.display = 'none';
+    if (supportForm) supportForm.style.display = 'flex';
+    if (supEmail && supEmail.focus) supEmail.focus();
+  }
+  if (supportBtn) supportBtn.addEventListener('click', showSupport);
+  if (backBtn) backBtn.addEventListener('click', showChat);
+
+  function addMsg(role, text) {
+    var div = document.createElement('div');
+    div.className = 'asst-msg ' + (role === 'user' ? 'me' : 'bot');
+    /* Per-bubble direction, INLINE since 2026-11-08.7 (it was
+       stylesheet-only before, and the owner still saw reversed
+       text — "Hello" as "llo eH"): dir="auto" lets the bubble
+       take the direction of its own text, and the inline
+       unicode-bidi:plaintext + text-align:start isolate it
+       from the page's direction entirely. Inline styles cannot
+       be defeated by any stylesheet rule, and the messages
+       container itself carries inline direction:ltr. */
+    div.setAttribute('dir', 'auto');
+    div.style.unicodeBidi = 'plaintext';
+    div.style.textAlign = 'start';
+    div.textContent = text;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+
+  function addGoto(gotoId, underEl) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'asst-goto';
+    b.textContent = 'Take me there →';
+    b.addEventListener('click', function () {
+      setOpen(false);
+      if (gotoId === 'download-history') {
+        /* Since release .25 the history is its own page, not a
+           homepage section — navigate instead of scrolling. */
+        window.location.href = '/download-history';
+        return;
+      }
+      var target = document.getElementById(gotoId);
+      if (target && target.scrollIntoView) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.location.href = '/#' + gotoId;
+      }
+    });
+    underEl.appendChild(b);
+  }
+
+  if (form) form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var text = (input.value || '').trim();
+    if (!text && !pendingImage) {
+      status.textContent = ERRORS.invalid_request; return;
+    }
+    var sentImage = pendingImage;
+    addMsg('user', sentImage ? ('\uD83D\uDCF7 ' + (text || 'Photo')) : text);
+    input.value = '';
+    busy = true;
+    if (sendBtn) sendBtn.disabled = true;
+    status.textContent = 'Please wait';
+    try {
+      var payload = { message: text, history: history.slice(-6) };
+      if (sentImage) payload.image = sentImage;
+      var r = await fetch('/api/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      var data = await r.json().catch(function () { return {}; });
+      if (!r.ok || !data.ok) {
+        /* Built-in answers (Dahot's never-fully-breaks rule,
+           ported 2026-11-16): when the AI itself is down, the
+           site's own keyword answers take over. (Round 3: there
+           is no daily cap anymore, so nothing is held back.) */
+        if (window.qgrabAssistantFallback) {
+          var fb = window.qgrabAssistantFallback(text);
+          if (fb) {
+            clearPendingImage();
+            status.textContent = '';
+            var fel = addMsg('assistant', fb.answer);
+            history.push({ role: 'user', text: text });
+            history.push({ role: 'assistant', text: fb.answer });
+            if (history.length > 12) history = history.slice(-12);
+            if (fb.goto) addGoto(fb.goto, fel);
+            return;
+          }
+        }
+        throw new Error(ERRORS[data.error] || ERRORS.ai_unavailable);
+      }
+      clearPendingImage();
+      status.textContent = '';
+      var el = addMsg('assistant', data.answer || '');
+      history.push({ role: 'user', text: text });
+      history.push({ role: 'assistant', text: data.answer || '' });
+      if (history.length > 12) history = history.slice(-12);
+      if (data.goto) addGoto(data.goto, el);
+      if (data.support && supportBtn) {
+        supportBtn.classList.add('asst-attn');
+      }
+    } catch (err) {
+      /* A network-level failure lands here (no response at
+         all): the built-in answers get the same chance as on
+         an HTTP error. */
+      var fb2 = null;
+      if (window.qgrabAssistantFallback) {
+        try { fb2 = window.qgrabAssistantFallback(text); } catch (e2) {}
+      }
+      if (fb2) {
+        clearPendingImage();
+        status.textContent = '';
+        var fel2 = addMsg('assistant', fb2.answer);
+        history.push({ role: 'user', text: text });
+        history.push({ role: 'assistant', text: fb2.answer });
+        if (history.length > 12) history = history.slice(-12);
+        if (fb2.goto) addGoto(fb2.goto, fel2);
+      } else {
+        status.textContent = err.message || ERRORS.ai_unavailable;
+      }
+    } finally {
+      busy = false;
+      if (sendBtn) sendBtn.disabled = false;
+    }
+  });
+
+  if (supportForm) supportForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var email = (supEmail.value || '').trim();
+    var text = (supMsg.value || '').trim();
+    if (!email || text.length < 10) {
+      supStatus.textContent = SUP_ERRORS.invalid_request;
+      return;
+    }
+    busy = true;
+    if (supSend) supSend.disabled = true;
+    supStatus.textContent = 'Please wait';
+    try {
+      var r = await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, message: text }),
+      });
+      var data = await r.json().catch(function () { return {}; });
+      if (!r.ok || !data.ok) {
+        throw new Error(SUP_ERRORS[data.error] ||
+                        'Sorry, something went wrong. Please try again.');
+      }
+      /* The server's confirmation, shown verbatim. */
+      supStatus.textContent = data.message || '';
+      supMsg.value = '';
+    } catch (err) {
+      supStatus.textContent = err.message ||
+        'Sorry, something went wrong. Please try again.';
+    } finally {
+      busy = false;
+      if (supSend) supSend.disabled = false;
+    }
+  });
+})();
+</script>

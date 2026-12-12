@@ -1,0 +1,433 @@
+<script>
+/* --- Video -> Script + AI Prompts tool (v2) ---
+   OWNER'S HARD RULE: generation runs ONLY when the visitor presses
+   one of this tool's own two buttons — "Create Script" or "Create
+   Prompts" (Script and Prompts are separate jobs; each press sends
+   its mode and fills only its own pane). Nothing fires on page
+   load, on paste, or after /api/info. The download-result area's
+   "Script + Prompts" button (window.qgrabSpPrefill) only scrolls
+   here and pre-fills the link — it never starts a generation.
+   While a generation runs, the pressed button shows the plain
+   "Please wait" string (the owner had the countdown timer
+   removed) with the spinner, and a small toast tells the
+   visitor the wait is about 2-3 minutes.
+   All model output is rendered with textContent only — never
+   innerHTML. */
+(function(){
+  const spForm = document.getElementById('spForm');
+  if (!spForm || typeof I18N === 'undefined') return;
+  const spUrl = document.getElementById('spUrl');
+  const spBtnScript = document.getElementById('spBtnScript');
+  const spBtnPrompts = document.getElementById('spBtnPrompts');
+  const spRegen = document.getElementById('spRegenPrompts');
+  const spSpin = document.getElementById('spSpinner');
+  const spErr = document.getElementById('spError');
+  const spToast = document.getElementById('spToast');
+  const spRes = document.getElementById('spResult');
+  const spScript = document.getElementById('spScript');
+  const spPrompts = document.getElementById('spPrompts');
+  const spLeftScript = document.getElementById('spLeftScript');
+  const spLeftPrompts = document.getElementById('spLeftPrompts');
+  const spRefreshAt = document.getElementById('spRefreshAt');
+  const spButtons = [spBtnScript, spBtnPrompts, spRegen];
+  const spLabels = {};
+  spButtons.forEach(function(b){ spLabels[b.id] = b.textContent; });
+  let spBusy = false;
+
+  /* Cross-page prefill: a platform page's result button stores the
+     link in sessionStorage before sending the visitor to the
+     homepage section. Consume it once — fill the box only; the
+     visitor still presses a button themselves. */
+  try {
+    const pre = sessionStorage.getItem('qgrab_sp_prefill');
+    if (pre) {
+      sessionStorage.removeItem('qgrab_sp_prefill');
+      if (!spUrl.value) spUrl.value = pre;
+    }
+  } catch (e) {}
+
+  function spShowError(msg){
+    spErr.textContent = msg;
+    spErr.style.display = 'block';
+  }
+  function spErrorText(code){
+    if (code === 'no_subtitles') return I18N.sp_err_nosubs;
+    if (code === 'too_long') return I18N.sp_err_toolong;
+    if (code === 'audio_too_big') return I18N.sp_err_audiobig;
+    if (code === 'no_speech') return I18N.sp_err_nospeech;
+    if (code === 'rate_limited') return I18N.sp_err_rate;
+    if (code === 'fetch_failed') return I18N.sp_err_fetch_failed;
+    if (code === 'ai_unavailable') return I18N.sp_err_ai;
+    if (code === 'not_configured') return I18N.sp_err_setup;
+    if (code === 'invalid_url') return I18N.err_link;
+    return I18N.err_generic;
+  }
+  /* Each mode fills ONLY its own pane; the other pane keeps
+     whatever it already shows. The script pane is an editable
+     textarea — the visitor can change the script right there,
+     and the next Prompts run is then made from their edited
+     text (it is sent along with the request). */
+  function spRenderScript(data){
+    spScript.value = data.script || '';
+  }
+  function spRenderPrompts(data){
+    spPrompts.textContent = '';
+    (data.prompts || []).forEach(function(p, i){
+      const wrap = document.createElement('div');
+      wrap.className = 'sp-prompt';
+      const n = document.createElement('span');
+      n.className = 'sp-prompt-n';
+      n.textContent = String(i + 1);
+      const pre = document.createElement('pre');
+      pre.className = 'sp-out';
+      pre.textContent = p;
+      wrap.append(n, pre);
+      spPrompts.appendChild(wrap);
+    });
+  }
+  /* --- Usage line (round 3: counters removed) ---
+     Until round 2 this fetched the server's daily counters
+     and counted DOWN from a cap. The owner removed every
+     daily limit in round 3, so the lines simply say the tool
+     is unlimited; the function name is kept because the job
+     flow still calls it after each generation. */
+  function spRefreshQuota(){
+    /* Round 3 (2026-11-16): the daily counters were removed
+       by the owner's order — the tool is free with NO daily
+       limit. The quota lines now say exactly that, once. */
+    if (spLeftScript) spLeftScript.textContent =
+      'Scripts: free & unlimited — no daily limit';
+    if (spLeftPrompts) spLeftPrompts.textContent =
+      'Prompts: free & unlimited — no daily limit';
+    if (spRefreshAt) spRefreshAt.textContent = '';
+  }
+  spRefreshQuota();
+  /* --- Background jobs + polling (v3) ---
+     Generation runs server-side as a job; this page only starts
+     it and polls for the outcome, so a dropped connection, a
+     sleeping phone or a reloaded tab no longer loses the result:
+     the running job is kept in sessionStorage and polling resumes
+     on page load. While it runs the pressed button just says
+     "Please wait" — no countdown or time estimate is shown
+     (owner's order) — and the result is rendered the instant a
+     poll sees it; nothing waits for or is gated by any timer. */
+  const SP_JOB_KEY = 'sp_job';
+  const SP_POLL_MS = 1500;  /* 2026-11-16 speed pass: was 3000 — halving the poll gap removes up to 3 s of dead wait at the end of every generation */
+  const SP_MAX_WAIT_MS = 12 * 60 * 1000;
+
+  function spStoreJob(job){
+    try { sessionStorage.setItem(SP_JOB_KEY, JSON.stringify(job)); }
+    catch (e) {}
+  }
+  function spClearStoredJob(){
+    try { sessionStorage.removeItem(SP_JOB_KEY); } catch (e) {}
+  }
+  function spSleep(ms){
+    return new Promise(function(res){ setTimeout(res, ms); });
+  }
+  /* Busy state: spinner on, all three buttons disabled, the
+     pressed button's label becomes the plain "Please wait"
+     string — no countdown, no time estimate (the owner had the
+     timer removed). Returns a small controller whose stop()
+     tears the busy state down and restores the button label. */
+  function spStartWaitUI(btn){
+    spBusy = true;
+    spErr.style.display = 'none';
+    spSpin.style.display = 'block';
+    spButtons.forEach(function(b){ b.disabled = true; });
+    btn.textContent = I18N.sp_working;
+    return {
+      stop: function(){
+        spSpin.style.display = 'none';
+        spButtons.forEach(function(b){ b.disabled = false; });
+        btn.textContent = spLabels[btn.id];
+        spBusy = false;
+      }
+    };
+  }
+  /* The "about 2-3 minutes" toast: shown once a generation job
+     has actually started (the server accepted it — HTTP 202).
+     Purely informational: it hides itself after ~5 seconds and
+     never blocks, delays or gates the job or the result — a
+     result that arrives sooner still renders immediately. */
+  let spToastTimer = null;
+  function spShowToast(){
+    if (!spToast || !I18N.sp_wait_note) return;
+    spToast.textContent = I18N.sp_wait_note;
+    spToast.style.display = 'block';
+    if (spToastTimer) clearTimeout(spToastTimer);
+    spToastTimer = setTimeout(function(){
+      spToast.style.display = 'none';
+    }, 5000);
+  }
+  function spRenderResult(data, mode){
+    if (mode === 'prompts') spRenderPrompts(data);
+    else spRenderScript(data);
+    spRes.style.display = 'block';
+    spRes.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+  /* GA4 usage events: fired only when a generation actually
+     completes and its result is shown — never on a button click
+     and never on an error. The fresh path fires unconditionally:
+     the job was started by this visitor's own button press and
+     finished while they watched. The resume path fires only
+     when polling in THIS session actually saw the job still
+     running (the caller passes a track object to spPollJob):
+     a job that had already finished while the page was away is
+     merely re-displayed, so it is never counted twice.
+     window.qgEvent itself no-ops if the GA tag is blocked. */
+  function spFireGa(mode){
+    if (window.qgEvent) {
+      window.qgEvent(mode === 'prompts' ?
+        'prompt_generated' : 'script_generated');
+    }
+  }
+  /* Poll until the job resolves. A poll that itself fails
+     (network hiccup) is simply retried on the next tick — it is
+     never treated as the job failing. A 404 means the server has
+     forgotten the job (expired/restarted): that wait is over, so
+     the generic AI-unavailable message is shown, the same one the
+     12-minute client cap falls back to. */
+  /* The optional `track` object, when given, gets
+     track.sawRunning set the first time a poll observes the
+     job in a non-final state — the resume path uses it to tell
+     a completion that happened in this session apart from a
+     result that was already finished before the page loaded. */
+  async function spPollJob(jobId, t0, track){
+    const statusUrl = '/api/script-prompt/status?id=' +
+      encodeURIComponent(jobId);
+    for (;;) {
+      if (Date.now() - t0 > SP_MAX_WAIT_MS) {
+        throw new Error(spErrorText('ai_unavailable'));
+      }
+      let data = null;
+      try {
+        const r = await fetch(statusUrl);
+        if (r.status === 404) {
+          const gone = new Error(spErrorText('ai_unavailable'));
+          gone.spJobGone = true;
+          throw gone;
+        }
+        data = await r.json().catch(function(){ return null; });
+      } catch (err) {
+        if (err && err.spJobGone) throw err;
+        data = null;  /* network-level failure: retry next tick */
+      }
+      if (data && data.status === 'done') return data;
+      if (data && data.status === 'error') {
+        throw new Error(spErrorText(data.error));
+      }
+      if (data && track) track.sawRunning = true;
+      await spSleep(SP_POLL_MS);
+    }
+  }
+  async function qgrabScriptPrompt(url, mode, btn){
+    if (spBusy || !url) return;
+    const t0 = Date.now();
+    const ui = spStartWaitUI(btn);
+    try {
+      const body = {url: url, mode: mode};
+      /* Forward flow: prompts are made from the script in the
+         box whenever it has content (the visitor's edited text
+         wins over re-reading the video). */
+      if (mode === 'prompts' && spScript.value.trim()) {
+        body.script = spScript.value;
+      }
+      const r = await fetch('/api/script-prompt', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json',
+                  'X-QGrab-Token': window.qgrabToken ? qgrabToken() : ''},
+        body: JSON.stringify(body)
+      });
+      const data = await r.json().catch(function(){ return {}; });
+      if (r.status === 202 && data.job_id) {
+        spStoreJob({job_id: data.job_id, mode: mode, url: url,
+                    started_at: t0});
+        spShowToast();
+        const finalData = await spPollJob(data.job_id, t0);
+        spRenderResult(finalData, mode);
+        spFireGa(mode);
+      } else if (!r.ok) {
+        throw new Error(spErrorText(data.error));
+      } else {
+        /* A non-202 success should not happen; if it ever does,
+           treat its payload as the finished result. */
+        spRenderResult(data, mode);
+        spFireGa(mode);
+      }
+    } catch (err) {
+      spShowError(err.message || I18N.err_generic);
+    } finally {
+      spClearStoredJob();
+      ui.stop();
+      spRefreshQuota();
+    }
+  }
+  /* Auto Script+Prompt on download (2026-11-16, the owner's
+     Dahot-inspired order): when a visitor actually starts a
+     download, the script generation for that same video starts
+     in parallel through the ORDINARY endpoint — same daily cap,
+     same rate limit, nothing bypassed — and the finished script
+     is rendered into the tool section below, with a note in the
+     download result area. Once per video per session; a busy
+     tool, a full daily cap or any error stays silent (the
+     standalone section keeps working exactly as before). */
+  window.qgrabAutoScriptPrompt = function (url) {
+    if (!url || spBusy) return;
+    var key = 'sp_auto_' + url;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch (e) {}
+    var note = document.getElementById('spAutoNote');
+    if (note) {
+      note.textContent = 'Script + Prompts: generating the script for this video below…';
+      note.style.display = 'block';
+    }
+    (async function () {
+      try {
+        const r = await fetch('/api/script-prompt', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json',
+                    'X-QGrab-Token': window.qgrabToken ? qgrabToken() : ''},
+          body: JSON.stringify({url: url, mode: 'script'})
+        });
+        const data = await r.json().catch(function () { return {}; });
+        if (r.status === 202 && data.job_id) {
+          const finalData = await spPollJob(data.job_id, Date.now());
+          spRenderResult(finalData, 'script');
+          spRefreshQuota();
+          if (note) note.textContent = 'Script + Prompts: the script for this video is ready in the section below.';
+        } else if (note) {
+          note.style.display = 'none';
+        }
+      } catch (e) {
+        if (note) note.style.display = 'none';
+      }
+    })();
+  };
+  /* Resume a job that was still running when this page went
+     away (reload, connection drop, tab restore): if a stored job
+     younger than the 12-minute cap exists, re-enter the busy UI
+     and keep polling for the SAME job instead of losing it. */
+  (function spResumeStoredJob(){
+    let stored = null;
+    try {
+      stored = JSON.parse(
+        sessionStorage.getItem(SP_JOB_KEY) || 'null');
+    } catch (e) {}
+    if (!stored || !stored.job_id ||
+        typeof stored.started_at !== 'number') return;
+    if (Date.now() - stored.started_at > SP_MAX_WAIT_MS) {
+      spClearStoredJob();
+      return;
+    }
+    const mode = stored.mode === 'prompts' ? 'prompts' : 'script';
+    const btn = mode === 'prompts' ? spBtnPrompts : spBtnScript;
+    if (stored.url && !spUrl.value) spUrl.value = stored.url;
+    const ui = spStartWaitUI(btn);
+    const track = {};
+    (async function(){
+      try {
+        const finalData = await spPollJob(
+          stored.job_id, stored.started_at, track);
+        spRenderResult(finalData, mode);
+        /* Count the completion only if this session actually
+           watched the job still running first — a job that was
+           already done is just being re-displayed. */
+        if (track.sawRunning) spFireGa(mode);
+      } catch (err) {
+        spShowError(err.message || I18N.err_generic);
+      } finally {
+        spClearStoredJob();
+        ui.stop();
+        spRefreshQuota();
+      }
+    })();
+  })();
+  /* The ONLY generation triggers: the tool's own two buttons.
+     (Pressing Enter in the link box runs the Script job.) */
+  spBtnScript.addEventListener('click', function(){
+    const url = spUrl.value.trim();
+    if (url) qgrabScriptPrompt(url, 'script', spBtnScript);
+  });
+  spBtnPrompts.addEventListener('click', function(){
+    const url = spUrl.value.trim();
+    if (url) qgrabScriptPrompt(url, 'prompts', spBtnPrompts);
+  });
+  /* Regenerate: a fresh Prompts run for the same link (from the
+     edited script when the box has content, like Create Prompts;
+     it counts against the same daily limit — no special case). */
+  spRegen.addEventListener('click', function(){
+    const url = spUrl.value.trim();
+    if (url) qgrabScriptPrompt(url, 'prompts', spRegen);
+  });
+  spForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const url = spUrl.value.trim();
+    if (url) qgrabScriptPrompt(url, 'script', spBtnScript);
+  });
+  /* The download-result area's button: scroll + prefill ONLY.
+     Generation still waits for the visitor to press a button. */
+  window.qgrabSpPrefill = function(url){
+    spUrl.value = url;
+    const sec = document.getElementById('script-prompt');
+    if (sec) sec.scrollIntoView({behavior: 'smooth'});
+    spBtnScript.focus({preventScroll: true});
+  };
+  function spCopy(btn, text){
+    const done = function(){
+      const old = btn.textContent;
+      btn.textContent = I18N.sp_copied;
+      setTimeout(function(){ btn.textContent = old; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function(){});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      ta.remove();
+    }
+  }
+  const copyScript = document.getElementById('spCopyScript');
+  if (copyScript) copyScript.addEventListener('click', function(){
+    spCopy(copyScript, spScript.value);
+  });
+  function spPromptsText(){
+    const parts = [];
+    spPrompts.querySelectorAll('.sp-out').forEach(function(el, i){
+      parts.push((i + 1) + '. ' + el.textContent);
+    });
+    return parts.join('\n\n');
+  }
+  const copyPrompts = document.getElementById('spCopyPrompts');
+  if (copyPrompts) copyPrompts.addEventListener('click', function(){
+    spCopy(copyPrompts, spPromptsText());
+  });
+  /* Download (.txt): the pane's current content as a text file,
+     made entirely in the browser. */
+  function spDownload(filename, text){
+    const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 100);
+  }
+  const dlScript = document.getElementById('spDlScript');
+  if (dlScript) dlScript.addEventListener('click', function(){
+    spDownload('qgrab-script.txt', spScript.value);
+  });
+  const dlPrompts = document.getElementById('spDlPrompts');
+  if (dlPrompts) dlPrompts.addEventListener('click', function(){
+    spDownload('qgrab-prompts.txt', spPromptsText());
+  });
+})();
+</script>

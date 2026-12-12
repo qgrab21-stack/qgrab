@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video to Script + AI Video Prompt Generator — Free — QGrab</title>
+<meta name="description" content="Paste a video link and get its full script — from subtitles or the audio itself — plus scene-by-scene AI video prompts. Free video to script + prompt generator, no sign-up.">
+<meta name="keywords" content="video to script, video script generator, video scripting, get script from a video, youtube video to script, tiktok video to script, video to prompt, ai video prompt generator, video prompt maker, make prompts from a video, ai video prompts, transcript to script, youtube script, qgrab">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="{{ site_url }}/video-to-script-prompt">
+{% for h in hreflangs %}<link rel="alternate" hreflang="{{ h.code }}" href="{{ h.url }}">
+{% endfor %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="QGrab">
+<meta property="og:title" content="Video to Script + AI Video Prompt Generator — Free — QGrab">
+<meta property="og:description" content="Paste a video link and get its full script plus scene-by-scene AI video prompts — free, from subtitles or the video's own audio.">
+<meta property="og:url" content="{{ site_url }}/video-to-script-prompt">
+<meta property="og:image" content="{{ site_url }}/static/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Video to Script + AI Video Prompt Generator — Free — QGrab">
+<meta name="twitter:description" content="Paste a video link and get its full script plus scene-by-scene AI video prompts — free, from subtitles or the video's own audio.">
+<meta name="twitter:image" content="{{ site_url }}/static/icons/icon-512.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Video to Script + AI Video Prompt Generator — QGrab",
+  "url": "{{ site_url }}/video-to-script-prompt",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web",
+  "description": "Paste a video link and get its full script — from subtitles or the audio itself — plus scene-by-scene AI video prompts. Free, no sign-up.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<link rel="manifest" href="/static/manifest.webmanifest">
+{% include "_themehead.html" %}
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QGrab">
+<style>
+  :root{
+    --bg:#0e1013; --bg2:#15181e; --card:#1a1e26; --line:#262c38;
+    --text:#eef1f6; --muted:#9aa4b2; --accent:#ff4d5e; --accent2:#ff8a5c;
+    --ok:#2fbf71;
+    --header-bg:rgba(14,16,19,.92); --err-bg:#3a1620; --err-line:#6e2434;
+    --err-text:#ffb3bc; --star:#ffb400; --star-off:#3a4254;
+    --sheen1:rgba(255,255,255,.05); --sheen2:rgba(255,255,255,.012);
+    --sh-soft:rgba(0,0,0,.26); --sh-strong:rgba(0,0,0,.4);
+    --faint:#5f6b80; --faint2:#48536a; --ad-line:#3a4254;
+    color-scheme:dark;
+  }
+  html[data-theme="light"]{
+    --bg:#ffffff; --bg2:#f1f3f7; --card:#f8f9fb; --line:#e0e5ee;
+    --text:#131720; --muted:#5a6474; --accent:#dd2a42; --accent2:#e85a30;
+    --ok:#1c9d57;
+    --header-bg:rgba(255,255,255,.92); --err-bg:#fdeeee; --err-line:#f1b3bc;
+    --err-text:#9c1c30; --star:#f59e0b; --star-off:#d9dfe9;
+    --sheen1:rgba(15,23,42,.04); --sheen2:rgba(15,23,42,.015);
+    --sh-soft:rgba(16,24,40,.08); --sh-strong:rgba(16,24,40,.16);
+    --faint:#8b95a7; --faint2:#a6aebc; --ad-line:#c9d2df;
+    color-scheme:light;
+  }
+  html[data-theme="eyecare"]{
+    --bg:#f7ead1; --bg2:#f1dfc0; --card:#fdf6e9; --line:#e3d0ab;
+    --text:#3d2f1d; --muted:#7a6748; --accent:#c2410c; --accent2:#b45309;
+    --header-bg:rgba(247,234,209,.92); --sh-strong:rgba(101,67,20,.22);
+    color-scheme:light;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:860px;margin:0 auto;padding:0 16px}
+
+  /* header */
+  header{position:sticky;top:0;background:var(--header-bg);backdrop-filter:blur(8px);
+         border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;
+       min-height:58px;column-gap:16px;row-gap:6px;flex-wrap:wrap;
+       padding-top:5px;padding-bottom:5px}
+  .logo{display:flex;align-items:center;gap:9px;font-size:1.35rem;font-weight:800;letter-spacing:-.5px;color:var(--text)}
+  .logo img{width:34px;height:34px;border-radius:9px;display:block}
+  .logo .wm{white-space:nowrap}
+  .logo .wm>span{color:var(--accent)}
+  .nav nav a{color:var(--muted);margin-left:18px;font-size:.95rem}
+  .nav nav a:hover{color:var(--text)}
+
+  /* hero */
+  .hero{text-align:center;padding:40px 0 10px}
+  .hero h1{font-size:1.9rem;line-height:1.2;font-weight:800;letter-spacing:-.5px}
+  .hero h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));
+                 -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);margin:12px auto 0;max-width:560px}
+
+  /* tool box (same .grab language as the downloader) */
+  .grab{background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:16px;margin-top:26px;box-shadow:0 12px 34px var(--sh-strong)}
+  .grab-row{display:flex;gap:10px}
+  .grab input{flex:1;min-width:0;background:var(--bg);border:1.5px solid var(--line);
+    border-radius:10px;color:var(--text);font-size:1rem;padding:14px 14px;outline:none}
+  .grab input:focus{border-color:var(--accent)}
+  .btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0;
+    border-radius:10px;font-size:1rem;font-weight:700;padding:14px 22px;cursor:pointer;white-space:nowrap}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .hint{color:var(--muted);font-size:.85rem;margin-top:10px;text-align:left}
+  @media (max-width:560px){ .grab-row{flex-direction:column} .btn{width:100%} .hero h1{font-size:1.55rem} }
+  .spinner{display:none;margin:22px auto;width:34px;height:34px;border-radius:50%;
+           border:4px solid var(--line);border-top-color:var(--accent);animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  section{padding:44px 0 10px}
+  section[id]{scroll-margin-top:80px}
+  h2{font-size:1.45rem;font-weight:800;text-align:center;margin-bottom:8px;letter-spacing:-.3px}
+  h2::after{content:"";display:block;width:46px;height:3px;border-radius:3px;
+            background:linear-gradient(90deg,var(--accent),var(--accent2));margin:10px auto 2px}
+  .sub{color:var(--muted);text-align:center;max-width:560px;margin:0 auto 22px}
+  .prose{color:var(--muted);text-align:center;max-width:680px;margin:0 auto;font-size:.98rem}
+
+  footer{border-top:1px solid var(--line);margin-top:56px;padding:38px 0 30px;
+         color:var(--muted);font-size:.88rem}
+  .foot-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:26px;text-align:left}
+  @media (max-width:720px){ .foot-grid{grid-template-columns:1fr 1fr} }
+  .foot-col h3{color:var(--text);font-size:.95rem;margin-bottom:11px}
+  .foot-col a{display:block;color:var(--muted);margin:7px 0}
+  .foot-col a:hover{color:var(--text)}
+  .foot-col p{line-height:1.65}
+  .foot-col .flogo{display:flex;align-items:center;gap:9px;font-size:1.2rem;font-weight:800;
+                   letter-spacing:-.5px;color:var(--text);margin-bottom:10px}
+  .foot-col .flogo img{width:30px;height:30px;border-radius:8px;display:block}
+  .foot-col .flogo .wm{white-space:nowrap}
+  .foot-col .flogo .wm>span{color:var(--accent)}
+  .foot-bottom{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;
+               text-align:center;font-size:.82rem;line-height:1.65}
+{% include "_extras.html" %}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand-side">
+      <a class="logo" href="/"><img src="/static/icons/qgrab-logo.webp" alt="QGrab logo"><span class="brand-text"><span class="wm">Q<span>Grab</span></span><span class="tagline">All Platform Video Download in One Place</span></span></a>
+    </div>
+    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+    <nav class="hnav" id="mainNav" aria-label="Main">
+      <a class="nav-link" href="/">Home</a>
+      {% include "_toolsmenu.html" %}
+      <a class="nav-link" href="/download-history">Download History</a>
+      <a class="nav-link" href="/#faq">FAQ</a>
+      <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
+      <a class="nav-link js-invite" href="#invite">Invite</a>
+      <div class="nav-right">
+        {% include "_langmenu.html" %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero" id="script-prompt">
+    <h1>Video to <span class="grad">Script + AI Prompts</span></h1>
+    <p>{{ t.sp_sub }}</p>
+    {% include "_sptool.html" %}
+  </div>
+
+  <section>
+    <h2>{{ t.sect_personal_h }}</h2>
+    <p class="prose">{{ t.personal_use }}</p>
+  </section>
+
+  {% include "_footer.html" %}
+</div>
+{% include "_assistant.html" %}
+
+<script>
+/* --- PWA: register the service worker --- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+const I18N = {{ js_strings | tojson }};
+</script>
+{% include "_spjs.html" %}
+{% include "_appupdatejs.html" %}
+{% include "_asstfallback.html" %}
+{% include "_assistantjs.html" %}
+{% include "_subscribejs.html" %}
+{% include "_invitejs.html" %}
+{% include "_animjs.html" %}
+</body>
+</html>

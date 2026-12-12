@@ -1,0 +1,18 @@
+# Runtime data — real visitor ratings/reviews are stored in data/ at
+# runtime (data/ratings.json). User data must never be committed.
+data/
+
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets / local config — never commit
+.env
+.env.*
+
+# Design scratch (signed CDN URLs in the JSON sidecars)
+logo-ideas/
+
+# Local backup archives (the site-served extension zip stays tracked)
+*Backup*.zip
+*-backup*.zip
