@@ -6,7 +6,16 @@
 #   Dockerfile Path: ./deploy/Dockerfile
 # (the build context stays the repo root, so the COPY paths below work.)
 
+# Node 22 (final pass 2026-12-13): yt-dlp's YouTube extractor
+# needs a JS runtime for EJS challenge solving since 2025.11.12;
+# without it formats/clients silently vanish. Only the node
+# binary is copied (same bookworm/glibc base, so it runs as-is)
+# — no npm, no extra apt packages, minimal image growth.
+FROM node:22-bookworm-slim AS node
+
 FROM python:3.12-slim-bookworm
+
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

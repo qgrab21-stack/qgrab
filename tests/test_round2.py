@@ -73,14 +73,7 @@ for chip, path in (("YouTube", "/youtube-video-downloader"),
                    ("SoundCloud", "/soundcloud-downloader"),
                    ("Twitch", "/twitch-video-downloader"),
                    ("Telegram", "/telegram-video-downloader"),
-                   # Release .22 (2026-11-16): Vimeo verified fully
-                   # working in production (info + real downloads),
-                   # so its chip graduated from beta to regular.
-                   ("Vimeo", "/vimeo-video-downloader"),
-                   # Release .23 (2026-11-16): Dailymotion graduated
-                   # too — the .22 HLS fix was live-verified
-                   # delivering real MP4 downloads.
-                   ("Dailymotion", "/dailymotion-video-downloader")):
+                   ):
     check(f"chip {chip} links to its page",
           re.search(rf'<a class="pchip" href="{re.escape(path)}">'
                     rf'<svg class="pchip-ic".*?>{chip}</a>',
@@ -88,7 +81,14 @@ for chip, path in (("YouTube", "/youtube-video-downloader"),
 check("chip VK stays a span (no VK page)",
       re.search(r'<span class="pchip"><svg class="pchip-ic".*?>VK</span>',
                 home, re.S) is not None)
-for chip, path in (("Reddit", "/reddit-video-downloader"),):
+# Final pass 2026-12-13: Vimeo + Dailymotion demoted back to
+# beta — the 2026-12-12 audit's extraction from a datacenter IP
+# failed for both (Vimeo demanded login, Dailymotion returned no
+# formats), so the site must not present them as working until
+# re-verified live from Render after deploy.
+for chip, path in (("Reddit", "/reddit-video-downloader"),
+                   ("Vimeo", "/vimeo-video-downloader"),
+                   ("Dailymotion", "/dailymotion-video-downloader")):
     check(f"beta chip {chip} links to its page",
           re.search(rf'<a class="pchip beta" href="{re.escape(path)}">'
                     rf'<svg class="pchip-ic".*?>{chip} \*</a>',

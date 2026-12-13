@@ -81,6 +81,16 @@ YDL_OPTS = {
     "extractor_retries": 1,
     "retries": 3,
     "fragment_retries": 3,
+    # Final pass 2026-12-13 (GitHub research): since yt-dlp
+    # 2025.11.12 YouTube extraction needs a JS runtime for the
+    # EJS challenge solver, or formats/clients silently vanish.
+    # Node 22 ships in the Docker image (deploy/Dockerfile) and
+    # yt-dlp[default] ships the solver scripts.
+    "js_runtimes": {"node": {}},
+    # -N 4: parallel fragment downloads for HLS/DASH merges.
+    # 4 is the research ceiling for 512 MB / ~0.1 CPU; more
+    # parallelism just thrashes the free instance.
+    "concurrent_fragment_downloads": 4,
 }
 
 # Total wall-clock budget for one extraction (all cascade attempts
@@ -249,11 +259,29 @@ _load_yt_cookies()
 
 # YouTube player clients in cascade order: the default first, then
 # android_vr (the full quality range with no PO token needed, but
-# intermittent), tv_downgraded (the most reliable of the TV
-# family), and web last (SABR-era and the weakest of the set).
-# Invidious stays the final fallback after every client — see
-# _extract_info_uncached.
-YOUTUBE_CLIENT_CASCADE = (None, "android_vr", "tv_downgraded", "web")
+# intermittent), then tv_downgraded (the most reliable of the TV
+# family). Final pass 2026-12-13: "web" dropped — SABR-era,
+# weakest of the set, and every extra client is extra Innertube
+# requests against the fail-fast budget (research:
+# default,-web). Invidious stays the final fallback after every
+# client — see _extract_info_uncached. Override without a code
+# change via QGRAB_YT_PLAYER_CLIENTS (comma list; "default" =
+# yt-dlp's own client set), e.g. "default,mweb" once a PO-token
+# provider is running.
+YOUTUBE_CLIENT_CASCADE = (None, "android_vr", "tv_downgraded")
+
+
+def _youtube_client_cascade():
+    raw = (os.environ.get("QGRAB_YT_PLAYER_CLIENTS") or "").strip()
+    if not raw:
+        return list(YOUTUBE_CLIENT_CASCADE)
+    clients = []
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        clients.append(None if part == "default" else part)
+    return clients or list(YOUTUBE_CLIENT_CASCADE)
 
 # The only extraction error a visitor ever sees; raw yt-dlp errors are
 # logged server-side instead of leaked to the page.
@@ -355,7 +383,7 @@ def _attempt_plan(url):
     site = site_of(url)
     if site == "youtube":
         return [{"client": c, "impersonate": False}
-                for c in YOUTUBE_CLIENT_CASCADE]
+                for c in _youtube_client_cascade()]
     if site == "tiktok":
         plan = []
         if HAS_IMPERSONATION:
@@ -2041,7 +2069,7 @@ PLATFORM_PAGES = {
         "title": "Vimeo Video Downloader — Download Vimeo Videos Free — QGrab",
         "description": "Download Vimeo videos free online with QGrab. Paste a public Vimeo video link, pick a quality and save the video straight to your device — QGrab never adds a watermark.",
         "h1": "Vimeo Video Downloader",
-        "tagline": "Download public Vimeo videos for free. Paste the video link, choose the quality you want, and save the file to your phone or computer.",
+        "tagline": "Download public Vimeo videos for free. Paste the video link, choose the quality you want, and save the file to your phone or computer. NOTE: Vimeo downloads are currently unavailable — Vimeo restricts automated access from our servers (see the note on the homepage).",
         "placeholder": "Paste a Vimeo link here… e.g. "
                        "https://vimeo.com/…/…",
         "steps": [
@@ -2178,7 +2206,7 @@ PLATFORM_PAGES = {
         "title": "Dailymotion Video Downloader — Download Dailymotion Videos Free — QGrab",
         "description": "Download Dailymotion videos free online with QGrab. Paste a public video link, pick a quality and save the video straight to your device — QGrab never adds a watermark.",
         "h1": "Dailymotion Video Downloader",
-        "tagline": "Download public Dailymotion videos for free. Paste the video link, choose a quality, and save the file to your phone or computer.",
+        "tagline": "Download public Dailymotion videos for free. Paste the video link, choose a quality, and save the file to your phone or computer. NOTE: Dailymotion downloads are currently unavailable — Dailymotion restricts automated access from our servers (see the note on the homepage).",
         "placeholder": "Paste a Dailymotion link here… e.g. "
                        "https://www.dailymotion.com/video/…/…",
         "steps": [
@@ -2662,7 +2690,8 @@ def _security_headers(resp):
             and request.path.startswith("/static/") \
             and not request.path.endswith(".webmanifest") \
             and not request.path.endswith("/sw.js"):
-        resp.headers["Cache-Control"] = "public, max-age=604800"
+        resp.headers["Cache-Control"] = ("public, max-age=604800, "
+                                        "stale-while-revalidate=86400")
     return resp
 
 
@@ -5073,8 +5102,14 @@ SP_DEFAULT_MODEL = "gemini-3.5-flash"  # Dahot-probed fast primary
 # 3.8-flash is now the last resort, exactly as in Dahot.)
 # The Gemini cascade, in order. Every model has its own free-tier
 # daily quota, so widening the chain stretches the day's total.
-SP_MODEL_CHAIN = ["gemini-3.5-flash", "gemini-3.6-flash",
-                  "gemini-3.7-flash", "gemini-3.5-flash-lite",
+# Final pass 2026-12-13 (research): Flash-Lite is now the FIRST
+# fallback — fastest TTFT (~0.56 s median) and far larger free
+# quota (~15 RPM/500 RPD vs ~5/20 for Flash), so a quota-dead
+# primary falls to the model most likely to answer fast instead
+# of walking two more quota-starved Flash models first.
+# thinkingBudget 0 (below) already disables hidden thinking.
+SP_MODEL_CHAIN = ["gemini-3.5-flash", "gemini-3.5-flash-lite",
+                  "gemini-3.6-flash", "gemini-3.7-flash",
                   "gemini-3.1-flash-lite", "gemini-3.8-flash"]
 # Attempt policy (see _gemini_call): a failure that comes back in
 # under this many seconds is the quota/error signature and the
@@ -6342,7 +6377,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-12.42"
+APP_VERSION = "2026-12-13.43"
 
 
 @app.route("/api/version", methods=["GET"])

@@ -2,7 +2,7 @@ name: keep-warm
 
 # Keeps the free Render service awake AND heals it when it jams.
 #
-# Every 10 minutes this pings /healthz. A healthy service answers
+# Every 10 minutes (in the window below) this pings /healthz. A healthy service answers
 # in seconds and the run ends. If THREE checks spread over ~3
 # minutes all fail, the instance is treated as frozen — the
 # 2026-11-08 failure pattern: dashboard says "Live", the process
@@ -11,9 +11,22 @@ name: keep-warm
 # repository secret, which redeploys and restarts the service
 # with no human involved. A single failed ping never triggers a
 # redeploy, and the hook URL itself lives only in the secret.
+# Final pass 2026-12-13 — free-tier hours math: Render free
+# gives 750 instance-hours/month SHARED across the workspace.
+# QGrab warm 24/7 alone is 720-744 h; QRLedger (same workspace)
+# also draws from the pool whenever it is awake, so 24/7 warming
+# exhausts the pool around day 15-16 and BOTH services get
+# suspended. This workflow therefore warms QGrab only in a
+# 20 h/day window (05:00-00:59 PKT = 00:00-19:59 UTC, the hours
+# visitors actually come): ~600 h/month, leaving ~150 h of
+# headroom for QRLedger. QRLedger is deliberately NOT pinged.
+# Note: GitHub Actions cron can delay/drop runs; if cold wakes
+# return, add a free UptimeRobot/cron-job.org 5-minute monitor
+# on the same /healthz URL as the primary pinger (owner step,
+# same window) and keep this as backup/healer.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/10 0-19 * * *"
   workflow_dispatch:
 
 jobs:

@@ -162,7 +162,7 @@ def _unstub_http_json(real):
 def test_youtube_client_rotation_order():
     plan = qgrab._attempt_plan(YOUTUBE_URL)
     clients = [spec.get("client") for spec in plan]
-    assert clients == [None, "android_vr", "tv_downgraded", "web"], \
+    assert clients == [None, "android_vr", "tv_downgraded"], \
         clients
 
 

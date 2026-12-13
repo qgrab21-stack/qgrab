@@ -459,10 +459,10 @@
         <a class="pchip" href="/telegram-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.9 6.2 5.6 10.9c-.85.32-.83 1.53.03 1.82l3 .99 1.15 3.6c.24.72 1.14.92 1.72.41l2.35-2.07 2.9 2.14c.64.47 1.6.13 1.77-.64l1.63-9.4c.16-.9-.72-1.6-1.6-1.28Z" fill="#fff" transform="scale(0.92) translate(1,1)"/></svg>Telegram</a>
         <span class="pchip"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0077FF"/><text x="12" y="15.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffffff" font-family="Arial, sans-serif">VK</text></svg>VK</span>
         <a class="pchip beta" href="/reddit-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FF4500"/><ellipse cx="5.4" cy="12.6" rx="1.8" ry="2.2" fill="#fff"/><ellipse cx="18.6" cy="12.6" rx="1.8" ry="2.2" fill="#fff"/><ellipse cx="12" cy="14.6" rx="6.6" ry="4.9" fill="#fff"/><circle cx="9.2" cy="13.9" r="1.2" fill="#FF4500"/><circle cx="14.8" cy="13.9" r="1.2" fill="#FF4500"/><path d="M10.9 16.9c.7.5 1.7.5 2.4 0" stroke="#FF4500" stroke-width="1.1" fill="none" stroke-linecap="round" transform="translate(-.3 0)"/><path d="M12.9 10.3 14.7 5.8l3.3.7" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="18.7" cy="6.6" r="1.6" fill="#fff"/></svg>Reddit *</a>
-        <a class="pchip" href="/vimeo-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#17B3E8"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="Georgia, serif">V</text></svg>Vimeo</a>
-        <a class="pchip" href="/dailymotion-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0A0A0A"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="Georgia, serif">D</text></svg>Dailymotion</a>
+        <a class="pchip beta" href="/vimeo-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#17B3E8"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="Georgia, serif">V</text></svg>Vimeo *</a>
+        <a class="pchip beta" href="/dailymotion-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0A0A0A"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" font-family="Georgia, serif">D</text></svg>Dailymotion *</a>
       </div>
-      <p class="works-note">* Reddit downloads are currently unavailable — Reddit restricts automated access from our servers, so links will fail for now. Reddit support is still being improved.</p>
+      <p class="works-note">* Reddit, Vimeo and Dailymotion downloads are currently unavailable — these platforms restrict automated access from our servers, so links will fail for now. Support for them is still being improved.</p>
       <div class="tchip-row" aria-label="Why QGrab">
         <span class="tchip"><b>✓</b> Secure processing</span><span class="tchip"><b>✓</b> Files are never stored on our servers</span><span class="tchip"><b>✓</b> Works on all devices</span><span class="tchip"><b>✓</b> Direct from the source platform</span>
       </div>
@@ -811,6 +811,38 @@ function kindText(f){
   if (f.kind === 'video') return I18N.kind_v;
   return I18N.kind_a;
 }
+/* Paste-prefetch (final speed pass 2026-12-13): the moment a
+   complete link lands in the box, start the /api/info lookup in
+   the background (debounced, once per distinct URL) so pressing
+   Download usually finds the answer already there. Metadata
+   only — no AI generation is ever prefetched. A failed prefetch
+   is forgotten; submit then retries normally. */
+let prefetch = null; /* {url, promise} */
+function fetchInfo(url){
+  return fetch('/api/info', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({url})
+  }).then(async (r) => {
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || I18N.err_link);
+    return data;
+  });
+}
+let prefetchTimer = null;
+input.addEventListener('input', () => {
+  clearTimeout(prefetchTimer);
+  const url = input.value.trim();
+  if (!/^https?:\/\/\S+\.\S+/.test(url)) return;
+  if (prefetch && prefetch.url === url) return;
+  prefetchTimer = setTimeout(() => {
+    if (input.value.trim() !== url) return;
+    const p = fetchInfo(url);
+    p.catch(() => { if (prefetch && prefetch.promise === p) prefetch = null; });
+    prefetch = {url: url, promise: p};
+  }, 700);
+});
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const url = input.value.trim();
@@ -820,13 +852,9 @@ form.addEventListener('submit', async (e) => {
   spinner.style.display = 'block';
   btn.disabled = true; btn.textContent = I18N.working;
   try {
-    const r = await fetch('/api/info', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({url})
-    });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error || I18N.err_link);
+    const data = (prefetch && prefetch.url === url)
+      ? await prefetch.promise
+      : await fetchInfo(url);
     document.getElementById('rTitle').textContent = data.title;
     const bits = [];
     if (data.site) bits.push(data.site);
