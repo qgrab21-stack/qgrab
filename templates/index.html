@@ -273,6 +273,11 @@
        border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
   .ai-thumb-note{color:var(--muted);font-size:.9rem;margin:2px 0 0}
   .ai-thumb-dl{margin-top:10px;text-decoration:none;font-weight:700;cursor:pointer}
+  .ai-thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .ai-thumb-card{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .ai-thumb-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+  .ai-thumb-card .ai-thumb-dl{margin-top:0;text-align:center}
+  @media(max-width:480px){.ai-thumb-grid{grid-template-columns:repeat(2,1fr)}}
 
   /* plans */
   .plans-sec{padding-top:34px}
@@ -1526,7 +1531,7 @@ form.addEventListener('submit', async (e) => {
       note: 'AI-generated ideas — suggestions only, not real search-volume data.'},
     thumbnail_ideas: {
       ph: 'e.g. i survived 24 hours in a haunted house',
-      note: 'AI-generated concepts — big text, colors and layout ideas. You also get one real thumbnail image below the ideas — add your text with any editor.'},
+      note: 'AI-generated concepts — big text, colors and layout ideas. You also get 10 real thumbnail images below — pick any, download it, add your text with any editor.'},
   };
   let aiTool = 'titles';
   let aiItems = [];
@@ -1546,6 +1551,82 @@ form.addEventListener('submit', async (e) => {
     aiInput.placeholder = AI_META[tool].ph;
     aiNote.textContent = AI_META[tool].note;
     document.querySelectorAll('.ai-tool').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tool === tool);
+    });
+    aiThumbReset();
+  }
+
+  /* The Thumbnail tool's real image: fetched in parallel with
+     the concepts, rendered under them with a download button.
+     A failure only replaces this box's content with one honest
+     line — the concepts flow above is never touched. */
+  function aiThumbReset(){
+    if (!aiThumbBox) return;
+    aiThumbBox.innerHTML = '';
+    aiThumbBox.style.display = 'none';
+  }
+  async function aiThumbLoad(input){
+    if (!aiThumbBox) return;
+    aiThumbBox.innerHTML = '';
+    aiThumbBox.style.display = '';
+    const note = document.createElement('p');
+    note.className = 'ai-thumb-note';
+    note.textContent = '10 thumbnail options — tap Download on the one you like:';
+    aiThumbBox.appendChild(note);
+    try {
+      const r = await fetch('/api/ai-tools/thumbnail-images', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({input: input}),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok || !data.images || !data.images.length) {
+        throw new Error('no images');
+      }
+      const grid = document.createElement('div');
+      grid.className = 'ai-thumb-grid';
+      data.images.forEach((url, i) => {
+        const card = document.createElement('div');
+        card.className = 'ai-thumb-card';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = 'AI thumbnail option ' + (i + 1);
+        img.loading = 'lazy';
+        card.appendChild(img);
+        const dl = document.createElement('button');
+        dl.type = 'button';
+        dl.className = 'tk-act ai-thumb-dl';
+        dl.textContent = 'Download ' + (i + 1);
+        dl.addEventListener('click', async () => {
+          dl.disabled = true;
+          try {
+            const resp = await fetch(url);
+            const blob = await resp.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'qgrab-thumbnail-' + (i + 1) + '.jpg';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          } catch (e) {
+            window.open(url, '_blank');
+          } finally { dl.disabled = false; }
+        });
+        card.appendChild(dl);
+        grid.appendChild(card);
+      });
+      aiThumbBox.appendChild(grid);
+      aiSetLeft();
+    } catch (err) {
+      aiThumbBox.innerHTML = '';
+      const fail = document.createElement('p');
+      fail.className = 'ai-thumb-note';
+      fail.textContent = 'The images could not be created right now — the ideas above still work.';
+      aiThumbBox.appendChild(fail);
+    }
+  }
+  document.querySelectorAll('.ai-tool').forEach((b) => {
       b.classList.toggle('active', b.dataset.tool === tool);
     });
     aiThumbReset();
