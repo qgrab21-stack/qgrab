@@ -220,6 +220,38 @@ def test_env_model_leads_chain_without_duplication():
         assert qgrab.SP_MODEL_CHAIN == CHAIN
 
 
+def test_flash_lite_payload_and_400_walks_chain():
+    """2026-12-13 live regression: gemini-3.5-flash-lite rejects
+    thinkingBudget and custom temperature with HTTP 400, and the
+    cascade treated 400 as fatal — AI Tools died at the second
+    model. Lite payloads must carry thinkingLevel minimal and no
+    temperature, and a 400 must walk to the next model."""
+    seen = {}
+
+    def fake_urlopen(req, timeout=None):
+        model = _model_of(req)
+        seen[model] = json.loads(req.data.decode("utf-8"))
+        if model == CHAIN[0]:
+            raise urllib.error.HTTPError(
+                req.full_url, 429, "quota", None, None)
+        if model == CHAIN[1]:
+            raise urllib.error.HTTPError(
+                req.full_url, 400, "bad param", None, None)
+        return _FakeResponse('{"items": ["ok"]}')
+
+    with _patched(fake_urlopen):
+        text, model = qgrab._gemini_call(
+            [{"text": "Topic: cats"}], "sys", 12,
+            slow_max_attempts=4, thinking_budget=0)
+    assert model == CHAIN[2], model
+    lite_gen = seen[CHAIN[1]]["generationConfig"]
+    assert lite_gen["thinkingConfig"] == {"thinkingLevel": "minimal"}
+    assert "temperature" not in lite_gen
+    flash_gen = seen[CHAIN[0]]["generationConfig"]
+    assert flash_gen["thinkingConfig"] == {"thinkingBudget": 0}
+    assert flash_gen["temperature"] == 0.4
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]

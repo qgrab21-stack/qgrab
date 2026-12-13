@@ -5469,31 +5469,44 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
     worst-case wait stays bounded by that budget. An API key
     travels in the x-goog-api-key header only —
     it is never put in a URL, a log line or a response."""
-    payload = {
-        "system_instruction": {
-            "parts": [{"text": system_instruction}],
-        },
-        "contents": [{
-            "role": "user",
-            "parts": parts,
-        }],
-        "generationConfig": {
-            "temperature": 0.4,
+    def _body_for(model):
+        # Payload is built PER MODEL: the flash-lite models reject
+        # two things the flash models accept, each with HTTP 400 —
+        # thinkingBudget (lite uses thinkingLevel; there is no full
+        # off, "minimal" is the floor) and a custom temperature.
+        # 2026-12-13 live failure: Flash-Lite became the first
+        # fallback carrying thinkingBudget 0, answered 400, and the
+        # cascade treated 400 as fatal — AI Tools/Assistant died
+        # without ever trying the remaining four models.
+        lite = model.endswith("-flash-lite")
+        gen = {
             "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
-        },
-    }
-    if thinking_budget is not None:
-        # 2026-11-16 speed pass (the one Dahot trick worth copying):
-        # thinkingBudget 0 turns OFF the flash models' hidden
-        # reasoning pass for these structured-extraction calls —
-        # the answer is formatting/extraction, not reasoning, and
-        # the thinking pass was pure latency. Callers opt in per
-        # route; the audio transcription route does not.
-        payload["generationConfig"]["thinkingConfig"] = {
-            "thinkingBudget": thinking_budget,
         }
-    body = json.dumps(payload).encode("utf-8")
+        if not lite:
+            gen["temperature"] = 0.4
+        if thinking_budget is not None:
+            # 2026-11-16 speed pass (the one Dahot trick worth
+            # copying): thinkingBudget 0 turns OFF the flash
+            # models' hidden reasoning pass for these structured-
+            # extraction calls — the answer is formatting, not
+            # reasoning, and the thinking pass was pure latency.
+            # Callers opt in per route; audio does not. Lite's
+            # equivalent floor is thinkingLevel "minimal".
+            gen["thinkingConfig"] = (
+                {"thinkingLevel": "minimal"} if lite
+                else {"thinkingBudget": thinking_budget})
+        payload = {
+            "system_instruction": {
+                "parts": [{"text": system_instruction}],
+            },
+            "contents": [{
+                "role": "user",
+                "parts": parts,
+            }],
+            "generationConfig": gen,
+        }
+        return json.dumps(payload).encode("utf-8")
     last_error = None
     models = _gemini_models()
     if max_models:
@@ -5508,7 +5521,8 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
         attempts += 1
         started = time.monotonic()
         req = urllib.request.Request(
-            GEMINI_API_URL.format(model=model), data=body, method="POST",
+            GEMINI_API_URL.format(model=model), data=_body_for(model),
+            method="POST",
             headers={"Content-Type": "application/json",
                      "x-goog-api-key": api_key})
         failed = False
@@ -5520,7 +5534,11 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
             last_error = f"HTTP {e.code}"
             app.logger.warning("gemini attempt failed: HTTP %s (model %s)",
                                e.code, model)
-            if e.code in (404, 429) or 500 <= e.code < 600:
+            # 400 is per-model too (a parameter one model rejects
+            # and the next accepts — see _body_for): walk on, never
+            # let one model's bad-request kill the whole chain.
+            # Only auth-style errors (401/403) are fatal at once.
+            if e.code in (400, 404, 429) or 500 <= e.code < 600:
                 failed = True
             else:
                 raise _GeminiUnavailable(last_error)
