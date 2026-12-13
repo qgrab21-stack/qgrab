@@ -1715,13 +1715,6 @@ def safe_filename(title, ext):
 
 SITE_URL = "https://qgrab.onrender.com"
 
-PERSONAL_USE_NOTE = (
-    "QGrab is a personal-use tool. Please download only videos that you "
-    "own, that you created yourself, or that you have the owner's "
-    "permission to save — and keep them for your own offline viewing. "
-    "Copyrighted content belongs to its creators."
-)
-
 # SEO pass (2026-11-16): "without watermark" is one of the phrases
 # people actually type into Google, and the honest claim QGrab can
 # make on every video page is a precise one — QGrab never ADDS a
@@ -1796,7 +1789,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the YouTube video downloader free?",
@@ -1857,7 +1849,6 @@ PLATFORM_PAGES = {
              "There is nothing to install and no account to create. "
              "QGrab works in the browser on Android and iPhone as well "
              "as on tablets and computers, and it is free to use."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Do TikTok downloads really have no watermark?",
@@ -1917,7 +1908,6 @@ PLATFORM_PAGES = {
              "poster's friends, cannot be downloaded by any tool "
              "without logging in — and QGrab never asks for your "
              "Facebook password."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Can I download Facebook reels too?",
@@ -1970,7 +1960,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the Pinterest downloader free?",
@@ -1979,51 +1968,6 @@ PLATFORM_PAGES = {
             ("Can I download image pins too?",
              "This downloader saves the video from video pins. A plain image pin has no video file, so there is nothing for the downloader to fetch."),
             ("Why did my Pinterest link fail?",
-             "Private or login-only posts may not work, and platforms "
-             "change their systems from time to time. Check that the "
-             "link opens in your browser without logging in, then try "
-             "again."),
-        ],
-    },
-    "twitter": {
-        "path": "/twitter-video-downloader",
-        "name": "X (Twitter)",
-        "title": "X (Twitter) Video Downloader — Download X Videos Free — QGrab",
-        "description": "Download X (Twitter) videos free online with QGrab. Paste a public post link, pick a quality and save the video straight to your device — QGrab never adds a watermark.",
-        "h1": "X (Twitter) Video Downloader",
-        "tagline": "Download videos from public X (Twitter) posts for free. Paste the post link, choose a quality, and save the file to your phone or computer.",
-        "placeholder": "Paste a X (Twitter) link here… e.g. "
-                       "https://x.com/user/status/…/…",
-        "steps": [
-            ("Copy the X (Twitter) link",
-             "Open the post on X (Twitter) and copy its link — Share → "
-             "Copy link in the app, or copy the address bar in a "
-             "browser."),
-            ("Paste it here",
-             "Paste the link into the box at the top of this page and "
-             "press the Download button."),
-            ("Pick a quality & save",
-             "Choose a format and the download starts right away."),
-        ],
-        "sections": [
-            ("Download X (Twitter) Videos",
-             "Paste a public post that contains a video and QGrab "
-             "lists the qualities the post itself offers. Posts from "
-             "private accounts cannot be fetched."),
-            ("Free, With Nothing to Install",
-             "QGrab runs entirely in your browser, on phones, tablets "
-             "and computers alike. There is no account to create and no "
-             "app or software to download first, and using the "
-             "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
-        ],
-        "faq": [
-            ("Is the X (Twitter) downloader free?",
-             "Yes. QGrab is completely free to use — no account, no "
-             "sign-up and nothing to install."),
-            ("Do I need an X account to use this?",
-             "No. You only need the link to a public post — no login and no X account are required."),
-            ("Why did my X (Twitter) link fail?",
              "Private or login-only posts may not work, and platforms "
              "change their systems from time to time. Check that the "
              "link opens in your browser without logging in, then try "
@@ -2061,7 +2005,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
             ("Currently Unavailable — A Reddit-Side Restriction",
              "Reddit downloads are currently unavailable on QGrab. Reddit restricts automated access from our servers, so public links fail here even though they open fine in a browser. That is a Reddit-side limit; support here is new and still being improved, and we will switch downloads back on if Reddit allows access again."),
         ],
@@ -2109,7 +2052,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the Vimeo downloader free?",
@@ -2154,7 +2096,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the Twitch downloader free?",
@@ -2200,7 +2141,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the SoundCloud downloader free?",
@@ -2245,7 +2185,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the Dailymotion downloader free?",
@@ -2293,7 +2232,6 @@ PLATFORM_PAGES = {
              "and computers alike. There is no account to create and no "
              "app or software to download first, and using the "
              "downloader is completely free."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the Telegram downloader free?",
@@ -2346,7 +2284,6 @@ PLATFORM_PAGES = {
              "private content is visible only to approved followers "
              "who are logged in. QGrab never asks for your Instagram "
              "password — you only ever paste a link."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Can I download Instagram reels?",
@@ -2441,7 +2378,6 @@ PLATFORM_PAGES = {
              "If a video has neither subtitles nor clear speech, "
              "the tool says so honestly instead of inventing a "
              "script."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the video script generator free?",
@@ -2527,7 +2463,6 @@ PLATFORM_PAGES = {
              "expressions that match the scene's mood; the same "
              "character looking consistent in every scene; and no "
              "text or logos inside the picture."),
-            ("A Note on Personal Use", PERSONAL_USE_NOTE),
         ],
         "faq": [
             ("Is the AI video prompt generator free?",
@@ -2554,7 +2489,7 @@ PLATFORM_PAGES = {
 # in the English page data; a language with its own translated FAQ
 # set keeps that set, exactly as before.
 for _wm_key in ("youtube", "facebook", "instagram", "pinterest",
-                "twitter", "reddit", "vimeo", "twitch", "dailymotion",
+                "reddit", "vimeo", "twitch", "dailymotion",
                 "telegram"):
     PLATFORM_PAGES[_wm_key]["faq"].append(NO_WM_FAQ)
 PLATFORM_PAGES["tiktok"]["faq"].append(TIKTOK_HOWTO_WM_FAQ)
@@ -2775,9 +2710,7 @@ def _platform_view(key):
         page["tagline"] = tr["tagline"]
         page["placeholder"] = tr["placeholder"]
         page["steps"] = [tuple(s) for s in tr["steps"]]
-        page["sections"] = [tuple(s) for s in tr["sections"]] + [
-            (t["sect_personal_h"], t["personal_use"])
-        ]
+        page["sections"] = [tuple(s) for s in tr["sections"]]
         page["faq"] = [tuple(f) for f in tr["faq"]]
     others = []
     for k, p in PLATFORM_PAGES.items():
@@ -3941,7 +3874,9 @@ def pinterest_downloader():
 
 @app.route("/twitter-video-downloader")
 def twitter_downloader():
-    return _platform_view("twitter")
+    # No named landing page (owner order): old links land on the
+    # generic downloader, which still accepts any video link.
+    return redirect("/", code=302)
 
 
 @app.route("/reddit-video-downloader")
@@ -7409,7 +7344,7 @@ ASSISTANT_SYSTEM_PROMPT = (
     "video link, pick a format, download. No account or "
     "sign-up is needed — QGrab has no login at all.\n"
     "- Downloads work from: YouTube, TikTok, Facebook, "
-    "Instagram, Pinterest, X (Twitter), SoundCloud, Twitch, "
+    "Instagram, Pinterest, SoundCloud, Twitch, "
     "Telegram (public posts only), Vimeo, Dailymotion and VK. "
     "Reddit is new and still being improved — downloads "
     "from Reddit are currently unavailable because Reddit "
