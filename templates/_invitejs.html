@@ -1,7 +1,7 @@
 <script>
 /* QGrab round 3 (2026-11-16): Invite / Share. navigator.share
    where available; otherwise QGrab's own popup with WhatsApp,
-   Telegram, Facebook, X and Email intents, Copy Link, and a
+   Telegram, Facebook and Email intents, Copy Link, and a
    Download / Install App option. Every step is counted in the
    usage stats (fire-and-forget via qgStat). */
 (function () {
@@ -19,8 +19,6 @@
       telegram: 'https://t.me/share/url?url=' + u +
                 '&text=' + encodeURIComponent(text),
       facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + u,
-      x: 'https://twitter.com/intent/tweet?text=' +
-         encodeURIComponent(text) + '&url=' + u,
       email: 'mailto:?subject=' +
              encodeURIComponent('Try QGrab — free video downloader') +
              '&body=' + t
@@ -42,7 +40,6 @@
       '<a class="share-opt" data-ch="whatsapp" target="_blank" rel="noopener" href="' + links.whatsapp + '">🟢 WhatsApp</a>' +
       '<a class="share-opt" data-ch="telegram" target="_blank" rel="noopener" href="' + links.telegram + '">✈️ Telegram</a>' +
       '<a class="share-opt" data-ch="facebook" target="_blank" rel="noopener" href="' + links.facebook + '">🔵 Facebook</a>' +
-      '<a class="share-opt" data-ch="x" target="_blank" rel="noopener" href="' + links.x + '">⚫ X (Twitter)</a>' +
       '<a class="share-opt" data-ch="email" href="' + links.email + '">✉️ Email</a>' +
       '<button type="button" class="share-opt" data-ch="copy">🔗 Copy Link</button>' +
       '<button type="button" class="share-opt" data-ch="install">⬇️ Download / Install App</button>' +

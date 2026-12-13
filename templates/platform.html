@@ -71,6 +71,8 @@
        background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
   a{color:var(--accent);text-decoration:none}
   .wrap{max-width:860px;margin:0 auto;padding:0 16px}
+  @media (max-width:640px){.wrap{max-width:none;width:100%;padding:0 16px}}
+  .works-line{color:var(--muted);font-size:.9rem;margin-top:10px;text-align:center}
 
   /* header */
   header{position:sticky;top:0;background:var(--header-bg);backdrop-filter:blur(8px);
@@ -232,6 +234,7 @@
         <button class="btn" id="goBtn" type="submit">{{ t.btn_download }}</button>
       </form>
       <div class="hint">{{ page_hint }}</div>
+      <p class="works-line">YouTube · TikTok · Facebook · Instagram · Pinterest and more</p>
       <div class="spinner" id="spinner"></div>
       <div id="error"></div>
 
