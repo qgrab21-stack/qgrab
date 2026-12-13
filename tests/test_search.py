@@ -587,6 +587,49 @@ def test_player_fullscreen_button_and_fallback_markup():
     assert "classList.remove('expanded')" in html
 
 
+def test_search_logging_visible_in_production():
+    """2026-12-13 diagnosis: Flask's app.logger defaults to
+    effective WARNING with debug off, so every info log (incl.
+    Serper failures) was dropped under gunicorn and Render logs
+    showed no 'serper' line at all. The app must pin INFO, and
+    the no-key skip must log WHY (unset vs empty env value)."""
+    import logging
+    assert A.app.logger.getEffectiveLevel() <= logging.INFO
+
+    records = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    handler = _Capture(level=logging.DEBUG)
+    A.app.logger.addHandler(handler)
+    try:
+        def post(url, payload, headers=None, timeout=None):
+            raise AssertionError("no POST without a key")
+
+        with _serper_env(None, post):
+            assert A._search_serper("youtube", "cats") == []
+        with _serper_env("   ", post):
+            assert A._search_serper("youtube", "cats") == []
+
+        def ok_post(url, payload, headers=None, timeout=None):
+            return {"organic": [
+                {"title": "Cats",
+                 "link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]}
+
+        with _serper_env("k" * 40, ok_post):
+            A._search_serper("youtube", "cats")
+    finally:
+        A.app.logger.removeHandler(handler)
+
+    joined = "\n".join(records)
+    assert "serper skipped" in joined and "not set" in joined, joined
+    assert "empty/whitespace" in joined, joined
+    assert "serper called (key length 40)" in joined, joined
+    assert "k" * 40 not in joined  # key value never logged
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items())
            if k.startswith("test_") and callable(v)]

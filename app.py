@@ -37,6 +37,7 @@ import html as _html_lib
 import io
 import json
 import mimetypes
+import logging
 import os
 import re
 import shutil
@@ -61,6 +62,15 @@ import yt_dlp
 import i18n
 
 app = Flask(__name__)
+
+# Production logging (2026-12-13 search diagnosis): Flask's
+# app.logger defaults to effective WARNING when debug is off, so
+# every app.logger.info(...) line in this file was silently
+# dropped under gunicorn — Render logs showed access lines only,
+# which made a failing Serper search indistinguishable from one
+# that never ran. INFO to stderr (Flask's default handler) is
+# what Render captures; keep it.
+app.logger.setLevel(logging.INFO)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -3585,7 +3595,8 @@ def _run_web_chain(platform, q, min_results=5):
 # The API key exists ONLY as the QGRAB_SERPER_API_KEY environment
 # variable on the host (same pattern as QGRAB_YT_COOKIES_B64:
 # never in git, never in a file, never logged). It is read at call
-# time. Unset/empty = Serper is skipped silently and the behaviour
+# time. Unset/empty = Serper is skipped (logged at warning) and
+# the behaviour
 # is EXACTLY what it was before Serper existed. Any Serper failure
 # (HTTP 400/403/429 = bad key or out of credits, a network error,
 # an odd payload) or a Serper answer with zero valid platform
@@ -3601,9 +3612,20 @@ def _search_serper(platform, q):
     request at all, and every real failure is logged at info level
     (platform + HTTP status only — never the key or headers) and
     reported as [] so the caller falls through to the chain."""
-    key = (os.environ.get("QGRAB_SERPER_API_KEY") or "").strip()
+    raw_key = os.environ.get("QGRAB_SERPER_API_KEY")
+    key = (raw_key or "").strip()
     if not key:
+        # Loud on purpose (2026-12-13): an env row that exists but
+        # holds an empty/whitespace value used to skip Serper with
+        # zero trace in the logs. Distinguish unset from empty so
+        # the dashboard state can be told apart from the log alone.
+        app.logger.warning(
+            "search %s via serper skipped: QGRAB_SERPER_API_KEY %s",
+            platform,
+            "not set" if raw_key is None else "empty/whitespace")
         return []
+    app.logger.info("search %s via serper called (key length %d)",
+                    platform, len(key))
     query = f"{q} site:{platform}.com"
     try:
         data = _http_post_json(
@@ -3620,13 +3642,13 @@ def _search_serper(platform, q):
                 detail = e.read().decode("utf-8", "replace")[:200]
             except Exception:
                 detail = ""
-        app.logger.info("search %s via serper failed (HTTP %s) %s",
-                        platform, status, detail)
+        app.logger.warning("search %s via serper failed (HTTP %s) %s",
+                           platform, status, detail)
         return []
     organic = data.get("organic") if isinstance(data, dict) else None
     if not isinstance(organic, list):
-        app.logger.info("search %s via serper: no organic results "
-                        "in answer", platform)
+        app.logger.warning("search %s via serper: no organic results "
+                           "in answer", platform)
         return []
     pairs = []
     for item in organic:
@@ -3635,7 +3657,10 @@ def _search_serper(platform, q):
         link = item.get("link") or ""
         if link:
             pairs.append((item.get("title") or "", link))
-    return _shape_web_search_results(platform, pairs)
+    shaped = _shape_web_search_results(platform, pairs)
+    app.logger.info("search %s via serper: %d organic, %d usable",
+                    platform, len(pairs), len(shaped))
+    return shaped
 
 
 def _search_facebook(q):
@@ -4010,6 +4035,7 @@ def api_search():
     q = (request.args.get("q") or "").strip()[:100]
     if not q:
         return jsonify({"error": "Missing search text."}), 400
+    app.logger.info("search request platform=%s q=%r", platform, q)
     key = platform + "|" + q.lower()
     cached = _search_cache_get(key)
     if cached is not None:
@@ -6406,7 +6432,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-13.43"
+APP_VERSION = "2026-12-13.44"
 
 
 @app.route("/api/version", methods=["GET"])
