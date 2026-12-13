@@ -56,7 +56,7 @@ import zlib
 from urllib.parse import parse_qs, parse_qsl, quote, unquote, \
     urlencode, urlparse, urlunparse
 
-from flask import Flask, request, jsonify, render_template, Response, abort, send_file
+from flask import Flask, request, jsonify, render_template, Response, abort, send_file, redirect
 import yt_dlp
 
 import i18n
@@ -3745,6 +3745,51 @@ def index():
         already_rated=bool(request.cookies.get(RATINGS_COOKIE)),
         rate_js=rate_js,
     )
+
+
+_SHARED_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+
+
+def _extract_shared_url(*values):
+    """First real http(s) link in shared title/text/url values.
+
+    Android share sheets (TikTok/YouTube/Facebook) usually put the
+    link inside `text` with a caption around it, sometimes only in
+    `url`, occasionally in `title`. Trailing caption punctuation
+    glued to the link is stripped. Returns "" when no usable link
+    is present."""
+    for value in values:
+        if not value or not isinstance(value, str):
+            continue
+        for match in _SHARED_URL_RE.findall(value):
+            url = match.rstrip(").,;:!?\"'»›")
+            # A closing bracket that belongs to the caption, not
+            # the link (e.g. "(https://youtu.be/x)").
+            while url.endswith(")") and url.count("(") < url.count(")"):
+                url = url[:-1]
+            host = urlparse(url).netloc
+            if host and "." in host:
+                return url
+    return ""
+
+
+@app.route("/share")
+def share_target():
+    """Web Share Target (manifest share_target): the installed
+    QGrab PWA appears in Android's share sheet; tapping it opens
+    this route with the shared title/text/url. We pull the video
+    link out and hand it to the homepage downloader, which
+    prefills the box and auto-starts the normal resolve flow
+    (format/quality choices). No link -> homepage with a clear
+    message instead of a dead end."""
+    url = _extract_shared_url(
+        request.args.get("url"),
+        request.args.get("text"),
+        request.args.get("title"),
+    )
+    if url:
+        return redirect("/?shared=" + quote(url, safe=""))
+    return redirect("/?share_error=1")
 
 
 @app.route("/terms")
