@@ -913,7 +913,12 @@ def _http_post_json(url, payload, headers=None, timeout=15):
                 timeout=timeout)
             try:
                 if resp.status_code >= 400:
-                    raise _MediaFetchError(resp.status_code)
+                    err = _MediaFetchError(resp.status_code)
+                    # Keep a short upstream message for diagnosis
+                    # (e.g. Serper "Invalid API key" / credits).
+                    # Never headers — one of them is an API key.
+                    err.detail = (resp.text or "")[:200]
+                    raise err
                 return json.loads(resp.text)
             finally:
                 resp.close()
@@ -3609,8 +3614,14 @@ def _search_serper(platform, q):
     except Exception as e:
         status = (getattr(e, "code", None)
                   or getattr(e, "status", None) or "no response")
-        app.logger.info("search %s via serper failed (HTTP %s)",
-                        platform, status)
+        detail = getattr(e, "detail", "")
+        if not detail and hasattr(e, "read"):
+            try:
+                detail = e.read().decode("utf-8", "replace")[:200]
+            except Exception:
+                detail = ""
+        app.logger.info("search %s via serper failed (HTTP %s) %s",
+                        platform, status, detail)
         return []
     organic = data.get("organic") if isinstance(data, dict) else None
     if not isinstance(organic, list):
