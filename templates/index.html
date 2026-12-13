@@ -1002,6 +1002,33 @@ form.addEventListener('submit', async (e) => {
     btn.disabled = false; btn.textContent = I18N.download;
   }
 });
+
+/* Web Share Target landing: Android share sheet -> installed
+   QGrab app -> /share -> here with ?shared=<video link>. Prefill
+   the downloader box and auto-start the normal resolve flow so
+   the quality/format choices appear without another tap. */
+(function () {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get('shared');
+    const shareError = params.get('share_error');
+    if (!shared && !shareError) return;
+    params.delete('shared');
+    params.delete('share_error');
+    const clean = window.location.pathname +
+      (params.toString() ? '?' + params.toString() : '');
+    history.replaceState(null, '', clean);
+    if (shared && /^https?:\/\/\S+\.\S+/.test(shared)) {
+      input.value = shared;
+      document.getElementById('download').scrollIntoView({behavior:'smooth'});
+      if (form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', {cancelable: true}));
+    } else {
+      showError('No video link was shared. Open the video, tap Share, choose QGrab — or paste the link here.');
+      input.focus();
+    }
+  } catch (e) {}
+})();
 </script>
 <script>
 /* (Release .26, 2026-11-16: the visible daily-usage card
