@@ -163,3 +163,24 @@ document.addEventListener('DOMContentLoaded',function(){
  ['script-prompt','search-videos'].forEach(function(id){var s=document.getElementById(id);if(s)s.style.display='none'});
 });
 </script>
+<style>
+/* Modern UI 2026-12-16 owner qgrab-modern */
+body{background:#080a0f!important}
+body::before{content:"";position:fixed;top:-180px;left:50%;transform:translateX(-50%);width:700px;height:340px;background:radial-gradient(circle,rgba(139,92,246,.22),transparent 70%);filter:blur(70px);pointer-events:none;z-index:0}
+header{background:rgba(8,10,15,.85)!important;backdrop-filter:blur(14px)}
+#qgTabs{background:#11141d;padding:6px;border-radius:28px;border:1px solid rgba(255,255,255,.08);width:fit-content}
+#qgTabs button{border-radius:22px!important;font-weight:600}
+.pchip{background:#11141d!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important}
+.btn,#goBtn{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899)!important;border:0!important}
+section,.card{background:rgba(17,20,29,.72)}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ if(document.getElementById('qgTrust'))return;
+ var hero=document.getElementById('download'); if(!hero)return;
+ var d=document.createElement('div');d.id='qgTrust';
+ d.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;max-width:960px;margin:28px auto;padding:0 16px';
+ d.innerHTML='<div style="background:#11141d;border:1px solid rgba(255,255,255,.08);padding:18px;border-radius:16px"><h4>Zero Watermarks</h4><p style="color:#9ca3af;font-size:13px">Save TikTok and social videos completely clean in their original resolution.</p></div><div style="background:#11141d;border:1px solid rgba(255,255,255,.08);padding:18px;border-radius:16px"><h4>AI Creator Suite</h4><p style="color:#9ca3af;font-size:13px">Turn any video link into full scripts, scene prompts, and viral SEO tags.</p></div><div style="background:#11141d;border:1px solid rgba(255,255,255,.08);padding:18px;border-radius:16px"><h4>100% Private</h4><p style="color:#9ca3af;font-size:13px">Links are processed in real time. Nothing is ever saved on our servers.</p></div>';
+ var tabs=document.getElementById('qgTabs'); (tabs||hero).insertAdjacentElement('afterend',d);
+});
+</script>
