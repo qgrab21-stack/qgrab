@@ -477,6 +477,13 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 </style>
 </head>
 <body>
+<div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#070812;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
+<div style="font-size:44px;font-weight:800;background:linear-gradient(90deg,#a855f7,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent">QGrab</div>
+<div style="margin:24px auto;width:48px;height:48px;border-radius:50%;border:5px solid rgba(168,85,247,.25);border-top-color:#38bdf8;animation:qgspin .9s linear infinite"></div>
+<div style="font-size:15px;color:#cbd5e1">Loading…</div>
+<style>@keyframes qgspin{to{transform:rotate(360deg)}}</style>
+</div>
+<script>window.addEventListener('load',function(){setTimeout(function(){var e=document.getElementById('qgLoading');if(e){e.style.opacity='0';setTimeout(function(){e.remove()},450)}},350)});setTimeout(function(){var e=document.getElementById('qgLoading');if(e)e.remove()},6000);</script>
 
 <header>
   <div class="wrap nav">
