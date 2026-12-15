@@ -61,6 +61,19 @@ import yt_dlp
 
 import i18n
 
+def apply_clip_section(ydl_opts, section_param):
+    """Safely adds yt-dlp download_sections if a valid
+    *MM:SS-MM:SS (or *HH:MM:SS-HH:MM:SS) range is passed.
+    Anything else is ignored, so normal downloads are untouched."""
+    if not section_param:
+        return ydl_opts
+    cleaned = str(section_param).strip()
+    if re.match(r'^\*\d{1,2}:\d{2}(:\d{2})?-\d{1,2}:\d{2}(:\d{2})?$', cleaned):
+        ydl_opts['download_sections'] = [cleaned]
+        ydl_opts['force_keyframes_at_cuts'] = True
+    return ydl_opts
+
+
 app = Flask(__name__)
 
 # Production logging (2026-12-13 search diagnosis): Flask's
@@ -6272,6 +6285,8 @@ def _sp_download_audio_mp3(url, expected_duration=None,
                 "format": selector,
                 "outtmpl": outtmpl,
             }, url=url)
+            opts = apply_clip_section(
+                opts, section or request.args.get('section', ''))
             try:
                 with yt_dlp.YoutubeDL(opts) as ydl:
                     ydl.extract_info(url, download=True)
@@ -8788,7 +8803,7 @@ def _sp_generate_payload(data, url, mode, requested):
     }, 200
 
 
-def _download_via_ytdlp(url, format_id):
+def _download_via_ytdlp(url, format_id, section=""):
     """Last-resort download: let yt-dlp fetch the file itself.
 
     The /download proxy extracts a media URL and then fetches the bytes
@@ -8820,6 +8835,8 @@ def _download_via_ytdlp(url, format_id):
                 "format": selector,
                 "outtmpl": outtmpl,
             }, url=url)
+            opts = apply_clip_section(
+                opts, section or request.args.get('section', ''))
             info = path = None
             try:
                 with yt_dlp.YoutubeDL(opts) as ydl:
@@ -9096,6 +9113,15 @@ def _download_impl():
     format_id = request.args.get("format_id", "")
     if not url or not format_id:
         abort(400, "Missing url or format_id")
+
+    # Clip Trimmer: a valid section (*MM:SS-MM:SS) must go through
+    # yt-dlp itself so only that slice is fetched and cut.
+    _section = request.args.get("section", "").strip()
+    if _section and apply_clip_section({}, _section):
+        _clip = _download_via_ytdlp(url, format_id, section=_section)
+        if _clip is not None:
+            return _clip
+        abort(502, FRIENDLY_ERROR)
 
     if format_id.startswith("merge:"):
         try:
@@ -9417,6 +9443,24 @@ align-items:center;justify-content:center;text-align:center}}
 main{{padding:24px}}a{{color:#ff4d6d;font-weight:700}}</style></head>
 <body><main><h1>{title}</h1><p>{message}</p>
 <p><a href="/">Go to QGrab home</a></p></main></body></html>"""
+
+
+
+@app.route('/<path:shortcut_url>')
+def qgrab_url_shortcut(shortcut_url):
+    """URL Shortcut Trick: qgrab-lrin.onrender.com/https://...
+    redirects home with the link prefilled and auto-started.
+    Flask matches every real route before this catch-all, and
+    anything that is not a full link still gets the normal 404."""
+    full_target = shortcut_url
+    if request.query_string:
+        full_target += '?' + request.query_string.decode(
+            'utf-8', errors='ignore')
+    if full_target.startswith(('http://', 'https://', 'www.')):
+        if full_target.startswith('www.'):
+            full_target = 'https://' + full_target
+        return redirect('/?url=' + quote(full_target, safe=''))
+    abort(404)
 
 
 @app.errorhandler(404)
