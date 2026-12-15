@@ -16,11 +16,13 @@
 <meta property="og:title" content="QGrab — Free Online Video Downloader | Download Videos Without Watermark">
 <meta property="og:description" content="Download videos free online with QGrab — the video downloader for YouTube, TikTok, Facebook &amp; Instagram in HD. No sign-up, nothing to install — TikTok downloads without a watermark.">
 <meta property="og:url" content="https://qgrab-lrin.onrender.com/">
-<meta property="og:image" content="https://qgrab-lrin.onrender.com/static/icons/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://qgrab-lrin.onrender.com/static/icons/qgrab-banner.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="QGrab — Free Online Video Downloader | Download Videos Without Watermark">
 <meta name="twitter:description" content="Download videos free online with QGrab — the video downloader for YouTube, TikTok, Facebook &amp; Instagram in HD. No sign-up, nothing to install — TikTok downloads without a watermark.">
-<meta name="twitter:image" content="https://qgrab-lrin.onrender.com/static/icons/icon-512.png">
+<meta name="twitter:image" content="https://qgrab-lrin.onrender.com/static/icons/qgrab-banner.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -543,7 +545,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 
       <div id="result">
         <div class="vid-head">
-          <img id="rThumb" alt="Video thumbnail" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+          <img id="rThumb" alt="Video thumbnail" style="display:none" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
           <div>
             <h2 id="rTitle"></h2>
             <div class="meta" id="rMeta"></div>
@@ -1895,6 +1897,91 @@ form.addEventListener('submit', async (e) => {
     set(root.classList.contains('view-pc')?'':'pc');});
   paint();
 })();
+</script>
+<script id="qgrab-5-pro-features">
+  document.addEventListener('DOMContentLoaded', () => {
+    const grabForm = document.getElementById('grabForm');
+    const urlInput = document.getElementById('urlInput');
+    const goBtn = document.getElementById('goBtn');
+
+    // URL SHORTCUT + SHARE RECEIVER: ?url= / ?text= / path link
+    // auto-fills the box and starts, exactly like a manual paste.
+    function autoTriggerFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      let incomingUrl = params.get('url') || params.get('text') || params.get('q') || '';
+      if (!incomingUrl && window.location.pathname.length > 8) {
+        const rawPath = window.location.pathname.slice(1) + window.location.search;
+        if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) incomingUrl = rawPath;
+      }
+      const urlMatch = incomingUrl.match(/https?:\/\/[^\s]+/);
+      if (urlMatch && urlInput && !urlInput.value) {
+        urlInput.value = urlMatch[0];
+        urlInput.dispatchEvent(new Event('input', { bubbles: true }));
+        setTimeout(() => { if (goBtn) goBtn.click(); }, 400);
+      }
+    }
+    autoTriggerFromUrl();
+
+    // CLIP TRIMMER + BATCH MULTI-LINK PANEL
+    if (grabForm && !document.getElementById('qProToolsBar')) {
+      const proPanel = document.createElement('div');
+      proPanel.id = 'qProToolsBar';
+      proPanel.style.cssText = 'margin-top:12px;display:flex;flex-direction:column;gap:10px;width:100%;';
+      proPanel.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+          <button type="button" id="toggleTrimBtn" style="background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">✂️ Clip Trimmer (Cut Time)</button>
+          <button type="button" id="toggleBatchBtn" style="background:rgba(139,92,246,0.15);color:#d8b4fe;border:1px solid rgba(139,92,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">📚 Batch Multi-Link Mode</button>
+        </div>
+        <div id="clipTrimBox" style="display:none;background:rgba(15,19,28,0.9);border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:16px;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:13px;color:#cbd5e1;">Cut Clip:</span>
+          <input type="text" id="clipStart" placeholder="Start (00:00)" style="width:105px;background:#07090e;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:6px 10px;border-radius:10px;font-size:13px;">
+          <span style="color:#94a3b8;">to</span>
+          <input type="text" id="clipEnd" placeholder="End (00:30)" style="width:105px;background:#07090e;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:6px 10px;border-radius:10px;font-size:13px;">
+          <button type="button" id="downloadClipBtn" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;padding:7px 14px;border-radius:12px;font-size:12.5px;font-weight:700;cursor:pointer;">Download Cut Clip</button>
+        </div>
+        <div id="batchBox" style="display:none;background:rgba(15,19,28,0.9);border:1px solid rgba(255,255,255,0.1);padding:14px;border-radius:16px;flex-direction:column;gap:10px;">
+          <textarea id="batchUrls" rows="4" placeholder="Paste 2 to 10 video links here (one link per line)..." style="width:100%;background:#07090e;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:10px;border-radius:12px;font-size:13px;resize:vertical;"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span id="batchStatus" style="font-size:12px;color:#94a3b8;">Ready for batch queue</span>
+            <button type="button" id="startBatchBtn" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;border:none;padding:8px 18px;border-radius:14px;font-size:13px;font-weight:700;cursor:pointer;">Download All Links</button>
+          </div>
+        </div>`;
+      grabForm.parentNode.insertBefore(proPanel, grabForm.nextSibling);
+      document.getElementById('toggleTrimBtn').addEventListener('click', () => {
+        const box = document.getElementById('clipTrimBox');
+        box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+      });
+      document.getElementById('toggleBatchBtn').addEventListener('click', () => {
+        const box = document.getElementById('batchBox');
+        box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+      });
+      document.getElementById('downloadClipBtn').addEventListener('click', () => {
+        const link = urlInput ? urlInput.value.trim() : '';
+        const start = document.getElementById('clipStart').value.trim() || '00:00';
+        const end = document.getElementById('clipEnd').value.trim();
+        if (!link) return alert('Pehle upar video ka link paste karein!');
+        if (!end) return alert('End time likhein (jaise 00:30)!');
+        const section = `*${start}-${end}`;
+        window.location.href = `/download?url=${encodeURIComponent(link)}&format_id=best&section=${encodeURIComponent(section)}`;
+      });
+      document.getElementById('startBatchBtn').addEventListener('click', async () => {
+        const lines = document.getElementById('batchUrls').value.split('\n').map(l => l.trim()).filter(l => l.startsWith('http')).slice(0, 10);
+        if (lines.length === 0) return alert('Kam az kam ek valid link paste karein!');
+        const statusEl = document.getElementById('batchStatus');
+        for (let i = 0; i < lines.length; i++) {
+          statusEl.textContent = `Downloading ${i + 1} of ${lines.length}...`;
+          const a = document.createElement('a');
+          a.href = `/download?url=${encodeURIComponent(lines[i])}&format_id=best`;
+          a.download = '';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          await new Promise(r => setTimeout(r, 2200));
+        }
+        statusEl.textContent = `Completed ${lines.length} downloads!`;
+      });
+    }
+  });
 </script>
 </body>
 </html>
