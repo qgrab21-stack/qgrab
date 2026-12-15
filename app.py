@@ -2542,12 +2542,14 @@ del _wm_key
 # ---------------------------------------------------------------------------
 
 def _current_lang():
-    forced = getattr(g, "seo_lang", "")
-    if forced and i18n.is_valid(forced):
-        return forced
+    # Explicit ?lang= choice always wins (owner stuck in Urdu on
+    # /ur/ page, 2026-12-16); SEO path language is only the default.
     lang = (request.args.get("lang") or "").strip().lower()
     if i18n.is_valid(lang):
         return lang
+    forced = getattr(g, "seo_lang", "")
+    if forced and i18n.is_valid(forced):
+        return forced
     lang = (request.cookies.get(i18n.COOKIE_NAME) or "").strip().lower()
     if i18n.is_valid(lang):
         return lang
