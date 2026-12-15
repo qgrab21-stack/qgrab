@@ -1726,7 +1726,7 @@ def safe_filename(title, ext):
 # or testimonials.
 # ---------------------------------------------------------------------------
 
-SITE_URL = "https://qgrab.onrender.com"
+SITE_URL = "https://qgrab-lrin.onrender.com"
 
 # SEO pass (2026-11-16): "without watermark" is one of the phrases
 # people actually type into Google, and the honest claim QGrab can
