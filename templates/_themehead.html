@@ -90,3 +90,24 @@ window.qgEvent = function (name, params) {
   window.qgrabToken = token;
 })();
 </script>
+<style>
+/* Snake glow animation (owner approved 2026-12-16): soft colors travel
+   around the edges, centre stays dark — like the reference video. */
+@property --qga{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes qgsnake{to{--qga:360deg}}
+@keyframes qgedge{
+0%{box-shadow:inset 0 -22px 36px -10px rgba(59,130,246,.75),inset 0 14px 26px -16px rgba(168,85,247,.45)}
+20%{box-shadow:inset 28px 0 40px -10px rgba(34,197,94,.7),inset -16px 0 30px -16px rgba(56,189,248,.55)}
+40%{box-shadow:inset 0 24px 38px -10px rgba(34,197,94,.65),inset 0 -14px 26px -16px rgba(56,189,248,.4)}
+60%{box-shadow:inset -28px 0 40px -10px rgba(234,179,8,.7),inset 16px 0 30px -16px rgba(236,72,153,.5)}
+80%{box-shadow:inset 0 -24px 38px -10px rgba(234,179,8,.75),inset 0 14px 26px -16px rgba(236,72,153,.45)}
+100%{box-shadow:inset 0 -22px 36px -10px rgba(59,130,246,.75),inset 0 14px 26px -16px rgba(168,85,247,.45)}}
+input[type="text"]:focus,input[type="search"]:focus,input[type="url"]:focus,textarea:focus{
+animation:qgedge 5s linear infinite;outline:none}
+.qg-generating{position:relative;overflow:hidden;animation:qgedge 5s linear infinite}
+.qg-typing{display:inline-flex;gap:6px;align-items:center;padding:4px 2px}
+.qg-typing span{width:9px;height:9px;border-radius:50%;background:#38bdf8;display:inline-block;animation:qgdot 1s infinite}
+.qg-typing span:nth-child(2){animation-delay:.15s;background:#22c55e}
+.qg-typing span:nth-child(3){animation-delay:.3s;background:#ec4899}
+@keyframes qgdot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+</style>

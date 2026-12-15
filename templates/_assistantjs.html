@@ -201,7 +201,7 @@
     input.value = '';
     busy = true;
     if (sendBtn) sendBtn.disabled = true;
-    status.textContent = 'Please wait';
+    status.innerHTML = '<span class="qg-typing"><span></span><span></span><span></span></span>';
     try {
       var payload = { message: text, history: history.slice(-6) };
       if (sentImage) payload.image = sentImage;
@@ -277,7 +277,7 @@
     }
     busy = true;
     if (supSend) supSend.disabled = true;
-    supStatus.textContent = 'Please wait';
+    supStatus.innerHTML = '<span class="qg-typing"><span></span><span></span><span></span></span>';
     try {
       var r = await fetch('/api/support', {
         method: 'POST',

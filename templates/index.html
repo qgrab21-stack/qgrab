@@ -1612,7 +1612,13 @@ form.addEventListener('submit', async (e) => {
   let aiItems = [];
 
   function aiShowMsg(text, isErr){
-    aiMsg.textContent = text;
+    if (text === 'Please wait') {
+      aiMsg.innerHTML = '<span class="qg-typing"><span></span><span></span><span></span></span>';
+      aiMsg.classList.add('qg-generating');
+    } else {
+      aiMsg.textContent = text;
+      aiMsg.classList.remove('qg-generating');
+    }
     aiMsg.className = isErr ? 'err' : '';
     aiMsg.style.display = text ? 'block' : 'none';
   }
