@@ -56,7 +56,7 @@ import zlib
 from urllib.parse import parse_qs, parse_qsl, quote, unquote, \
     urlencode, urlparse, urlunparse
 
-from flask import Flask, request, jsonify, render_template, Response, abort, send_file, redirect
+from flask import Flask, request, jsonify, render_template, Response, abort, send_file, redirect, g
 import yt_dlp
 
 import i18n
@@ -2542,6 +2542,9 @@ del _wm_key
 # ---------------------------------------------------------------------------
 
 def _current_lang():
+    forced = getattr(g, "seo_lang", "")
+    if forced and i18n.is_valid(forced):
+        return forced
     lang = (request.args.get("lang") or "").strip().lower()
     if i18n.is_valid(lang):
         return lang
@@ -3713,8 +3716,39 @@ def index():
         ratings=ratings_summary(),
         already_rated=bool(request.cookies.get(RATINGS_COOKIE)),
         rate_js=rate_js,
+        seo_title=getattr(g, "seo_title", None),
+        seo_desc=getattr(g, "seo_desc", None),
     )
 
+
+
+# Programmatic SEO language pages (2026-12-16): /ur/, /hi/, /ar/ ...
+# Same homepage, language forced, high-CTR title/description per tool.
+SEO_PAGES = {
+    "home": ("QGrab — Free 1080p Video Downloader & AI Creator Studio (No Watermark)",
+             "Download videos from YouTube, TikTok without watermark, Instagram and Facebook in 1080p HD. Extract MP3s, thumbnails, and generate AI scripts free."),
+    "youtube-video-downloader": ("YouTube Video Downloader — Save 1080p HD Videos & MP3 Free | QGrab",
+             "Download YouTube videos and Shorts in 1080p Full HD with sound or convert to MP3 audio free. No registration required."),
+    "tiktok-video-downloader": ("TikTok Video Downloader Without Watermark (HD MP4 & MP3) | QGrab",
+             "Save TikTok videos without watermark in original HD quality. Fast, free, and works on Android, iPhone, and PC."),
+    "instagram-video-downloader": ("Instagram Reels & Video Downloader — Save HD Videos Free | QGrab",
+             "Download public Instagram Reels, videos, and cover photos in original HD resolution with one click."),
+    "facebook-video-downloader": ("Facebook Video & Reels Downloader — 1080p HD MP4 Free | QGrab",
+             "Save public Facebook videos, Watch clips, and Reels in 1080p HD or MP3 audio directly to your phone or PC."),
+    "video-to-script": ("AI Video to Script & Scene Prompt Generator Free | QGrab",
+             "Convert any YouTube or TikTok video link into a full script and scene-by-scene AI video generation prompts in seconds."),
+}
+SEO_LANGS = ["ur", "hi", "ar", "es", "pt", "fr", "de", "tr", "id", "ru"]
+
+
+@app.route("/<lang_code>/")
+@app.route("/<lang_code>/<page_slug>")
+def localized_seo_page(lang_code, page_slug="home"):
+    if lang_code not in SEO_LANGS or page_slug not in SEO_PAGES:
+        abort(404)
+    g.seo_lang = lang_code
+    g.seo_title, g.seo_desc = SEO_PAGES[page_slug]
+    return index()
 
 _SHARED_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 
@@ -3972,6 +4006,11 @@ def sitemap():
                 for p in PLATFORM_PAGES.values()]
     entries += [("/video-to-script-prompt", "0.8", "weekly")]
     entries += [("/telegram-proxies", "0.7", "weekly")]
+    for _lc in ("ur", "hi", "ar"):
+        entries.append((f"/{_lc}/", "0.85", "daily"))
+        for _slug in ("tiktok-video-downloader",
+                      "youtube-video-downloader", "video-to-script"):
+            entries.append((f"/{_lc}/{_slug}", "0.85", "daily"))
     entries += [("/terms", "0.3", "monthly"),
                 ("/privacy", "0.3", "monthly"),
                 ("/dmca", "0.3", "monthly")]
