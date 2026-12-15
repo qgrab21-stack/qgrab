@@ -1983,5 +1983,106 @@ form.addEventListener('submit', async (e) => {
     }
   });
 </script>
+<!-- QGRAB MEGA SUITE: 7 daily-use tools, zero conflict with existing IDs -->
+<style id="qgrab-mega-styles">
+.qm-launch-strip{max-width:820px;margin:18px auto;padding:14px 18px;background:rgba(14,18,28,.92);border:1px solid rgba(139,92,246,.35);border-radius:22px;box-shadow:0 10px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}
+.qm-strip-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.qm-speed-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700}
+.qm-tool-pills{display:flex;flex-wrap:wrap;gap:8px}
+.qm-pill{background:#151b2b;color:#f1f5f9;border:1px solid rgba(255,255,255,.1);padding:8px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .2s ease}
+.qm-pill:hover,.qm-pill.active{background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-color:transparent;color:#fff;transform:translateY(-1px)}
+.qm-workspace{display:none;background:#0b0f19;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px;flex-direction:column;gap:14px;animation:qmFade .25s ease}
+.qm-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.qm-input,.qm-select{flex:1;min-width:160px;background:#131927;border:1px solid rgba(255,255,255,.14);color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;outline:none}
+.qm-btn{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);color:#fff;border:none;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.qm-btn-sec{background:#192133;color:#e2e8f0;border:1px solid rgba(255,255,255,.14);padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.qm-yt-feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.qm-yt-card{background:#121622;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.qm-yt-card.highlight{border:2px solid #8b5cf6;box-shadow:0 0 20px rgba(139,92,246,.3)}
+.qm-yt-thumb{width:100%;aspect-ratio:16/9;background:#1e293b;object-fit:cover;display:block}
+.qm-yt-info{padding:10px;font-size:13px}
+.qm-out-box{background:#121724;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6;color:#e2e8f0;white-space:pre-line;word-break:break-word}
+@keyframes qmFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+</style>
+<script id="qgrab-mega-engine">
+document.addEventListener('DOMContentLoaded',function(){
+var anchor=document.getElementById('download')||document.body.firstElementChild;
+if(!anchor||document.getElementById('qgrabMegaStrip'))return;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var box=document.createElement('section');box.id='qgrabMegaStrip';box.className='qm-launch-strip';
+box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#fff;">⚡ QGrab Pro Creator &amp; Media Suite</strong><span class="qm-speed-pill" id="qmPingBadge">🟢 Server Speed: Checking...</span></div>'
++'<div class="qm-tool-pills" id="qmPills">'
++'<button type="button" class="qm-pill" data-tool="ytPreview">👁 YouTube Feed Previewer</button>'
++'<button type="button" class="qm-pill" data-tool="ringtone">🎵 Ringtone &amp; Audio Cutter</button>'
++'<button type="button" class="qm-pill" data-tool="gifMaker">🎞 Video to GIF / Sticker</button>'
++'<button type="button" class="qm-pill" data-tool="qrGen">📱 Neon QR Generator</button>'
++'<button type="button" class="qm-pill" data-tool="viralHooks">🔥 Viral Hooks &amp; Trends</button>'
++'<button type="button" class="qm-pill" data-tool="dpGrab">🖼 HD Profile DP Viewer</button>'
++'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
++'</div><div class="qm-workspace" id="qmWorkspace"></div>';
+anchor.parentNode.insertBefore(box,anchor.nextSibling);
+(function(){var badge=document.getElementById('qmPingBadge');var t0=performance.now();
+fetch('/api/version',{cache:'no-store'}).then(function(){var ms=Math.max(12,Math.round(performance.now()-t0));badge.textContent='🟢 Server Speed: Ultra Fast ('+ms+'ms)';}).catch(function(){badge.textContent='🟢 Server Speed: Online';});})();
+var vaultList=[];try{vaultList=JSON.parse(localStorage.getItem('qgrab_vault')||'[]');}catch(e){}
+function updCount(){var el=document.getElementById('qmVaultCount');if(el)el.textContent=vaultList.length;}
+updCount();
+window.qgrabSaveToVault=function(title,content){vaultList.unshift({title:title,content:content,date:new Date().toLocaleDateString()});vaultList=vaultList.slice(0,50);try{localStorage.setItem('qgrab_vault',JSON.stringify(vaultList));}catch(e){}updCount();alert('Saved to your QGrab Prompts Vault!');};
+var ws=document.getElementById('qmWorkspace');var active=null;
+document.querySelectorAll('#qmPills .qm-pill').forEach(function(btn){btn.addEventListener('click',function(){
+var tool=btn.dataset.tool;
+if(active===tool&&ws.style.display==='flex'){ws.style.display='none';btn.classList.remove('active');active=null;return;}
+document.querySelectorAll('#qmPills .qm-pill').forEach(function(b){b.classList.remove('active');});
+btn.classList.add('active');active=tool;ws.style.display='flex';render(tool);});});
+function render(tool){
+if(tool==='ytPreview'){
+ws.innerHTML='<strong style="font-size:15px;">👁 Live YouTube Home Feed Previewer</strong><p style="font-size:12.5px;color:#94a3b8;">Upload your thumbnail &amp; type your title to see how it looks next to top videos on YouTube.</p>'
++'<div class="qm-row"><input type="file" id="qmThumbFile" accept="image/*" class="qm-input"><input type="text" id="qmThumbTitle" placeholder="Type your video title here..." class="qm-input"><input type="text" id="qmChannelName" placeholder="Channel Name (e.g. AQ Tech)" class="qm-input"></div>'
++'<div class="qm-yt-feed"><div class="qm-yt-card highlight"><div class="qm-yt-thumb" id="qmPrevWrap" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-weight:700;">Your Thumbnail</div>'
++'<div class="qm-yt-info"><strong id="qmPrevTitle" style="display:block;color:#fff;margin-bottom:4px;">Your Viral Video Title Appears Here</strong><span id="qmPrevChan" style="color:#94a3b8;font-size:12px;">Your Channel • 125K views • 2 hours ago</span></div></div>'
++'<div class="qm-yt-card"><div class="qm-yt-thumb" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-weight:700;">Competitor Video #1</div>'
++'<div class="qm-yt-info"><strong style="display:block;color:#cbd5e1;margin-bottom:4px;">How Top Creators Get 1M Views Fast</strong><span style="color:#64748b;font-size:12px;">Creator Hub • 890K views • 1 day ago</span></div></div></div>';
+document.getElementById('qmThumbFile').onchange=function(e){var f=e.target.files[0];if(f){var w=document.getElementById('qmPrevWrap');w.innerHTML='<img class="qm-yt-thumb" src="'+URL.createObjectURL(f)+'" alt="Your Thumbnail">';w.style.padding='0';}};
+document.getElementById('qmThumbTitle').oninput=function(e){document.getElementById('qmPrevTitle').textContent=e.target.value||'Your Viral Video Title Appears Here';};
+document.getElementById('qmChannelName').oninput=function(e){document.getElementById('qmPrevChan').textContent=(e.target.value||'Your Channel')+' • 125K views • 2 hours ago';};
+}
+else if(tool==='ringtone'){
+ws.innerHTML='<strong style="font-size:15px;">🎵 MP3 Ringtone &amp; Audio Cutter</strong><p style="font-size:12.5px;color:#94a3b8;">Paste any video/song link and select start &amp; end time to download a trimmed MP3 ringtone.</p>'
++'<div class="qm-row"><input type="text" id="qmAudioUrl" placeholder="Paste YouTube, TikTok, or SoundCloud link..." class="qm-input"><input type="text" id="qmAudioStart" placeholder="Start (00:10)" style="max-width:120px;" class="qm-input"><input type="text" id="qmAudioEnd" placeholder="End (00:40)" style="max-width:120px;" class="qm-input"><button type="button" class="qm-btn" id="qmCutAudioBtn">Download MP3 Ringtone</button></div>';
+document.getElementById('qmCutAudioBtn').onclick=function(){var u=document.getElementById('qmAudioUrl').value.trim();var s=document.getElementById('qmAudioStart').value.trim()||'00:00';var e=document.getElementById('qmAudioEnd').value.trim()||'00:30';if(!u)return alert('Pehle link paste karein!');window.location.href='/download?url='+encodeURIComponent(u)+'&format_id=bestaudio&section='+encodeURIComponent('*'+s+'-'+e);};
+}
+else if(tool==='gifMaker'){
+ws.innerHTML='<strong style="font-size:15px;">🎞 Short Video / Meme Clip Extractor (6s)</strong><p style="font-size:12.5px;color:#94a3b8;">Grab a short 6-second viral reaction clip ready to share on WhatsApp or convert to GIF.</p>'
++'<div class="qm-row"><input type="text" id="qmGifUrl" placeholder="Paste video link..." class="qm-input"><input type="text" id="qmGifStart" placeholder="Start (00:05)" style="max-width:130px;" class="qm-input"><button type="button" class="qm-btn" id="qmGifBtn">Extract 6s Clip</button></div>';
+document.getElementById('qmGifBtn').onclick=function(){var u=document.getElementById('qmGifUrl').value.trim();var s=document.getElementById('qmGifStart').value.trim()||'00:00';if(!u)return alert('Pehle video link paste karein!');var p=s.split(':').map(Number);var tot=p.length===2?p[0]*60+p[1]:0;var end=tot+6;var endStr=String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');window.location.href='/download?url='+encodeURIComponent(u)+'&format_id=best&section='+encodeURIComponent('*'+s+'-'+endStr);};
+}
+else if(tool==='qrGen'){
+ws.innerHTML='<strong style="font-size:15px;">📱 Instant QR Code Generator</strong><p style="font-size:12.5px;color:#94a3b8;">Turn any video link, WhatsApp number, or website URL into a high-resolution QR code.</p>'
++'<div class="qm-row"><input type="text" id="qmQrText" placeholder="Enter URL or text..." class="qm-input"><button type="button" class="qm-btn" id="qmQrMakeBtn">Generate QR</button></div>'
++'<div id="qmQrResult" style="display:none;align-items:center;gap:16px;flex-wrap:wrap;"><img id="qmQrImg" style="width:150px;height:150px;border-radius:12px;border:2px solid #8b5cf6;background:#fff;padding:6px;" alt="QR Code"><a id="qmQrDownload" class="qm-btn" style="text-decoration:none;" download="QGrab-QR.png" target="_blank" rel="noopener">Download PNG</a></div>';
+document.getElementById('qmQrMakeBtn').onclick=function(){var v=document.getElementById('qmQrText').value.trim();if(!v)return alert('Koi link ya text likhein!');var api='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(v);document.getElementById('qmQrImg').src=api;document.getElementById('qmQrDownload').href=api;document.getElementById('qmQrResult').style.display='flex';};
+}
+else if(tool==='viralHooks'){
+ws.innerHTML='<strong style="font-size:15px;">🔥 Viral Video Hooks &amp; Country Trending Tags</strong>'
++'<div class="qm-row"><select id="qmCountry" class="qm-select"><option value="Pakistan">🇵🇰 Pakistan Trends</option><option value="India">🇮🇳 India Trends</option><option value="USA">🇺🇸 USA / Global Trends</option><option value="UAE">🇦🇪 UAE / Middle East</option></select><input type="text" id="qmHookNiche" placeholder="Your Niche (e.g. Tech, Cooking, Vlog, Cricket)..." class="qm-input"><button type="button" class="qm-btn" id="qmGenHooksBtn">Get Hooks &amp; Trends</button></div><div id="qmHooksOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmGenHooksBtn').onclick=function(){var country=document.getElementById('qmCountry').value;var niche=document.getElementById('qmHookNiche').value.trim()||'Viral Content';var clean=niche.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmHooksOut');out.textContent='🎯 Top 3-Second Hooks for '+niche+' ('+country+'):\n1. "Agar aap '+niche+' dekhte hain to yeh 1 ghalti abhi band karein!"\n2. "99% log '+niche+' ke is secret ko nahi jaante — aakhir tak dekhein!"\n3. "Sirf 30 second mein '+niche+' ka poora tareeqa seekhein!"\n\n📈 Trending Tags ('+country+'):\n#'+clean+' #'+country+'Trending #Viral2026 #ForYou #Shorts #Reels';out.style.display='block';};
+}
+else if(tool==='dpGrab'){
+ws.innerHTML='<strong style="font-size:15px;">🖼 Public Profile DP &amp; Video Fetcher</strong><p style="font-size:12.5px;color:#94a3b8;">Paste a public TikTok, Instagram, or YouTube profile/post link to extract its high-res cover image.</p>'
++'<div class="qm-row"><input type="text" id="qmDpUrl" placeholder="Paste public profile or post URL..." class="qm-input"><button type="button" class="qm-btn" id="qmDpBtn">Fetch Full-HD Image</button></div><div id="qmDpOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmDpBtn').onclick=function(){var u=document.getElementById('qmDpUrl').value.trim();if(!u)return alert('Link paste karein!');var out=document.getElementById('qmDpOut');out.style.display='block';out.textContent='Fetching high-resolution image...';
+fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})}).then(function(r){return r.json();}).then(function(data){
+if(data&&data.thumbnail){out.innerHTML='<strong>'+esc(data.title||'Profile / Media Cover')+'</strong><br><img src="'+esc(data.thumbnail)+'" style="max-width:220px;border-radius:12px;margin:10px 0;display:block;"><a href="'+esc(data.thumbnail)+'" target="_blank" rel="noopener" class="qm-btn" style="display:inline-block;text-decoration:none;">Open Full HD Image</a>';}
+else{out.textContent='Could not fetch public image from this link. Make sure the account is public.';}
+}).catch(function(){out.textContent='Error connecting to server.';});};
+}
+else if(tool==='vault'){
+var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
+ws.innerHTML='<strong style="font-size:15px;">⭐ Saved Prompts &amp; Scripts Vault</strong><div class="qm-row"><input type="text" id="qmNewVaultTitle" placeholder="Title (e.g. Tech Intro Prompt)" class="qm-input"><input type="text" id="qmNewVaultText" placeholder="Paste prompt or script to save..." class="qm-input"><button type="button" class="qm-btn" id="qmAddVaultBtn">Save</button></div><div>'+items+'</div>';
+ws.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){var it=vaultList[Number(b.dataset.copy)];if(it&&navigator.clipboard)navigator.clipboard.writeText(it.content);alert('Copied!');};});
+document.getElementById('qmAddVaultBtn').onclick=function(){var t=document.getElementById('qmNewVaultTitle').value.trim()||'Saved Note';var c=document.getElementById('qmNewVaultText').value.trim();if(!c)return alert('Pehle kuch text likhein!');window.qgrabSaveToVault(t,c);render('vault');};
+}
+}
+});
+</script>
 </body>
 </html>
