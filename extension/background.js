@@ -4,9 +4,9 @@
  * QGrab Downloader — background service worker (Manifest V3)
  *
  * The content script cannot always rely on the page origin being allowed
- * to call qgrab.onrender.com (CORS / mixed page policies), so format
+ * to call qgrab-lrin.onrender.com (CORS / mixed page policies), so format
  * lookup is centralised here. The worker has host_permissions for
- * https://qgrab.onrender.com/*.
+ * https://qgrab-lrin.onrender.com/*.
  *
  * Message contract:
  *   in : { type: 'qgrab-info', url: '<canonical video page url>' }
@@ -14,11 +14,11 @@
  *      | { ok: false, error: '<human readable message>' }
  *
  * QGrab API:
- *   POST https://qgrab.onrender.com/api/info  { url }
+ *   POST https://qgrab-lrin.onrender.com/api/info  { url }
  *   -> { title, formats: [{ id, label, kind, ext, size_h, ... }], mp3, captions }
  */
 
-var QGRAB_ORIGIN = 'https://qgrab.onrender.com';
+var QGRAB_ORIGIN = 'https://qgrab-lrin.onrender.com';
 
 function normalizeFormats(raw) {
   if (!Array.isArray(raw)) return [];

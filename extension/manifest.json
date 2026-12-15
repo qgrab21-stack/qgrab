@@ -7,28 +7,32 @@
       "48": "icons/icon-48.png"
     },
     "default_popup": "popup.html",
-    "default_title": "QGrab Downloader"
+    "default_title": "QGrab Ultra Downloader"
   },
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "js": [
-        "content.js"
-      ],
       "matches": [
         "https://www.youtube.com/*",
+        "https://www.tiktok.com/*",
+        "https://www.instagram.com/*",
         "https://www.facebook.com/*"
+      ],
+      "js": [
+        "content.js"
       ],
       "run_at": "document_idle"
     }
   ],
-  "description": "Adds a QGrab download panel on YouTube and Facebook video pages; downloads are processed by qgrab.onrender.com",
+  "description": "Download HD videos without watermark, extract MP3s, trim clips, and generate AI scripts on YouTube, TikTok, Instagram & Facebook.",
   "host_permissions": [
     "https://www.youtube.com/*",
+    "https://www.tiktok.com/*",
+    "https://www.instagram.com/*",
     "https://www.facebook.com/*",
-    "https://qgrab.onrender.com/*"
+    "https://qgrab-lrin.onrender.com/*"
   ],
   "icons": {
     "128": "icons/icon-128.png",
@@ -38,9 +42,10 @@
     "48": "icons/icon-48.png"
   },
   "manifest_version": 3,
-  "name": "QGrab Downloader — IDM-style panel",
+  "name": "QGrab Ultra \u2014 IDM-Style Video Downloader & AI Studio",
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "tabs"
   ],
-  "version": "1.0.0"
+  "version": "2.0.0"
 }

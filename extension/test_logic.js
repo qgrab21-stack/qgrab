@@ -141,7 +141,7 @@ check('garbage input returns null (never throws)', function () {
 check('buildDownloadUrl encodes url + format_id for QGrab /download', function () {
   assert.strictEqual(
     buildDownloadUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ', '22'),
-    'https://qgrab.onrender.com/download?url=' +
+    'https://qgrab-lrin.onrender.com/download?url=' +
       encodeURIComponent('https://www.youtube.com/watch?v=dQw4w9WgXcQ') + '&format_id=22'
   );
   // merge ids contain a colon and must survive encoding round-trip
@@ -152,7 +152,7 @@ check('buildDownloadUrl encodes url + format_id for QGrab /download', function (
 
 check('buildOpenUrl points at QGrab home with ?url=', function () {
   var u = new URL(buildOpenUrl('https://www.facebook.com/watch?v=123'));
-  assert.strictEqual(u.origin + u.pathname, 'https://qgrab.onrender.com/');
+  assert.strictEqual(u.origin + u.pathname, 'https://qgrab-lrin.onrender.com/');
   assert.strictEqual(u.searchParams.get('url'), 'https://www.facebook.com/watch?v=123');
 });
 

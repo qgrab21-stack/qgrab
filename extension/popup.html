@@ -1,37 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>QGrab Downloader</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      margin: 0; padding: 16px; width: 280px; color: #111827; background: #fff;
-    }
-    h1 { font-size: 16px; margin: 0 0 8px; }
-    p { font-size: 13px; line-height: 1.5; margin: 0 0 10px; color: #374151; }
-    button {
-      background: #16a34a; color: #fff; border: none; border-radius: 8px;
-      padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%;
-    }
-    button:hover { background: #15803d; }
-    .note { font-size: 12px; color: #6b7280; margin-top: 10px; }
-  </style>
-</head>
-<body>
-  <h1>⬇ QGrab Downloader</h1>
-  <p>
-    On a YouTube or Facebook <strong>video page</strong>, look for the floating
-    <strong>⬇ QGrab</strong> panel at the bottom-right of the page. Click it to
-    see the available formats for that video.
-  </p>
-  <p>
-    Downloads are processed by the QGrab website
-    (<strong>qgrab.onrender.com</strong>) — this extension itself does not
-    download anything directly from YouTube or Facebook.
-  </p>
-  <button id="open-qgrab" type="button">Open QGrab</button>
-  <p class="note">Not on a video page? Use the button above and paste any video link on QGrab.</p>
-  <script src="popup.js"></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="UTF-8"><style>
+body{width:280px;margin:0;padding:16px;background:#07090e;color:#f8fafc;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
+h3{margin:0;font-size:16px;background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+p{margin:0;font-size:12px;color:#94a3b8;line-height:1.4}
+button{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;padding:10px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer}
+button.sec{background:#141926;border:1px solid rgba(255,255,255,0.12)}
+</style></head><body>
+<h3>QGrab Ultra Studio</h3>
+<p>Grab current browser tab video in HD, extract MP3, or generate AI scripts. Downloads are processed by qgrab-lrin.onrender.com.</p>
+<button id="grabTabBtn">Download Current Tab Video</button>
+<button id="openSiteBtn" class="sec">Open QGrab Web Studio</button>
+<script src="popup.js"></script>
+</body></html>
