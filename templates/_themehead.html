@@ -136,9 +136,30 @@ document.addEventListener('DOMContentLoaded',function(){
  var inp=document.querySelector('input[type="url"],input[type="text"]');
  if(inp&&!document.getElementById('qgPasteBtn')){
   var b=document.createElement('button');b.id='qgPasteBtn';b.type='button';b.textContent='Paste';
-  b.style.cssText='background:rgba(155,114,203,.18);color:#d8b4fe;border:1px solid rgba(155,114,203,.45);padding:10px 16px;border-radius:22px;cursor:pointer;margin-left:8px';
+  b.style.cssText='background:rgba(155,114,203,.18);color:#d8b4fe;border:1px solid rgba(155,114,203,.45);padding:10px 18px;border-radius:22px;cursor:pointer;margin-left:10px;position:relative;z-index:5;flex:0 0 auto;white-space:nowrap';
   b.onclick=async function(){try{inp.value=await navigator.clipboard.readText();inp.focus();inp.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){inp.focus();alert('Link box me long-press karke Paste karo')}};
   inp.insertAdjacentElement('afterend',b);
  }
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ var hero=document.getElementById('download'); if(!hero||document.getElementById('qgTabs'))return;
+ var map=[['Download Video',[]],['AI Script & Prompts',['script-prompt']],['Video Search',['search-videos']],['All Tools',[]]];
+ var bar=document.createElement('div');bar.id='qgTabs';
+ bar.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px auto;max-width:760px;padding:0 12px';
+ function setActive(btn){bar.querySelectorAll('button').forEach(function(b){b.style.background='#12151f';b.style.color='#9ca3af'});btn.style.background='linear-gradient(135deg,#4285f4,#9b72cb,#d96570)';btn.style.color='#fff'}
+ map.forEach(function(item,i){
+  var b=document.createElement('button');b.type='button';b.textContent=item[0];
+  b.style.cssText='border:1px solid rgba(255,255,255,.14);padding:10px 18px;border-radius:24px;cursor:pointer;font-size:14px;background:#12151f;color:#9ca3af';
+  b.onclick=function(){setActive(b);
+   ['script-prompt','search-videos'].forEach(function(id){var s=document.getElementById(id);if(s)s.style.display=(i===3||item[1].indexOf(id)>-1)?'':'none'});
+   if(i===1||i===2){var t=document.getElementById(item[1][0]);if(t)t.scrollIntoView({behavior:'smooth'})}
+   else hero.scrollIntoView({behavior:'smooth'});
+  };
+  bar.appendChild(b); if(i===0)setActive(b);
+ });
+ hero.insertAdjacentElement('afterend',bar);
+ ['script-prompt','search-videos'].forEach(function(id){var s=document.getElementById(id);if(s)s.style.display='none'});
 });
 </script>
