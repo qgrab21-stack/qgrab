@@ -131,3 +131,14 @@ background:linear-gradient(110deg,transparent 20%,rgba(66,133,244,.18) 45%,rgba(
 background-size:200% 100%;animation:qgShimmer 1.8s linear infinite,qgedge 5s linear infinite}
 h1,h2{letter-spacing:-.01em}
 </style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ var inp=document.querySelector('input[type="url"],input[type="text"]');
+ if(inp&&!document.getElementById('qgPasteBtn')){
+  var b=document.createElement('button');b.id='qgPasteBtn';b.type='button';b.textContent='Paste';
+  b.style.cssText='background:rgba(155,114,203,.18);color:#d8b4fe;border:1px solid rgba(155,114,203,.45);padding:10px 16px;border-radius:22px;cursor:pointer;margin-left:8px';
+  b.onclick=async function(){try{inp.value=await navigator.clipboard.readText();inp.focus();inp.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){inp.focus();alert('Link box me long-press karke Paste karo')}};
+  inp.insertAdjacentElement('afterend',b);
+ }
+});
+</script>
