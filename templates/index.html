@@ -2025,6 +2025,9 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="slowed">🎵 Slowed + Reverb</button>'
 +'<button type="button" class="qm-pill" data-tool="blurTool">🖼 Watermark Blur</button>'
 +'<button type="button" class="qm-pill" data-tool="chapters">📑 Chapters Extractor</button>'
++'<button type="button" class="qm-pill" data-tool="srtMaker">📝 SRT Subtitle Maker</button>'
++'<button type="button" class="qm-pill" data-tool="frameGrab">📸 HD Frame Grabber</button>'
++'<button type="button" class="qm-pill" data-tool="bassBoost">🔊 Bass Booster EQ</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
@@ -2151,6 +2154,41 @@ var lines=(text||'').split('\n').filter(function(l){return /\d{1,2}:\d{2}(:\d{2}
 var out=document.getElementById('qmChapOut');out.style.display='block';
 if(!lines.length){out.textContent='Is video/description me chapters nahi mile. Description paste kar ke try karo.';return;}
 out.textContent=lines.join('\n');var cp=document.getElementById('qmChapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('Copied!');};};
+}
+else if(tool==='srtMaker'){
+ws.innerHTML='<strong style="font-size:15px;">📝 Auto SRT Subtitle Maker</strong><p style="font-size:12.5px;color:#94a3b8;">Mic me bolo, timed .SRT subtitle file banegi — YouTube, CapCut, TikTok ke liye. Chrome browser best hai.</p>'
++'<div class="qm-row"><select id="qmSrtLang" class="qm-select"><option value="ur-PK">🇵🇰 Urdu</option><option value="hi-IN">🇮🇳 Hindi</option><option value="en-US">🇺🇸 English</option><option value="ar-SA">🇸🇦 Arabic</option></select><button type="button" class="qm-btn" id="qmSrtStart">🎙 Start Captions</button><button type="button" class="qm-btn" id="qmSrtStop" style="display:none;">⏹ Stop</button><button type="button" class="qm-btn" id="qmSrtDl">⬇ Save .SRT</button></div>'
++'<div class="qm-row"><textarea id="qmSrtBox" class="qm-input" rows="6" placeholder="Subtitles yahan aayenge..."></textarea></div>';
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;var rec=null,count=1,startTs=0;
+function fmt(sec){function p(n){return String(n).padStart(2,'0');}return p(Math.floor(sec/3600))+':'+p(Math.floor(sec%3600/60))+':'+p(Math.floor(sec%60))+',000';}
+document.getElementById('qmSrtStart').onclick=function(){if(!SR)return alert('Ye feature Chrome browser me chalta hai.');rec=new SR();rec.lang=document.getElementById('qmSrtLang').value;rec.continuous=true;rec.interimResults=false;startTs=performance.now();
+rec.onresult=function(e){var text=e.results[e.results.length-1][0].transcript.trim();var now=(performance.now()-startTs)/1000;var prev=Math.max(0,now-3.5);document.getElementById('qmSrtBox').value+=count+'\n'+fmt(prev)+' --> '+fmt(now)+'\n'+text+'\n\n';count++;};
+rec.start();document.getElementById('qmSrtStart').style.display='none';document.getElementById('qmSrtStop').style.display='inline-block';};
+document.getElementById('qmSrtStop').onclick=function(){if(rec)rec.stop();document.getElementById('qmSrtStart').style.display='inline-block';document.getElementById('qmSrtStop').style.display='none';};
+document.getElementById('qmSrtDl').onclick=function(){var c=document.getElementById('qmSrtBox').value.trim();if(!c)return alert('Pehle captions record karo!');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'}));a.download='QGrab-Subtitles.srt';a.click();};
+}
+else if(tool==='frameGrab'){
+ws.innerHTML='<strong style="font-size:15px;">📸 HD Video Frame Grabber</strong><p style="font-size:12.5px;color:#94a3b8;">Video select karo, pasandeeda moment par roko, full HD PNG photo nikalo.</p>'
++'<div class="qm-row"><input type="file" id="qmFrameFile" accept="video/*" class="qm-input"><button type="button" class="qm-btn" id="qmSnapBtn">📸 Capture Frame</button></div>'
++'<video id="qmFrameVid" controls style="width:100%;max-height:300px;border-radius:12px;display:none;background:#000;"></video><canvas id="qmFrameCanvas" style="display:none;"></canvas>';
+var fvid=document.getElementById('qmFrameVid');
+document.getElementById('qmFrameFile').onchange=function(e){var f=e.target.files[0];if(!f)return;fvid.src=URL.createObjectURL(f);fvid.style.display='block';};
+document.getElementById('qmSnapBtn').onclick=function(){if(!fvid.src)return alert('Pehle video select karo!');var cv=document.getElementById('qmFrameCanvas');cv.width=fvid.videoWidth||1280;cv.height=fvid.videoHeight||720;cv.getContext('2d').drawImage(fvid,0,0,cv.width,cv.height);var a=document.createElement('a');a.download='QGrab-Frame-'+Math.round(fvid.currentTime)+'s.png';a.href=cv.toDataURL('image/png');a.click();};
+}
+else if(tool==='bassBoost'){
+ws.innerHTML='<strong style="font-size:15px;">🔊 Bass Booster &amp; EQ Studio</strong><p style="font-size:12.5px;color:#94a3b8;">Gaana select karo, bass aur vocal clarity live barhao.</p>'
++'<div class="qm-row"><input type="file" id="qmBassFile" accept="audio/*,video/*" class="qm-input"></div>'
++'<div class="qm-row"><label style="font-size:12.5px;color:#cbd5e1;">Bass: <span id="qmBassVal">+6 dB</span> <input type="range" id="qmBassRange" min="0" max="20" value="6"></label><label style="font-size:12.5px;color:#cbd5e1;">Vocal: <span id="qmTrebVal">+3 dB</span> <input type="range" id="qmTrebRange" min="0" max="15" value="3"></label></div>'
++'<audio id="qmBassPlayer" controls style="width:100%;display:none;"></audio>';
+var bplayer=document.getElementById('qmBassPlayer');var bctx=null,bf=null,tf=null,bconn=false;
+document.getElementById('qmBassFile').onchange=function(e){var f=e.target.files[0];if(!f)return;bplayer.src=URL.createObjectURL(f);bplayer.style.display='block';
+if(!bconn){bctx=new (window.AudioContext||window.webkitAudioContext)();var src=bctx.createMediaElementSource(bplayer);
+bf=bctx.createBiquadFilter();bf.type='lowshelf';bf.frequency.value=120;bf.gain.value=6;
+tf=bctx.createBiquadFilter();tf.type='highshelf';tf.frequency.value=3500;tf.gain.value=3;
+src.connect(bf);bf.connect(tf);tf.connect(bctx.destination);bconn=true;}
+bplayer.play();};
+document.getElementById('qmBassRange').oninput=function(e){document.getElementById('qmBassVal').textContent='+'+e.target.value+' dB';if(bf)bf.gain.value=Number(e.target.value);};
+document.getElementById('qmTrebRange').oninput=function(e){document.getElementById('qmTrebVal').textContent='+'+e.target.value+' dB';if(tf)tf.gain.value=Number(e.target.value);};
 }
 else if(tool==='vault'){
 var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
