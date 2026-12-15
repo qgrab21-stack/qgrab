@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded',function(){
   var b=document.createElement('button');b.id='qgPasteBtn';b.type='button';b.textContent='Paste';
   b.style.cssText='background:rgba(155,114,203,.18);color:#d8b4fe;border:1px solid rgba(155,114,203,.45);padding:10px 18px;border-radius:22px;cursor:pointer;margin-left:10px;position:relative;z-index:5;flex:0 0 auto;white-space:nowrap';
   b.onclick=async function(){try{inp.value=await navigator.clipboard.readText();inp.focus();inp.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){inp.focus();alert('Link box me long-press karke Paste karo')}};
-  inp.insertAdjacentElement('afterend',b);
+  var go=document.getElementById('goBtn'); if(go){go.insertAdjacentElement('beforebegin',b)}else{inp.insertAdjacentElement('afterend',b)}
  }
 });
 </script>
