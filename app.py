@@ -2635,6 +2635,8 @@ def _i18n_context():
         "lang_url": lang_url,
         "hreflangs": _hreflangs(path),
         "js_strings": _js_strings(t),
+        "ga_id": (os.environ.get("QGRAB_GA_ID") or "").strip(),
+        "clarity_id": (os.environ.get("QGRAB_CLARITY_ID") or "").strip(),
     }
 
 
