@@ -3739,10 +3739,28 @@ SEO_PAGES = {
              "Download public Instagram Reels, videos, and cover photos in original HD resolution with one click."),
     "facebook-video-downloader": ("Facebook Video & Reels Downloader — 1080p HD MP4 Free | QGrab",
              "Save public Facebook videos, Watch clips, and Reels in 1080p HD or MP3 audio directly to your phone or PC."),
+    "online-teleprompter": ("Free Online Teleprompter for Creators | QGrab",
+             "Auto-scrolling teleprompter for recording YouTube and TikTok videos without forgetting your script."),
+    "youtube-thumbnail-resizer": ("YouTube & TikTok Thumbnail Resizer (1280x720) | QGrab",
+             "Resize and compress cover images to exact YouTube and Shorts sizes, under 2MB."),
+    "srt-subtitle-maker": ("Auto SRT Subtitle & Caption Generator | QGrab",
+             "Create timed .SRT subtitles in Urdu, Hindi, and English directly in your browser."),
+    "slowed-reverb-maker": ("Slowed + Reverb & Bass Booster Studio | QGrab",
+             "Slow down tracks, add reverb, and boost bass online free."),
     "video-to-script": ("AI Video to Script & Scene Prompt Generator Free | QGrab",
              "Convert any YouTube or TikTok video link into a full script and scene-by-scene AI video generation prompts in seconds."),
 }
 SEO_LANGS = ["ur", "hi", "ar", "es", "pt", "fr", "de", "tr", "id", "ru"]
+
+
+@app.route("/online-teleprompter")
+@app.route("/youtube-thumbnail-resizer")
+@app.route("/srt-subtitle-maker")
+@app.route("/slowed-reverb-maker")
+def creator_tool_page():
+    slug = request.path.strip("/")
+    g.seo_title, g.seo_desc = SEO_PAGES[slug]
+    return index()
 
 
 @app.route("/<lang_code>/")
@@ -4009,6 +4027,10 @@ def sitemap():
     entries += [(p["path"], "0.9", "weekly")
                 for p in PLATFORM_PAGES.values()]
     entries += [("/video-to-script-prompt", "0.8", "weekly")]
+    entries += [("/online-teleprompter", "0.85", "weekly"),
+                ("/youtube-thumbnail-resizer", "0.85", "weekly"),
+                ("/srt-subtitle-maker", "0.85", "weekly"),
+                ("/slowed-reverb-maker", "0.85", "weekly")]
     entries += [("/telegram-proxies", "0.7", "weekly")]
     for _lc in ("ur", "hi", "ar"):
         entries.append((f"/{_lc}/", "0.85", "daily"))
