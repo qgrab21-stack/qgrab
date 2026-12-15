@@ -188,3 +188,31 @@ document.addEventListener('DOMContentLoaded',function(){
 #qgTrust h4{color:#f9fafb!important}
 h1{color:#f9fafb!important}
 </style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"QGrab — Free Online Video Downloader & AI Creator Studio","url":"https://qgrab-lrin.onrender.com","applicationCategory":"MultimediaApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["1080p HD Video Downloader without Watermark","YouTube, TikTok, Instagram, Facebook, Pinterest Support","Video to AI Script & Scene-by-Scene Prompt Generator","AI Title, SEO Tags & Hashtag Generator","Free MP3 Audio & Full-HD Thumbnail Extractor"]}
+</script>
+<style id="qgrab-world-class-ui">
+:root{--q-bg:#06080d;--q-surface:rgba(14,18,28,.86);--q-card:#131826;--q-card-hover:#1a2135;--q-border:rgba(255,255,255,.09);--q-text:#f8fafc;--q-muted:#94a3b8;--q-grad:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);--q-glow:0 12px 40px rgba(139,92,246,.28)}
+body{background-color:var(--q-bg)!important;color:var(--q-text)!important;background-image:radial-gradient(circle at 18% 0%,rgba(59,130,246,.18),transparent 45%),radial-gradient(circle at 82% 8%,rgba(236,72,153,.15),transparent 42%)!important;background-attachment:fixed!important}
+header,#mainNav{background:rgba(6,8,13,.85)!important;backdrop-filter:blur(18px)!important;border-bottom:1px solid var(--q-border)!important}
+#navBurger,#vtMobile,#vtPc,#installBtn{background:var(--q-card)!important;color:var(--q-text)!important;border:1px solid var(--q-border)!important;border-radius:999px!important}
+#installBtn{background:var(--q-grad)!important;border:none!important}
+#heroPlanPill{background:rgba(16,185,129,.12)!important;border:1px solid rgba(16,185,129,.35)!important;color:#6ee7b7!important;border-radius:999px!important;padding:6px 16px!important}
+#grabForm,#searchForm{position:relative!important;background:var(--q-surface)!important;border-radius:28px!important;box-shadow:var(--q-glow)!important;padding:8px 10px!important}
+#urlInput,#searchInput{background:transparent!important;color:#fff!important}
+#goBtn,#searchBtn,#extDownload{background:var(--q-grad)!important;color:#fff!important;border:none!important;border-radius:22px!important;font-weight:700!important}
+#result{background:var(--q-surface)!important;border:1px solid var(--q-border)!important;border-radius:24px!important;padding:22px!important}
+#rThumb{border-radius:14px!important}
+#script-prompt,#search-videos,#how,#faq,#install,#pc,#invite{background:var(--q-surface)!important;border:1px solid var(--q-border)!important;border-radius:24px!important;padding:24px!important;margin-top:22px!important}
+#error{background:rgba(239,68,68,.14)!important;border:1px solid rgba(239,68,68,.4)!important;color:#fca5a5!important;border-radius:14px!important}
+</style>
+<style>.q-platform-tag{display:none;background:rgba(139,92,246,.22);color:#d8b4fe;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700;margin-right:6px;white-space:nowrap}</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ var urlInput=document.getElementById('urlInput'); if(!urlInput||document.getElementById('qDetectedPlatform'))return;
+ var tag=document.createElement('span');tag.className='q-platform-tag';tag.id='qDetectedPlatform';
+ urlInput.parentElement.insertBefore(tag,urlInput);
+ function update(val){var v=(val||'').toLowerCase();var p=[['youtube.com','YouTube'],['youtu.be','YouTube'],['tiktok.com','TikTok No-Watermark'],['instagram.com','Instagram'],['facebook.com','Facebook'],['fb.watch','Facebook'],['pinterest.com','Pinterest'],['pin.it','Pinterest'],['soundcloud.com','SoundCloud'],['twitch.tv','Twitch'],['t.me','Telegram'],['vk.com','VK']];var f=p.find(function(x){return v.indexOf(x[0])>-1});if(f){tag.textContent=f[1];tag.style.display='inline-block'}else{tag.style.display='none'}}
+ urlInput.addEventListener('input',function(e){update(e.target.value)});
+});
+</script>
