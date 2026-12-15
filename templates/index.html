@@ -11,6 +11,7 @@
 <meta name="google-site-verification" content="kH1rWChK-PjNo5tanuASqjSkvJPeXhVSSsg5yOjAYw0" />
 {% for h in hreflangs %}<link rel="alternate" hreflang="{{ h.code }}" href="{{ h.url }}">
 {% endfor %}
+{% if ratings and ratings.count %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"QGrab","url":"https://qgrab-lrin.onrender.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{{ ratings.average }}","ratingCount":"{{ ratings.count }}"}}</script>{% endif %}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QGrab">
 <meta property="og:title" content="QGrab — Free Online Video Downloader | Download Videos Without Watermark">
@@ -2021,6 +2022,9 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="earnings">💰 Earnings Calculator</button>'
 +'<button type="button" class="qm-pill" data-tool="captionBox">📋 Caption + Hashtags</button>'
 +'<button type="button" class="qm-pill" data-tool="converter">🎧 MP4 to Audio</button>'
++'<button type="button" class="qm-pill" data-tool="slowed">🎵 Slowed + Reverb</button>'
++'<button type="button" class="qm-pill" data-tool="blurTool">🖼 Watermark Blur</button>'
++'<button type="button" class="qm-pill" data-tool="chapters">📑 Chapters Extractor</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
@@ -2106,6 +2110,47 @@ for(var i=0;i<len;i++){for(var c2=0;c2<ch;c2++){var v=Math.max(-1,Math.min(1,cha
 var url=URL.createObjectURL(new Blob([wav.buffer],{type:'audio/wav'}));
 out.innerHTML='✅ Tayyar hai! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-audio.wav">Download Audio</a>';
 }catch(e){out.textContent='Is file ka audio nahi nikal saka. Choti MP4 file try karo.';}};
+}
+else if(tool==='slowed'){
+ws.innerHTML='<strong style="font-size:15px;">🎵 Slowed + Reverb Maker</strong><p style="font-size:12.5px;color:#94a3b8;">Apna gaana/video select karo, speed slow karo aur reverb ke sath suno. Record dabane se nayi audio file banegi.</p>'
++'<div class="qm-row"><input type="file" id="qmSlowFile" accept="audio/*,video/*" class="qm-input"><input type="range" id="qmSlowRate" min="50" max="100" value="80" class="qm-input" style="max-width:160px;"><span id="qmSlowVal" style="color:#6ee7b7;font-weight:700;">0.80x</span></div>'
++'<div class="qm-row"><button type="button" class="qm-btn" id="qmSlowPlay">▶ Play Slowed + Reverb</button><button type="button" class="qm-btn" id="qmSlowRec">⏺ Record &amp; Download</button></div><div id="qmSlowOut" class="qm-out-box" style="display:none;"></div>';
+var slowCtx=null,slowSrc=null,slowBuf=null;
+document.getElementById('qmSlowRate').oninput=function(e){document.getElementById('qmSlowVal').textContent=(e.target.value/100).toFixed(2)+'x';};
+async function slowLoad(){var f=document.getElementById('qmSlowFile').files[0];if(!f){alert('Pehle gaana select karo!');return false;}
+if(!slowCtx)slowCtx=new (window.AudioContext||window.webkitAudioContext)();
+slowBuf=await slowCtx.decodeAudioData(await f.arrayBuffer());return true;}
+function slowGraph(dest){var src=slowCtx.createBufferSource();src.buffer=slowBuf;src.playbackRate.value=document.getElementById('qmSlowRate').value/100;
+var conv=slowCtx.createConvolver();var len=slowCtx.sampleRate*2;var imp=slowCtx.createBuffer(2,len,slowCtx.sampleRate);
+for(var c=0;c<2;c++){var d=imp.getChannelData(c);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);}
+conv.buffer=imp;var wet=slowCtx.createGain();wet.gain.value=0.35;var dry=slowCtx.createGain();dry.gain.value=0.9;
+src.connect(dry);dry.connect(dest);src.connect(conv);conv.connect(wet);wet.connect(dest);return src;}
+document.getElementById('qmSlowPlay').onclick=async function(){if(!await slowLoad())return;if(slowSrc)try{slowSrc.stop();}catch(e){}slowSrc=slowGraph(slowCtx.destination);slowSrc.start();};
+document.getElementById('qmSlowRec').onclick=async function(){if(!await slowLoad())return;var out=document.getElementById('qmSlowOut');out.style.display='block';out.textContent='Recording... gaana khatam hone tak ruko.';
+var dest=slowCtx.createMediaStreamDestination();var rec=new MediaRecorder(dest.stream);var chunks=[];rec.ondataavailable=function(e){chunks.push(e.data);};
+rec.onstop=function(){var url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));out.innerHTML='✅ Tayyar! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-slowed-reverb.webm">Download Slowed + Reverb</a>';};
+var src=slowGraph(dest);src.onended=function(){setTimeout(function(){rec.stop();},800);};rec.start();src.start();};
+}
+else if(tool==='blurTool'){
+ws.innerHTML='<strong style="font-size:15px;">🖼 Watermark Blur / Crop (Photo)</strong><p style="font-size:12.5px;color:#94a3b8;">Photo select karo — neeche wala hissa (jahan aksar watermark hota hai) blur ho jayega, ya crop kar ke hata sakte ho.</p>'
++'<div class="qm-row"><input type="file" id="qmBlurFile" accept="image/*" class="qm-input"><select id="qmBlurMode" class="qm-select"><option value="blur">Blur bottom strip</option><option value="crop">Crop bottom 12%</option></select><button type="button" class="qm-btn" id="qmBlurBtn">Apply</button></div><div id="qmBlurOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmBlurBtn').onclick=function(){var f=document.getElementById('qmBlurFile').files[0];if(!f)return alert('Pehle photo select karo!');
+var img=new Image();img.onload=function(){var mode=document.getElementById('qmBlurMode').value;var cv=document.createElement('canvas');var strip=Math.round(img.height*0.12);
+cv.width=img.width;cv.height=mode==='crop'?img.height-strip:img.height;var cx=cv.getContext('2d');cx.drawImage(img,0,0);
+if(mode==='blur'){cx.filter='blur(18px)';cx.drawImage(img,0,img.height-strip,img.width,strip,0,img.height-strip,img.width,strip);}
+cv.toBlob(function(b){var url=URL.createObjectURL(b);var out=document.getElementById('qmBlurOut');out.style.display='block';out.innerHTML='<img src="'+url+'" style="max-width:260px;border-radius:12px;display:block;margin-bottom:10px;"><a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-clean.png">Download Clean Photo</a>';});};
+img.src=URL.createObjectURL(f);};
+}
+else if(tool==='chapters'){
+ws.innerHTML='<strong style="font-size:15px;">📑 YouTube Chapters &amp; Timestamps Extractor</strong><p style="font-size:12.5px;color:#94a3b8;">Video link paste karo ya description yahan paste karo — saare timestamps ek click me copy.</p>'
++'<div class="qm-row"><input type="text" id="qmChapUrl" placeholder="YouTube link (optional)" class="qm-input"><button type="button" class="qm-btn" id="qmChapBtn">Extract Chapters</button></div>'
++'<div class="qm-row"><textarea id="qmChapText" placeholder="Ya video description yahan paste karo..." class="qm-input" rows="3"></textarea></div><div id="qmChapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmChapCopy" style="display:none;">Copy All Chapters</button></div>';
+document.getElementById('qmChapBtn').onclick=async function(){var text=document.getElementById('qmChapText').value;var u=document.getElementById('qmChapUrl').value.trim();
+if(!text&&u){try{var r=await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});var d=await r.json();text=(d&&d.description)||'';}catch(e){}}
+var lines=(text||'').split('\n').filter(function(l){return /\d{1,2}:\d{2}(:\d{2})?/.test(l);});
+var out=document.getElementById('qmChapOut');out.style.display='block';
+if(!lines.length){out.textContent='Is video/description me chapters nahi mile. Description paste kar ke try karo.';return;}
+out.textContent=lines.join('\n');var cp=document.getElementById('qmChapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('Copied!');};};
 }
 else if(tool==='vault'){
 var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
