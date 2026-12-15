@@ -12,6 +12,8 @@
 {% for h in hreflangs %}<link rel="alternate" hreflang="{{ h.code }}" href="{{ h.url }}">
 {% endfor %}
 {% if ratings and ratings.count %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"QGrab","url":"https://qgrab-lrin.onrender.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{{ ratings.average }}","ratingCount":"{{ ratings.count }}"}}</script>{% endif %}
+{% if ga_id %}<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{ ga_id }}');</script>{% endif %}
+{% if clarity_id %}<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","{{ clarity_id }}");</script>{% endif %}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QGrab">
 <meta property="og:title" content="QGrab — Free Online Video Downloader | Download Videos Without Watermark">
@@ -2221,6 +2223,20 @@ var link=document.createElement('a');link.href=url;link.download=m?m[1]:'qgrab-d
 fill.style.width='100%';txt.textContent='✅ Download complete!';
 setTimeout(function(){bar.remove();},4000);
 }catch(err){txt.textContent='Direct download shuru kar raha hun...';a.dataset.qgProg='1';a.click();setTimeout(function(){bar.remove();},3000);}
+});
+</script>
+
+<script id="qgrab-custom-analytics">
+document.addEventListener('DOMContentLoaded',function(){
+function track(name,details){details=details||{};if(typeof gtag==='function')gtag('event',name,details);if(typeof clarity==='function')clarity('set',name,details.platform||details.tool||'used');}
+function detect(url){var u=(url||'').toLowerCase();if(u.indexOf('youtube.com')>-1||u.indexOf('youtu.be')>-1)return 'YouTube';if(u.indexOf('tiktok.com')>-1)return 'TikTok';if(u.indexOf('instagram.com')>-1)return 'Instagram';if(u.indexOf('facebook.com')>-1||u.indexOf('fb.watch')>-1)return 'Facebook';if(u.indexOf('pinterest.')>-1||u.indexOf('pin.it')>-1)return 'Pinterest';if(u.indexOf('soundcloud.com')>-1)return 'SoundCloud';return 'Other';}
+var form=document.getElementById('grabForm'),input=document.getElementById('urlInput');
+if(form&&input)form.addEventListener('submit',function(){track('video_fetch_started',{platform:detect(input.value)});});
+document.body.addEventListener('click',function(e){
+var dl=e.target.closest('a[href*="/download?"]');
+if(dl){var href=dl.getAttribute('href')||'';track('file_download_clicked',{platform:detect(decodeURIComponent(href)),download_type:href.indexOf('section=')>-1?'clipped':'full'});}
+var tb=e.target.closest('[data-tool]');if(tb)track('pro_tool_opened',{tool:tb.dataset.tool});
+});
 });
 </script>
 </body>
