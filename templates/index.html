@@ -2019,8 +2019,9 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="viralHooks">🔥 Viral Hooks &amp; Trends</button>'
 +'<button type="button" class="qm-pill" data-tool="dpGrab">🖼 HD Profile DP Viewer</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
-+'</div><div class="qm-workspace" id="qmWorkspace"></div>';
++'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
+document.getElementById('qmShareWa').href='https://wa.me/?text='+encodeURIComponent('Free video downloader + AI creator tools — Generated free via QGrab: https://qgrab-lrin.onrender.com');
 (function(){var badge=document.getElementById('qmPingBadge');var t0=performance.now();
 fetch('/api/version',{cache:'no-store'}).then(function(){var ms=Math.max(12,Math.round(performance.now()-t0));badge.textContent='🟢 Server Speed: Ultra Fast ('+ms+'ms)';}).catch(function(){badge.textContent='🟢 Server Speed: Online';});})();
 var vaultList=[];try{vaultList=JSON.parse(localStorage.getItem('qgrab_vault')||'[]');}catch(e){}
