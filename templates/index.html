@@ -2018,6 +2018,9 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="qrGen">📱 Neon QR Generator</button>'
 +'<button type="button" class="qm-pill" data-tool="viralHooks">🔥 Viral Hooks &amp; Trends</button>'
 +'<button type="button" class="qm-pill" data-tool="dpGrab">🖼 HD Profile DP Viewer</button>'
++'<button type="button" class="qm-pill" data-tool="earnings">💰 Earnings Calculator</button>'
++'<button type="button" class="qm-pill" data-tool="captionBox">📋 Caption + Hashtags</button>'
++'<button type="button" class="qm-pill" data-tool="converter">🎧 MP4 to Audio</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
@@ -2076,6 +2079,34 @@ if(data&&data.thumbnail){out.innerHTML='<strong>'+esc(data.title||'Profile / Med
 else{out.textContent='Could not fetch public image from this link. Make sure the account is public.';}
 }).catch(function(){out.textContent='Error connecting to server.';});};
 }
+else if(tool==='earnings'){
+ws.innerHTML='<strong style="font-size:15px;">💰 YouTube &amp; TikTok Earnings Calculator</strong><p style="font-size:12.5px;color:#94a3b8;">Views daalo, andaza kamai dekho. Yeh sirf estimate hai, asal kamai country aur niche par hoti hai.</p>'
++'<div class="qm-row"><select id="qmEarnPlat" class="qm-select"><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option></select><input type="number" id="qmEarnViews" placeholder="Views (e.g. 100000)" class="qm-input"><select id="qmEarnRegion" class="qm-select"><option value="pk">Pakistan / India</option><option value="gulf">UAE / Saudi</option><option value="west">USA / Europe</option></select><button type="button" class="qm-btn" id="qmEarnBtn">Calculate</button></div><div id="qmEarnOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmEarnBtn').onclick=function(){var plat=document.getElementById('qmEarnPlat').value;var views=Number(document.getElementById('qmEarnViews').value)||0;var region=document.getElementById('qmEarnRegion').value;if(!views)return alert('Views likho!');
+var rpm={youtube:{pk:[0.5,1.5],gulf:[2,5],west:[8,25]},tiktok:{pk:[0.02,0.1],gulf:[0.1,0.4],west:[0.4,1]},facebook:{pk:[0.3,1],gulf:[1,3],west:[4,12]}}[plat][region];
+var lo=(views/1000*rpm[0]).toFixed(2),hi=(views/1000*rpm[1]).toFixed(2);
+var out=document.getElementById('qmEarnOut');out.textContent='📊 '+views.toLocaleString()+' views par andaza kamai: $'+lo+' – $'+hi+'\n(RPM $'+rpm[0]+'–$'+rpm[1]+' per 1000 views, estimate only)';out.style.display='block';};
+}
+else if(tool==='captionBox'){
+ws.innerHTML='<strong style="font-size:15px;">📋 Caption + Hashtags — One Click Copy</strong><div class="qm-row"><input type="text" id="qmCapTopic" placeholder="Video topic (e.g. Funny Cat, Tech Tips)" class="qm-input"><button type="button" class="qm-btn" id="qmCapBtn">Make Caption</button></div><div id="qmCapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmCapCopy" style="display:none;">Copy All</button></div>';
+document.getElementById('qmCapBtn').onclick=function(){var topic=document.getElementById('qmCapTopic').value.trim()||'My New Video';var clean=topic.replace(/[^a-zA-Z0-9 ]/g,'').split(' ').filter(Boolean).map(function(w){return '#'+w;}).join(' ');
+var text='🔥 '+topic+' — aakhir tak dekho, end sab se best hai! 😍\nFollow karo roz nayi videos ke liye ❤️\n'+clean+' #viral #fyp #foryou #trending #reels #shorts #tiktok #explore #viralvideo #mustwatch #pakistan #india #creator #qgrab';
+var out=document.getElementById('qmCapOut');out.textContent=text;out.style.display='block';var cp=document.getElementById('qmCapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(text);alert('Copied!');};};
+}
+else if(tool==='converter'){
+ws.innerHTML='<strong style="font-size:15px;">🎧 MP4 to Audio Converter (Browser Mein)</strong><p style="font-size:12.5px;color:#94a3b8;">Mobile ki video select karo — audio yahin browser mein niklega, upload nahi hoga. Output WAV file hogi jo har player mein chalti hai.</p>'
++'<div class="qm-row"><input type="file" id="qmConvFile" accept="video/*,audio/*" class="qm-input"><button type="button" class="qm-btn" id="qmConvBtn">Convert to Audio</button></div><div id="qmConvOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmConvBtn').onclick=async function(){var f=document.getElementById('qmConvFile').files[0];if(!f)return alert('Pehle video select karo!');var out=document.getElementById('qmConvOut');out.style.display='block';out.textContent='Converting... barri file par thora time lagega.';
+try{var buf=await f.arrayBuffer();var ctx=new (window.AudioContext||window.webkitAudioContext)();var audio=await ctx.decodeAudioData(buf);
+var ch=Math.min(2,audio.numberOfChannels),len=audio.length,sr=audio.sampleRate;var wav=new DataView(new ArrayBuffer(44+len*ch*2));
+function ws2(o,s){for(var i=0;i<s.length;i++)wav.setUint8(o+i,s.charCodeAt(i));}
+ws2(0,'RIFF');wav.setUint32(4,36+len*ch*2,true);ws2(8,'WAVEfmt ');wav.setUint32(16,16,true);wav.setUint16(20,1,true);wav.setUint16(22,ch,true);wav.setUint32(24,sr,true);wav.setUint32(28,sr*ch*2,true);wav.setUint16(32,ch*2,true);wav.setUint16(34,16,true);ws2(36,'data');wav.setUint32(40,len*ch*2,true);
+var chans=[];for(var c=0;c<ch;c++)chans.push(audio.getChannelData(c));var off=44;
+for(var i=0;i<len;i++){for(var c2=0;c2<ch;c2++){var v=Math.max(-1,Math.min(1,chans[c2][i]));wav.setInt16(off,v<0?v*0x8000:v*0x7FFF,true);off+=2;}}
+var url=URL.createObjectURL(new Blob([wav.buffer],{type:'audio/wav'}));
+out.innerHTML='✅ Tayyar hai! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-audio.wav">Download Audio</a>';
+}catch(e){out.textContent='Is file ka audio nahi nikal saka. Choti MP4 file try karo.';}};
+}
 else if(tool==='vault'){
 var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
 ws.innerHTML='<strong style="font-size:15px;">⭐ Saved Prompts &amp; Scripts Vault</strong><div class="qm-row"><input type="text" id="qmNewVaultTitle" placeholder="Title (e.g. Tech Intro Prompt)" class="qm-input"><input type="text" id="qmNewVaultText" placeholder="Paste prompt or script to save..." class="qm-input"><button type="button" class="qm-btn" id="qmAddVaultBtn">Save</button></div><div>'+items+'</div>';
@@ -2083,6 +2114,30 @@ ws.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){var 
 document.getElementById('qmAddVaultBtn').onclick=function(){var t=document.getElementById('qmNewVaultTitle').value.trim()||'Saved Note';var c=document.getElementById('qmNewVaultText').value.trim();if(!c)return alert('Pehle kuch text likhein!');window.qgrabSaveToVault(t,c);render('vault');};
 }
 }
+});
+</script>
+
+<script id="qgrab-dl-progress">
+document.addEventListener('click',async function(e){
+var a=e.target.closest('a[href*="/download?"]');if(!a)return;
+if(a.dataset.qgProg)return;e.preventDefault();
+var bar=document.getElementById('qgDlBar');
+if(!bar){bar=document.createElement('div');bar.id='qgDlBar';bar.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#121724;border:1px solid rgba(139,92,246,.5);border-radius:14px;padding:12px 16px;color:#fff;font-size:13px;box-shadow:0 10px 32px rgba(0,0,0,.5)';
+bar.innerHTML='<div id="qgDlTxt">Downloading...</div><div style="height:8px;background:#1e293b;border-radius:99px;margin-top:8px;overflow:hidden"><div id="qgDlFill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899);transition:width .2s"></div></div>';
+document.body.appendChild(bar);}
+var txt=document.getElementById('qgDlTxt'),fill=document.getElementById('qgDlFill');
+try{var t0=Date.now();var res=await fetch(a.href);if(!res.ok)throw new Error('bad');
+var total=Number(res.headers.get('content-length'))||0;var reader=res.body.getReader();var chunks=[],got=0;
+while(true){var r=await reader.read();if(r.done)break;chunks.push(r.value);got+=r.value.length;
+var mb=(got/1048576).toFixed(1);var speed=(got/1048576/Math.max(0.1,(Date.now()-t0)/1000)).toFixed(1);
+if(total){var pct=Math.round(got/total*100);fill.style.width=pct+'%';txt.textContent='⬇ Downloading '+pct+'% • '+mb+' MB • '+speed+' MB/s';}
+else{fill.style.width='60%';txt.textContent='⬇ Downloading '+mb+' MB • '+speed+' MB/s';}}
+var blob=new Blob(chunks);var url=URL.createObjectURL(blob);
+var cd=res.headers.get('content-disposition')||'';var m=cd.match(/filename="?([^";]+)"?/);
+var link=document.createElement('a');link.href=url;link.download=m?m[1]:'qgrab-download';document.body.appendChild(link);link.click();link.remove();
+fill.style.width='100%';txt.textContent='✅ Download complete!';
+setTimeout(function(){bar.remove();},4000);
+}catch(err){txt.textContent='Direct download shuru kar raha hun...';a.dataset.qgProg='1';a.click();setTimeout(function(){bar.remove();},3000);}
 });
 </script>
 </body>
