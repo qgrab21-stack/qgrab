@@ -85,6 +85,29 @@ app = Flask(__name__)
 # what Render captures; keep it.
 app.logger.setLevel(logging.INFO)
 
+# Anti-spam rate limit (2026-12-16): max 30 API/download requests
+# per IP per minute, in-memory, no extra dependency. Normal visitors
+# never hit this; bots hammering the free AI quota get a friendly 429.
+import time as _time
+from collections import defaultdict as _dd, deque as _dq
+_rl_hits = _dd(_dq)
+@app.before_request
+def _qgrab_rate_limit():
+    path = request.path or ""
+    if not (path.startswith("/api/") or path == "/download"):
+        return None
+    ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+          or request.remote_addr or "unknown")
+    now = _time.time()
+    q = _rl_hits[ip]
+    while q and q[0] < now - 60:
+        q.popleft()
+    if len(q) >= 30:
+        return jsonify({"error": "Too many requests — please wait a minute and try again."}), 429
+    q.append(now)
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
