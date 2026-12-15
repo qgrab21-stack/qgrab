@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ seo_title or 'QGrab — Free Online Video Downloader | Download Videos Without Watermark' }}</title>
 <meta name="description" content="{{ seo_desc or 'Download videos free online with QGrab — the video downloader for YouTube, TikTok, Facebook & Instagram in HD. No sign-up, nothing to install — TikTok downloads without a watermark.' }}">
-<meta name="keywords" content="video downloader, free video downloader, online video downloader, video downloader online, download video online, video download without watermark, download video without watermark, download youtube videos, youtube video downloader, tiktok video downloader, download tiktok video without watermark, tiktok no watermark, facebook video downloader, instagram video downloader, download reels, video to script, video script generator, video scripting, youtube video to script, tiktok video to script, video to prompt, ai video prompt generator, video prompt maker, qgrab">
+<meta name="keywords" content="video downloader, free video downloader, online video downloader, video downloader online, download video online, video download without watermark, download video without watermark, download youtube videos, youtube video downloader, tiktok video downloader, download tiktok video without watermark, tiktok no watermark, facebook video downloader, instagram video downloader, download reels, video to script, video script generator, video scripting, youtube video to script, tiktok video to script, video to prompt, ai video prompt generator, video prompt maker, online teleprompter, youtube thumbnail resizer, srt subtitle maker, slowed reverb maker, bass booster, qgrab">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://qgrab-lrin.onrender.com{{ request.path }}">
 <meta name="google-site-verification" content="kH1rWChK-PjNo5tanuASqjSkvJPeXhVSSsg5yOjAYw0" />
@@ -2030,6 +2030,12 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="srtMaker">📝 SRT Subtitle Maker</button>'
 +'<button type="button" class="qm-pill" data-tool="frameGrab">📸 HD Frame Grabber</button>'
 +'<button type="button" class="qm-pill" data-tool="bassBoost">🔊 Bass Booster EQ</button>'
++'<button type="button" class="qm-pill" data-tool="teleprompter">📜 Teleprompter</button>'
++'<button type="button" class="qm-pill" data-tool="thumbResize">🖼 Thumbnail Resizer</button>'
++'<button type="button" class="qm-pill" data-tool="voiceRec">🎙 Voiceover Recorder</button>'
++'<button type="button" class="qm-pill" data-tool="storyboard">🎬 AI Storyboard</button>'
++'<button type="button" class="qm-pill" data-tool="silence">⚡ Silence Cut Finder</button>'
++'<button type="button" class="qm-pill" data-tool="podcast">🎙 Podcast Noise Filter</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
@@ -2191,6 +2197,65 @@ src.connect(bf);bf.connect(tf);tf.connect(bctx.destination);bconn=true;}
 bplayer.play();};
 document.getElementById('qmBassRange').oninput=function(e){document.getElementById('qmBassVal').textContent='+'+e.target.value+' dB';if(bf)bf.gain.value=Number(e.target.value);};
 document.getElementById('qmTrebRange').oninput=function(e){document.getElementById('qmTrebVal').textContent='+'+e.target.value+' dB';if(tf)tf.gain.value=Number(e.target.value);};
+}
+else if(tool==='teleprompter'){
+ws.innerHTML='<strong style="font-size:15px;">📜 Auto-Scroll Teleprompter</strong><p style="font-size:12.5px;color:#94a3b8;">Script paste karo, camera ke samne parho — script khud scroll hogi.</p>'
++'<div class="qm-row"><textarea id="qmPromptText" class="qm-input" rows="3" placeholder="Apni script yahan paste karo..."></textarea></div>'
++'<div class="qm-row"><label style="font-size:12.5px;color:#cbd5e1;">Speed: <input type="range" id="qmScrollSpeed" min="1" max="5" value="2"></label><button type="button" class="qm-btn" id="qmPromptStart">▶ Start</button><button type="button" class="qm-btn-sec" id="qmPromptPause">⏸ Pause</button><button type="button" class="qm-btn-sec" id="qmPromptReset">↺ Reset</button></div>'
++'<div id="qmPromptScreen" style="height:190px;overflow-y:auto;background:#000;border:2px solid #3b82f6;border-radius:14px;padding:24px;font-size:22px;font-weight:700;line-height:1.65;color:#f8fafc;text-align:center;">Script yahan scroll hogi...</div>';
+var screen=document.getElementById('qmPromptScreen'),ptxt=document.getElementById('qmPromptText'),timer=null;
+ptxt.oninput=function(){screen.textContent=ptxt.value||'Script yahan scroll hogi...';};
+document.getElementById('qmPromptStart').onclick=function(){if(ptxt.value.trim())screen.textContent=ptxt.value;if(timer)clearInterval(timer);var sp=Number(document.getElementById('qmScrollSpeed').value);timer=setInterval(function(){screen.scrollTop+=sp;},35);};
+document.getElementById('qmPromptPause').onclick=function(){if(timer){clearInterval(timer);timer=null;}};
+document.getElementById('qmPromptReset').onclick=function(){if(timer){clearInterval(timer);timer=null;}screen.scrollTop=0;};
+}
+else if(tool==='thumbResize'){
+ws.innerHTML='<strong style="font-size:15px;">🖼 Thumbnail Resizer &amp; Compressor</strong><p style="font-size:12.5px;color:#94a3b8;">Photo ko exact YouTube ya TikTok size me badlo, 2MB se kam JPG.</p>'
++'<div class="qm-row"><input type="file" id="qmResizeFile" accept="image/*" class="qm-input"><select id="qmResizeDim" class="qm-select"><option value="1280x720">YouTube 1280×720</option><option value="1080x1920">TikTok/Shorts 1080×1920</option><option value="1080x1080">Instagram 1080×1080</option></select><button type="button" class="qm-btn" id="qmResizeBtn">Resize &amp; Download</button></div><canvas id="qmResizeCanvas" style="display:none;"></canvas>';
+document.getElementById('qmResizeBtn').onclick=function(){var f=document.getElementById('qmResizeFile').files[0];if(!f)return alert('Pehle photo select karo!');var parts=document.getElementById('qmResizeDim').value.split('x').map(Number);var w=parts[0],h=parts[1];
+var img=new Image();img.onload=function(){var cv=document.getElementById('qmResizeCanvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d');
+var scale=Math.max(w/img.width,h/img.height);var dw=img.width*scale,dh=img.height*scale;cx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+var a=document.createElement('a');a.download='QGrab-'+w+'x'+h+'.jpg';a.href=cv.toDataURL('image/jpeg',0.88);a.click();};
+img.src=URL.createObjectURL(f);};
+}
+else if(tool==='voiceRec'){
+ws.innerHTML='<strong style="font-size:15px;">🎙 Voiceover Recorder</strong><p style="font-size:12.5px;color:#94a3b8;">Mic se voiceover record karo, foran download.</p>'
++'<div class="qm-row"><button type="button" class="qm-btn" id="qmRecStart">🔴 Start Recording</button><button type="button" class="qm-btn-sec" id="qmRecStop" style="display:none;">⏹ Stop &amp; Save</button><span id="qmRecStatus" style="font-size:12.5px;color:#94a3b8;">Ready</span></div><audio id="qmRecPlayer" controls style="width:100%;display:none;"></audio>';
+var mr=null,chunks=[];
+document.getElementById('qmRecStart').onclick=async function(){try{var stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];
+mr.ondataavailable=function(e){chunks.push(e.data);};
+mr.onstop=function(){var blob=new Blob(chunks,{type:'audio/webm'});var url=URL.createObjectURL(blob);var pl=document.getElementById('qmRecPlayer');pl.src=url;pl.style.display='block';
+var a=document.createElement('a');a.href=url;a.download='QGrab-Voiceover.webm';a.click();stream.getTracks().forEach(function(t){t.stop();});};
+mr.start();document.getElementById('qmRecStart').style.display='none';document.getElementById('qmRecStop').style.display='inline-block';document.getElementById('qmRecStatus').textContent='Recording...';
+}catch(e){alert('Microphone permission allow karo!');}};
+document.getElementById('qmRecStop').onclick=function(){if(mr)mr.stop();document.getElementById('qmRecStart').style.display='inline-block';document.getElementById('qmRecStop').style.display='none';document.getElementById('qmRecStatus').textContent='Saved!';};
+}
+else if(tool==='storyboard'){
+ws.innerHTML='<strong style="font-size:15px;">🎬 AI Storyboard &amp; Hook Generator</strong><div class="qm-row"><input type="text" id="qmBoardTopic" placeholder="Video idea likho (e.g. Mobile Battery Trick)" class="qm-input"><select id="qmBoardLang" class="qm-select"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button type="button" class="qm-btn" id="qmBoardBtn">Generate</button></div><div id="qmBoardOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmBoardBtn').onclick=function(){var topic=document.getElementById('qmBoardTopic').value.trim();if(!topic)return alert('Topic likho!');var lang=document.getElementById('qmBoardLang').value;var out=document.getElementById('qmBoardOut');out.style.display='block';
+out.textContent=lang==='ur'?('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Result pehle dikhao, bold text screen par.\n🗣 "Ruko! '+topic+' ka ye 1 secret 99% logon ko nahi pata!"\n\n[0:03-0:18 MAIN]\n🎥 3 fast jump-cuts, har step saaf dikhao.\n🗣 "Step 1 ye karo, Step 2 is trick se time bachao."\n\n[0:18-0:25 CTA]\n🎥 Before vs After.\n🗣 "Video save kar lo aur doston ko share karo!"')
+:('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Show final result first.\n🗣 "Stop scrolling! The #1 secret about '+topic+' most people miss."\n\n[0:03-0:18 BREAKDOWN]\n🎥 Fast 2-second jump cuts, exact steps.\n\n[0:18-0:25 CTA]\n🗣 "Save this and share it!"');};
+}
+else if(tool==='silence'){
+ws.innerHTML='<strong style="font-size:15px;">⚡ Silence / Cut Finder</strong><p style="font-size:12.5px;color:#94a3b8;">Video/audio select karo — khamoshi wale seconds mil jayenge jahan cut karna hai.</p><div class="qm-row"><input type="file" id="qmSilFile" accept="audio/*,video/*" class="qm-input"><button type="button" class="qm-btn" id="qmSilBtn">Scan Pauses</button></div><div id="qmSilOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmSilBtn').onclick=async function(){var f=document.getElementById('qmSilFile').files[0];if(!f)return alert('File select karo!');var out=document.getElementById('qmSilOut');out.style.display='block';out.textContent='Scanning...';
+try{var ctx=new (window.AudioContext||window.webkitAudioContext)();var buf=await ctx.decodeAudioData(await f.arrayBuffer());var ch=buf.getChannelData(0),sr=buf.sampleRate,step=Math.floor(sr*0.5),sils=[],start=null;
+for(var i=0;i<ch.length;i+=step){var sum=0,end=Math.min(i+step,ch.length);for(var j=i;j<end;j++)sum+=Math.abs(ch[j]);var avg=sum/(end-i),sec=i/sr;
+if(avg<0.012){if(start===null)start=sec;}else if(start!==null){if(sec-start>=1.2)sils.push(start.toFixed(1)+'s → '+sec.toFixed(1)+'s ('+(sec-start).toFixed(1)+'s pause)');start=null;}}
+out.textContent=sils.length?('✂️ '+sils.length+' silent gaps mile:\n• '+sils.slice(0,20).join('\n• ')):'✅ Koi lambi khamoshi nahi mili, pacing theek hai!';
+}catch(e){out.textContent='Is file ka audio nahi parh saka.';}};
+}
+else if(tool==='podcast'){
+ws.innerHTML='<strong style="font-size:15px;">🎙 Podcast Noise Filter</strong><p style="font-size:12.5px;color:#94a3b8;">Pankhe/hawa ka shor kam, aawaz saaf studio jaisi.</p><div class="qm-row"><input type="file" id="qmPodFile" accept="audio/*,video/*" class="qm-input"><label style="font-size:12.5px;color:#6ee7b7;"><input type="checkbox" id="qmPodOn" checked> Noise Reduction</label></div><audio id="qmPodPlayer" controls style="width:100%;display:none;"></audio>';
+var pplayer=document.getElementById('qmPodPlayer'),hp=null,lp=null,wired=false;
+document.getElementById('qmPodFile').onchange=function(e){var f=e.target.files[0];if(!f)return;pplayer.src=URL.createObjectURL(f);pplayer.style.display='block';
+if(!wired){var ctx=new (window.AudioContext||window.webkitAudioContext)();var src=ctx.createMediaElementSource(pplayer);
+hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;
+lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7500;
+var comp=ctx.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=6;
+src.connect(hp);hp.connect(lp);lp.connect(comp);comp.connect(ctx.destination);wired=true;}
+pplayer.play();};
+document.getElementById('qmPodOn').onchange=function(e){if(!wired)return;hp.frequency.value=e.target.checked?110:10;lp.frequency.value=e.target.checked?7500:20000;};
 }
 else if(tool==='vault'){
 var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
