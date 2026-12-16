@@ -256,3 +256,6 @@ html[data-theme="light"] body,html[data-theme="eyecare"] body{background:#f4f6fb
 html[data-theme="eyecare"] body{background:#f7ead1!important}
 html[data-theme="light"] .grab,html[data-theme="light"] #qgrabMegaStrip,html[data-theme="eyecare"] .grab,html[data-theme="eyecare"] #qgrabMegaStrip{background:#ffffff!important}
 </style>
+<script id="qg-logo-light">
+document.addEventListener('DOMContentLoaded',function(){function f(){var t=document.documentElement.getAttribute('data-theme');document.querySelectorAll('header img,.brand img').forEach(function(i){if(t==='light'||t==='eyecare'){if(!i.dataset.dark)i.dataset.dark=i.src;i.src='/static/icons/qgrab-logo-light.png';}else if(i.dataset.dark){i.src=i.dataset.dark;}});}f();new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});});
+</script>
