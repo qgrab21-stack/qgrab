@@ -427,6 +427,10 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 <style>
   /* ---- Mobile / PC view toggle (2026-12-14) ---- */
   .view-toggle{display:flex;justify-content:flex-end;margin-top:14px}
+  @media (hover:hover) and (pointer:fine){.view-toggle{display:none!important}}
+  .view-toggle .vt-box{position:relative;border-radius:999px;padding:3px;gap:0}
+  .view-toggle button{position:relative;z-index:1;border-radius:999px;padding:7px 16px;transition:color .25s}
+  .view-toggle button.on{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.4)}
   .view-toggle .vt-box{display:inline-flex;background:var(--bg2);border:1.5px solid var(--line);
     border-radius:999px;padding:3px;gap:3px}
   .view-toggle button{border:0;background:transparent;color:var(--muted);font:inherit;
