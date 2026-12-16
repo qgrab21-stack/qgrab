@@ -275,3 +275,18 @@ button:active{transform:scale(.97)}
 <script id="qg-motion-js">
 document.addEventListener('DOMContentLoaded',function(){var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('qg-visible');o.unobserve(e.target);}})},{threshold:.06});document.querySelectorAll('section').forEach(function(el){el.classList.add('qg-reveal');o.observe(el);});});
 </script>
+QGrab light/eyecare menu fix — root cause found 2026-12-16 evening
+
+Live homepage checked (200). Dark rule wins by ID specificity:
+header,#mainNav{background:rgba(6,8,13,.85)!important;...}
+Light rules target header/nav without #mainNav, so nav stays dark in light mode.
+No light rule exists for .hmenu-panel / .tmenu-panel either.
+
+Add to templates/_themehead.html AFTER the existing light rules:
+
+html[data-theme="light"] #mainNav,html[data-theme="eyecare"] #mainNav{background:#ffffff!important;color:#0f172a!important;border-bottom:1px solid rgba(15,23,42,.14)!important}
+html[data-theme="light"] #mainNav *,html[data-theme="eyecare"] #mainNav *{color:#0f172a!important}
+html[data-theme="light"] .hmenu-panel,html[data-theme="light"] .tmenu-panel,html[data-theme="eyecare"] .hmenu-panel,html[data-theme="eyecare"] .tmenu-panel{background:#ffffff!important;color:#0f172a!important;border:1px solid rgba(15,23,42,.16)!important}
+html[data-theme="light"] .hmenu-panel *,html[data-theme="light"] .tmenu-panel *,html[data-theme="eyecare"] .hmenu-panel *,html[data-theme="eyecare"] .tmenu-panel *{color:#0f172a!important}
+
+Then deploy and verify rendered screenshots desktop ~1280 + mobile ~390, light mode, menu open, before claiming clean. Dark mode unchanged (rules scoped to light/eyecare only).
