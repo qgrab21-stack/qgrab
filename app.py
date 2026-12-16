@@ -6387,7 +6387,7 @@ def _sp_download_audio_mp3(url, expected_duration=None,
                 "outtmpl": outtmpl,
             }, url=url)
             opts = apply_clip_section(
-                opts, section or request.args.get('section', ''))
+                opts, '')
             try:
                 with yt_dlp.YoutubeDL(opts) as ydl:
                     ydl.extract_info(url, download=True)
