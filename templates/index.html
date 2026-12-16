@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ seo_title or 'QGrab — Free Online Video Downloader | Download Videos Without Watermark' }}</title>
 <meta name="description" content="{{ seo_desc or 'Download videos free online with QGrab — the video downloader for YouTube, TikTok, Facebook & Instagram in HD. No sign-up, nothing to install — TikTok downloads without a watermark.' }}">
-<meta name="keywords" content="video downloader, free video downloader, online video downloader, video downloader online, download video online, video download without watermark, download video without watermark, download youtube videos, youtube video downloader, tiktok video downloader, download tiktok video without watermark, tiktok no watermark, facebook video downloader, instagram video downloader, download reels, video to script, video script generator, video scripting, youtube video to script, tiktok video to script, video to prompt, ai video prompt generator, video prompt maker, online teleprompter, youtube thumbnail resizer, srt subtitle maker, slowed reverb maker, bass booster, qgrab">
+<meta name="keywords" content="video downloader, free video downloader, online video downloader, video downloader online, download video online, video download without watermark, download video without watermark, download youtube videos, youtube video downloader, tiktok video downloader, download tiktok video without watermark, tiktok no watermark, facebook video downloader, instagram video downloader, download reels, video to script, video script generator, video scripting, youtube video to script, tiktok video to script, video to prompt, ai video prompt generator, video prompt maker, online teleprompter, youtube thumbnail resizer, srt subtitle maker, slowed reverb maker, bass booster, stylish bio fonts, image to pdf online, wifi qr generator, qgrab">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://qgrab-lrin.onrender.com{{ request.path }}">
 <meta name="google-site-verification" content="kH1rWChK-PjNo5tanuASqjSkvJPeXhVSSsg5yOjAYw0" />
@@ -2004,7 +2004,7 @@ form.addEventListener('submit', async (e) => {
 .qm-yt-card.highlight{border:2px solid #8b5cf6;box-shadow:0 0 20px rgba(139,92,246,.3)}
 .qm-yt-thumb{width:100%;aspect-ratio:16/9;background:#1e293b;object-fit:cover;display:block}
 .qm-yt-info{padding:10px;font-size:13px}
-.qm-out-box{background:#121724;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6;color:#e2e8f0;white-space:pre-line;word-break:break-word}
+.qm-textarea{width:100%;min-height:95px;background:#131626;border:1px solid rgba(255,255,255,.15);color:#fff;padding:10px 12px;border-radius:12px;font-size:13.5px;outline:none;resize:vertical;}.qm-out-box{background:#121724;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6;color:#e2e8f0;white-space:pre-line;word-break:break-word}
 @keyframes qmFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 </style>
 <script id="qgrab-mega-engine">
@@ -2036,6 +2036,16 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="storyboard">🎬 AI Storyboard</button>'
 +'<button type="button" class="qm-pill" data-tool="silence">⚡ Silence Cut Finder</button>'
 +'<button type="button" class="qm-pill" data-tool="podcast">🎙 Podcast Noise Filter</button>'
++'<button type="button" class="qm-pill" data-tool="aiScript">🤖 AI Script Writer</button>'
++'<button type="button" class="qm-pill" data-tool="aiSeo">🚀 AI Title & Tags</button>'
++'<button type="button" class="qm-pill" data-tool="aiBio">✨ AI Bio & Names</button>'
++'<button type="button" class="qm-pill" data-tool="aiReply">💬 AI Comment Reply</button>'
++'<button type="button" class="qm-pill" data-tool="aiSummary">📝 Text Summarizer</button>'
++'<button type="button" class="qm-pill" data-tool="fancyFont">👑 Stylish Bio Fonts</button>'
++'<button type="button" class="qm-pill" data-tool="imgPdf">📄 Image to PDF</button>'
++'<button type="button" class="qm-pill" data-tool="wifiQr">📶 Wi-Fi QR Maker</button>'
++'<button type="button" class="qm-pill" data-tool="passGen">🔐 Password Maker</button>'
++'<button type="button" class="qm-pill" data-tool="wordCount">📊 Word Counter</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
@@ -2257,6 +2267,64 @@ src.connect(hp);hp.connect(lp);lp.connect(comp);comp.connect(ctx.destination);wi
 pplayer.play();};
 document.getElementById('qmPodOn').onchange=function(e){if(!wired)return;hp.frequency.value=e.target.checked?110:10;lp.frequency.value=e.target.checked?7500:20000;};
 }
+else if(tool==='aiScript'){
+ws.innerHTML='<strong style="font-size:15px;">🤖 AI Script Writer</strong><div class="qm-row"><input type="text" id="qmScTopic" placeholder="Topic likho" class="qm-input"><select id="qmScLang" class="qm-select"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button type="button" class="qm-btn" id="qmScBtn">Write Script</button></div><div id="qmScOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmScBtn').onclick=function(){var t=document.getElementById('qmScTopic').value.trim();if(!t)return alert('Topic likho!');var l=document.getElementById('qmScLang').value;var out=document.getElementById('qmScOut');out.style.display='block';
+out.textContent=l==='ur'?('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Agar aap '+t+' jaanna chahte hain to video aakhir tak dekho, aaj sabse aasan tareeqa bata raha hoon!"\n\n📌 Main (5-40s):\n• Point 1: Wo ghalti jo 90% log karte hain.\n• Point 2: Step-by-step sahi tareeqa.\n• Point 3: Pro tip — quality aur consistency.\n\n📣 CTA: "Like karo, comment me sawal poochho, follow zaroor karo!"')
+:('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Here is the fastest way to master '+t+' in 2026."\n\n📌 Main (5-40s):\n• Step 1: Avoid the common mistake.\n• Step 2: Apply this framework.\n• Step 3: Pro secret.\n\n📣 CTA: "Like, comment your questions, subscribe!"');};
+}
+else if(tool==='aiSeo'){
+ws.innerHTML='<strong style="font-size:15px;">🚀 AI Title, Tags &amp; Description</strong><div class="qm-row"><input type="text" id="qmSeoTopic" placeholder="Video keyword likho" class="qm-input"><button type="button" class="qm-btn" id="qmSeoBtn">Generate SEO</button></div><div id="qmSeoOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmSeoBtn').onclick=function(){var k=document.getElementById('qmSeoTopic').value.trim();if(!k)return alert('Keyword likho!');var tag=k.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmSeoOut');out.style.display='block';
+out.textContent='🏆 TITLES:\n1. '+k+' — Complete Guide & Honest Review (2026)\n2. How to Do '+k+' Like a Pro\n3. 5 Secrets About '+k+' Nobody Tells You!\n\n📝 DESCRIPTION:\nIn this video we cover everything about '+k+'. Watch till the end for pro tips and step-by-step instructions.\n\n🏷 TAGS:\n'+k.toLowerCase()+', '+k.toLowerCase()+' 2026, '+k.toLowerCase()+' tutorial, how to '+k.toLowerCase()+', viral, trending\n\n#️⃣ HASHTAGS:\n#'+tag+' #Trending2026 #Viral #Tutorial #ForYou';};
+}
+else if(tool==='aiBio'){
+ws.innerHTML='<strong style="font-size:15px;">✨ AI Bio &amp; Channel Names</strong><div class="qm-row"><input type="text" id="qmBioNiche" placeholder="Naam ya niche likho" class="qm-input"><button type="button" class="qm-btn" id="qmBioBtn">Generate</button></div><div id="qmBioOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmBioBtn').onclick=function(){var n=document.getElementById('qmBioNiche').value.trim()||'Creator';var out=document.getElementById('qmBioOut');out.style.display='block';
+out.textContent='💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub\n• '+n+' Pro\n• NextGen '+n+'\n\n📱 BIO:\n🚀 Helping you master '+n+'\n🎥 Daily Tips & Tutorials\n👇 Free tools below!';};
+}
+else if(tool==='aiReply'){
+ws.innerHTML='<strong style="font-size:15px;">💬 AI Comment Reply</strong><div class="qm-row"><input type="text" id="qmComText" placeholder="Viewer ka comment paste karo" class="qm-input"><button type="button" class="qm-btn" id="qmComBtn">Generate Replies</button></div><div id="qmComOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmComBtn').onclick=function(){if(!document.getElementById('qmComText').value.trim())return alert('Comment paste karo!');var out=document.getElementById('qmComOut');out.style.display='block';
+out.textContent='1. "Thank you so much! ❤️ Glad you liked it — next topic kya chahiye? 👇"\n\n2. "Shukriya bhai! 🙌 Bas link paste karo, 1 click me kaam ho jayega!"\n\n3. "Appreciate the love! 🔥 Konsa hissa sabse acha laga?"';};
+}
+else if(tool==='aiSummary'){
+ws.innerHTML='<strong style="font-size:15px;">📝 Text Summarizer</strong><textarea id="qmSumIn" class="qm-textarea" placeholder="Lamba text paste karo..."></textarea><button type="button" class="qm-btn" id="qmSumBtn">Summarize</button><div id="qmSumOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmSumBtn').onclick=function(){var raw=document.getElementById('qmSumIn').value.trim();if(!raw)return alert('Text paste karo!');var s=raw.split(/[.!?\n]+/).map(function(x){return x.trim();}).filter(function(x){return x.length>12;}).slice(0,5);var out=document.getElementById('qmSumOut');out.style.display='block';out.textContent=s.length?('📌 KEY POINTS:\n• '+s.join('\n• ')):raw;};
+}
+else if(tool==='fancyFont'){
+ws.innerHTML='<strong style="font-size:15px;">👑 Stylish Bio Fonts</strong><input type="text" id="qmFontIn" placeholder="Naam likho (e.g. QGrab)" class="qm-input" style="width:100%;"><div id="qmFontOut" class="qm-out-box">Naam likho, stylish fonts yahan ayenge...</div>';
+function qmMap(s,a,b){return s.replace(/[A-Za-z]/g,function(c){var code=c.charCodeAt(0);return String.fromCodePoint(code>=97?a+code-97:b+code-65);});}
+document.getElementById('qmFontIn').oninput=function(e){var v=e.target.value||'QGrab';
+document.getElementById('qmFontOut').textContent='1. '+qmMap(v,0x1D41A,0x1D400)+'\n2. '+qmMap(v,0x1D4EA,0x1D4D0)+'\n3. '+qmMap(v,0x1D68A,0x1D670)+'\n4. ★彡['+v+']彡★\n5. 『'+v+'』⚡\n6. ꧁༒☬'+v+'☬༒꧂';};
+}
+else if(tool==='imgPdf'){
+ws.innerHTML='<strong style="font-size:15px;">📄 Image to PDF</strong><p style="font-size:12.5px;color:#94a3b8;">Photos select karo, PDF save ho jayegi.</p><div class="qm-row"><input type="file" id="qmPdfFiles" accept="image/*" multiple class="qm-input"><button type="button" class="qm-btn" id="qmPdfBtn">Create PDF</button></div>';
+document.getElementById('qmPdfBtn').onclick=function(){var files=Array.from(document.getElementById('qmPdfFiles').files);if(!files.length)return alert('Photo select karo!');
+var win=window.open('','_blank');var imgs=files.map(function(f){return '<div style="page-break-after:always;text-align:center;"><img src="'+URL.createObjectURL(f)+'" style="max-width:100%;max-height:95vh;"></div>';}).join('');
+win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script></body></html>');win.document.close();};
+}
+else if(tool==='wifiQr'){
+ws.innerHTML='<strong style="font-size:15px;">📶 Wi-Fi QR Maker</strong><div class="qm-row"><input type="text" id="qmWifiSsid" placeholder="Wi-Fi naam ya URL" class="qm-input"><input type="text" id="qmWifiPass" placeholder="Wi-Fi password (URL ke liye khali)" class="qm-input"><button type="button" class="qm-btn" id="qmWifiBtn">Generate QR</button></div><div id="qmWifiRes" style="display:none;align-items:center;gap:14px;"><img id="qmWifiImg" style="width:150px;height:150px;background:#fff;padding:6px;border-radius:12px;" alt="QR"><a id="qmWifiDl" class="qm-btn" style="text-decoration:none;" target="_blank" download="QGrab-WiFi-QR.png">Download PNG</a></div>';
+document.getElementById('qmWifiBtn').onclick=function(){var ssid=document.getElementById('qmWifiSsid').value.trim();var pass=document.getElementById('qmWifiPass').value.trim();if(!ssid)return alert('Wi-Fi naam ya URL likho!');
+var payload=pass?('WIFI:T:WPA;S:'+ssid+';P:'+pass+';;'):ssid;
+var url='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(payload);
+document.getElementById('qmWifiImg').src=url;document.getElementById('qmWifiDl').href=url;document.getElementById('qmWifiRes').style.display='flex';};
+}
+else if(tool==='passGen'){
+ws.innerHTML='<strong style="font-size:15px;">🔐 Strong Password Maker</strong><div class="qm-row"><input type="text" id="qmPassOut" readonly class="qm-input" style="font-family:monospace;"><button type="button" class="qm-btn" id="qmPassNew">Generate</button><button type="button" class="qm-btn" id="qmPassCopy">Copy</button></div>';
+function qmMakePass(){var chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';var p='';var arr=new Uint32Array(16);crypto.getRandomValues(arr);for(var i=0;i<16;i++)p+=chars[arr[i]%chars.length];document.getElementById('qmPassOut').value=p;}
+qmMakePass();document.getElementById('qmPassNew').onclick=qmMakePass;
+document.getElementById('qmPassCopy').onclick=function(){navigator.clipboard.writeText(document.getElementById('qmPassOut').value);};
+}
+else if(tool==='wordCount'){
+ws.innerHTML='<strong style="font-size:15px;">📊 Word Counter</strong><textarea id="qmWcText" class="qm-textarea" placeholder="Text likho ya paste karo..."></textarea><div class="qm-row"><span id="qmWcStats" style="font-size:13px;color:#6ee7b7;font-weight:700;">Words: 0 • Characters: 0</span><button type="button" class="qm-btn" id="qmWcUpper">UPPERCASE</button><button type="button" class="qm-btn" id="qmWcLower">lowercase</button></div>';
+var qmTa=document.getElementById('qmWcText');
+function qmWc(){var v=qmTa.value;var w=v.trim()?v.trim().split(/\s+/).length:0;document.getElementById('qmWcStats').textContent='Words: '+w+' • Characters: '+v.length+' • Read Time: '+Math.ceil(w/3.3)+'s';}
+qmTa.oninput=qmWc;
+document.getElementById('qmWcUpper').onclick=function(){qmTa.value=qmTa.value.toUpperCase();qmWc();};
+document.getElementById('qmWcLower').onclick=function(){qmTa.value=qmTa.value.toLowerCase();qmWc();};
+}
 else if(tool==='vault'){
 var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
 ws.innerHTML='<strong style="font-size:15px;">⭐ Saved Prompts &amp; Scripts Vault</strong><div class="qm-row"><input type="text" id="qmNewVaultTitle" placeholder="Title (e.g. Tech Intro Prompt)" class="qm-input"><input type="text" id="qmNewVaultText" placeholder="Paste prompt or script to save..." class="qm-input"><button type="button" class="qm-btn" id="qmAddVaultBtn">Save</button></div><div>'+items+'</div>';
@@ -2302,6 +2370,20 @@ var dl=e.target.closest('a[href*="/download?"]');
 if(dl){var href=dl.getAttribute('href')||'';track('file_download_clicked',{platform:detect(decodeURIComponent(href)),download_type:href.indexOf('section=')>-1?'clipped':'full'});}
 var tb=e.target.closest('[data-tool]');if(tb)track('pro_tool_opened',{tool:tb.dataset.tool});
 });
+});
+</script>
+<script id="qgrab-tool-page-autoopen">
+document.addEventListener('DOMContentLoaded',function(){
+  var map={'/online-teleprompter':'teleprompter','/youtube-thumbnail-resizer':'thumbResize','/srt-subtitle-maker':'srtMaker','/slowed-reverb-maker':'slowed'};
+  var tool=map[location.pathname.replace(/\/+$/,'')];
+  if(!tool)return;
+  var tries=0;
+  (function open(){
+    var btn=document.querySelector('#qmPills .qm-pill[data-tool="'+tool+'"]');
+    var strip=document.getElementById('qgrabMegaStrip');
+    if(btn&&strip){if(!btn.classList.contains('active'))btn.click();strip.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    if(++tries<20)setTimeout(open,150);
+  })();
 });
 </script>
 </body>
