@@ -2302,31 +2302,7 @@ else if(tool==='imgPdf'){
 ws.innerHTML='<strong style="font-size:15px;">📄 Image to PDF</strong><p style="font-size:12.5px;color:#94a3b8;">Photos select karo, PDF save ho jayegi.</p><div class="qm-row"><input type="file" id="qmPdfFiles" accept="image/*" multiple class="qm-input"><button type="button" class="qm-btn" id="qmPdfBtn">Create PDF</button></div>';
 document.getElementById('qmPdfBtn').onclick=function(){var files=Array.from(document.getElementById('qmPdfFiles').files);if(!files.length)return alert('Photo select karo!');
 var win=window.open('','_blank');var imgs=files.map(function(f){return '<div style="page-break-after:always;text-align:center;"><img src="'+URL.createObjectURL(f)+'" style="max-width:100%;max-height:95vh;"></div>';}).join('');
-win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script><script id="qgrab-tool-finder">
-document.addEventListener('DOMContentLoaded',function(){
-  var tries=0;
-  (function init(){
-    var strip=document.getElementById('qgrabMegaStrip');
-    var pills=document.getElementById('qmPills');
-    if(!strip||!pills){if(++tries<20)setTimeout(init,200);return;}
-    var bar=document.createElement('div');
-    bar.style.cssText='display:flex;gap:8px;margin:10px 0;';
-    bar.innerHTML='<input type="text" id="qgToolFilter" placeholder="Tool search karo: MP3, Script, PDF, Font... (Ctrl+K)" style="flex:1;background:#131626;border:1px solid rgba(255,255,255,.15);color:#fff;padding:10px 14px;border-radius:999px;font-size:13px;outline:none;">';
-    pills.parentNode.insertBefore(bar,pills);
-    var input=document.getElementById('qgToolFilter');
-    input.addEventListener('input',function(){
-      var q=input.value.toLowerCase().trim();
-      pills.querySelectorAll('.qm-pill').forEach(function(b){
-        b.style.display=(!q||b.textContent.toLowerCase().includes(q))?'':'none';
-      });
-    });
-    document.addEventListener('keydown',function(e){
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();input.focus();strip.scrollIntoView({behavior:'smooth',block:'start'});}
-    });
-  })();
-});
-</script>
-</body></html>');win.document.close();};
+win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script></body></html>');win.document.close();};
 }
 else if(tool==='wifiQr'){
 ws.innerHTML='<strong style="font-size:15px;">📶 Wi-Fi QR Maker</strong><div class="qm-row"><input type="text" id="qmWifiSsid" placeholder="Wi-Fi naam ya URL" class="qm-input"><input type="text" id="qmWifiPass" placeholder="Wi-Fi password (URL ke liye khali)" class="qm-input"><button type="button" class="qm-btn" id="qmWifiBtn">Generate QR</button></div><div id="qmWifiRes" style="display:none;align-items:center;gap:14px;"><img id="qmWifiImg" style="width:150px;height:150px;background:#fff;padding:6px;border-radius:12px;" alt="QR"><a id="qmWifiDl" class="qm-btn" style="text-decoration:none;" target="_blank" download="QGrab-WiFi-QR.png">Download PNG</a></div>';
@@ -2407,6 +2383,30 @@ document.addEventListener('DOMContentLoaded',function(){
     var strip=document.getElementById('qgrabMegaStrip');
     if(btn&&strip){if(!btn.classList.contains('active'))btn.click();strip.scrollIntoView({behavior:'smooth',block:'start'});return;}
     if(++tries<20)setTimeout(open,150);
+  })();
+});
+</script>
+<script id="qgrab-tool-finder">
+document.addEventListener('DOMContentLoaded',function(){
+  var tries=0;
+  (function init(){
+    var strip=document.getElementById('qgrabMegaStrip');
+    var pills=document.getElementById('qmPills');
+    if(!strip||!pills){if(++tries<20)setTimeout(init,200);return;}
+    var bar=document.createElement('div');
+    bar.style.cssText='display:flex;gap:8px;margin:10px 0;';
+    bar.innerHTML='<input type="text" id="qgToolFilter" placeholder="Tool search karo: MP3, Script, PDF, Font... (Ctrl+K)" style="flex:1;background:#131626;border:1px solid rgba(255,255,255,.15);color:#fff;padding:10px 14px;border-radius:999px;font-size:13px;outline:none;">';
+    pills.parentNode.insertBefore(bar,pills);
+    var input=document.getElementById('qgToolFilter');
+    input.addEventListener('input',function(){
+      var q=input.value.toLowerCase().trim();
+      pills.querySelectorAll('.qm-pill').forEach(function(b){
+        b.style.display=(!q||b.textContent.toLowerCase().includes(q))?'':'none';
+      });
+    });
+    document.addEventListener('keydown',function(e){
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();input.focus();strip.scrollIntoView({behavior:'smooth',block:'start'});}
+    });
   })();
 });
 </script>
