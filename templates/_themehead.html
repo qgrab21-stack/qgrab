@@ -259,3 +259,9 @@ html[data-theme="light"] .grab,html[data-theme="light"] #qgrabMegaStrip,html[dat
 <script id="qg-logo-light">
 document.addEventListener('DOMContentLoaded',function(){function f(){var t=document.documentElement.getAttribute('data-theme');document.querySelectorAll('header img,.brand img').forEach(function(i){if(t==='light'||t==='eyecare'){if(!i.dataset.dark)i.dataset.dark=i.src;i.src='/static/icons/qgrab-logo-light.png';}else if(i.dataset.dark){i.src=i.dataset.dark;}});}f();new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});});
 </script>
+<style id="qg-deep-clean5">
+html[data-theme="light"] header,html[data-theme="light"] nav,html[data-theme="light"] .tabs,html[data-theme="light"] .tab-row,html[data-theme="light"] .trust-card,html[data-theme="light"] #how,html[data-theme="light"] #faq,html[data-theme="eyecare"] header,html[data-theme="eyecare"] nav,html[data-theme="eyecare"] .tabs,html[data-theme="eyecare"] .tab-row,html[data-theme="eyecare"] .trust-card,html[data-theme="eyecare"] #how,html[data-theme="eyecare"] #faq{background:#ffffff!important;color:#0f172a!important;border-color:rgba(15,23,42,.14)!important}
+html[data-theme="light"] header *,html[data-theme="light"] nav *,html[data-theme="light"] .trust-card *,html[data-theme="light"] #how *,html[data-theme="light"] #faq *,html[data-theme="eyecare"] header *,html[data-theme="eyecare"] nav *,html[data-theme="eyecare"] .trust-card *,html[data-theme="eyecare"] #how *,html[data-theme="eyecare"] #faq *{color:#0f172a!important}
+html[data-theme="light"] button:not(#goBtn),html[data-theme="eyecare"] button:not(#goBtn){background:#f1f5f9!important;color:#0f172a!important;border:1px solid rgba(15,23,42,.16)!important}
+html[data-theme="light"] #goBtn,html[data-theme="eyecare"] #goBtn{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899)!important;color:#ffffff!important}
+</style>
