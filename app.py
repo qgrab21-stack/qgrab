@@ -3747,6 +3747,12 @@ SEO_PAGES = {
              "Create timed .SRT subtitles in Urdu, Hindi, and English directly in your browser."),
     "slowed-reverb-maker": ("Slowed + Reverb & Bass Booster Studio | QGrab",
              "Slow down tracks, add reverb, and boost bass online free."),
+    "stylish-bio-fonts": ("Stylish Bio Fonts Generator for TikTok & Instagram | QGrab",
+             "Make stylish name and bio fonts for TikTok, Instagram and games, free online."),
+    "image-to-pdf": ("Image to PDF Converter Online Free | QGrab",
+             "Convert photos and documents to a clean PDF file instantly in your browser."),
+    "wifi-qr-generator": ("Wi-Fi QR Code Generator Online Free | QGrab",
+             "Create a Wi-Fi password QR code or link QR code and download it as PNG."),
     "video-to-script": ("AI Video to Script & Scene Prompt Generator Free | QGrab",
              "Convert any YouTube or TikTok video link into a full script and scene-by-scene AI video generation prompts in seconds."),
 }
@@ -3757,6 +3763,9 @@ SEO_LANGS = ["ur", "hi", "ar", "es", "pt", "fr", "de", "tr", "id", "ru"]
 @app.route("/youtube-thumbnail-resizer")
 @app.route("/srt-subtitle-maker")
 @app.route("/slowed-reverb-maker")
+@app.route("/stylish-bio-fonts")
+@app.route("/image-to-pdf")
+@app.route("/wifi-qr-generator")
 def creator_tool_page():
     slug = request.path.strip("/")
     g.seo_title, g.seo_desc = SEO_PAGES[slug]
@@ -4025,12 +4034,16 @@ def sitemap():
     lastmod = datetime.date.today().isoformat()
     entries = [("/", "1.0", "weekly")]
     entries += [(p["path"], "0.9", "weekly")
-                for p in PLATFORM_PAGES.values()]
+                for k, p in PLATFORM_PAGES.items()
+                if k not in ("reddit", "vimeo", "dailymotion")]
     entries += [("/video-to-script-prompt", "0.8", "weekly")]
     entries += [("/online-teleprompter", "0.85", "weekly"),
                 ("/youtube-thumbnail-resizer", "0.85", "weekly"),
                 ("/srt-subtitle-maker", "0.85", "weekly"),
-                ("/slowed-reverb-maker", "0.85", "weekly")]
+                ("/slowed-reverb-maker", "0.85", "weekly"),
+                ("/stylish-bio-fonts", "0.85", "weekly"),
+                ("/image-to-pdf", "0.85", "weekly"),
+                ("/wifi-qr-generator", "0.85", "weekly")]
     entries += [("/telegram-proxies", "0.7", "weekly")]
     for _lc in ("ur", "hi", "ar"):
         entries.append((f"/{_lc}/", "0.85", "daily"))
@@ -8686,6 +8699,51 @@ def _sp_has_audio_track(info):
                for f in info.get("formats") or [])
 
 
+def _sp_title_fallback(url, title, mode):
+    """Last resort (2026-12-16): captions/audio/Gemini route failed
+    (e.g. YouTube limiting the server). Build an original script or
+    scene prompts from the video title (oEmbed when needed) so the
+    visitor still gets a result instead of an error."""
+    if not title:
+        try:
+            import urllib.request as _ur
+            req = _ur.Request(
+                "https://www.youtube.com/oembed?url="
+                + quote(url, safe="") + "&format=json",
+                headers={"User-Agent": "Mozilla/5.0"})
+            with _ur.urlopen(req, timeout=10) as r:
+                title = json.loads(r.read().decode()).get("title")
+        except Exception:
+            title = None
+    if not title:
+        return None
+    source = ("Video title: " + title + "\nWrite an original, "
+              "ready-to-record version on this topic.")
+    try:
+        if mode == "prompts":
+            raw, model = _gemini_generate_prompts_from_script(source)
+            _s, prompts, partial, _ns = _sp_parse_output(raw)
+            if not prompts:
+                return None
+            return {"title": title, "lang": None, "mode": mode,
+                    "route": "title", "script": "", "prompts": prompts,
+                    "truncated": False, "partial": partial,
+                    "model": model}, 200
+        raw, model = _gemini_generate_prompts_from_script(source)
+        script, prompts, partial, _ns = _sp_parse_output(raw)
+        if not script:
+            script = raw.strip()
+        if not script:
+            return None
+        return {"title": title, "lang": None, "mode": mode,
+                "route": "title", "script": script, "prompts": [],
+                "truncated": False, "partial": partial,
+                "model": model}, 200
+    except Exception as e:
+        app.logger.warning("script-prompt title fallback failed: %s", e)
+        return None
+
+
 def _sp_generate_payload(data, url, mode, requested):
     """The generation itself (v2 logic, unchanged): the video's
     own captions when a usable track exists, otherwise the AUDIO
@@ -8806,7 +8864,8 @@ def _sp_generate_payload(data, url, mode, requested):
         except _GeminiUnavailable as e:
             app.logger.warning(
                 "script-prompt gemini failed for %s: %s", url, e)
-            return {"error": "ai_unavailable"}, 502
+            fb = _sp_title_fallback(url, title, mode)
+            return fb if fb else ({"error": "ai_unavailable"}, 502)
         script, prompts, partial, _ns = _sp_parse_output(raw)
         if mode == "script":
             if not script:
@@ -8856,7 +8915,8 @@ def _sp_generate_payload(data, url, mode, requested):
         if info_failed or _sp_has_audio_track(info):
             app.logger.info(
                 "script-prompt fetch failed for %s: %s", url, e)
-            return {"error": "fetch_failed"}, 422
+            fb = _sp_title_fallback(url, title, mode)
+            return fb if fb else ({"error": "fetch_failed"}, 422)
         app.logger.info("script-prompt audio failed for %s: %s",
                         url, e)
         return {"error": "no_subtitles"}, 422
@@ -8867,7 +8927,8 @@ def _sp_generate_payload(data, url, mode, requested):
             app.logger.warning(
                 "script-prompt gemini (audio) failed for %s: %s",
                 url, e)
-            return {"error": "ai_unavailable"}, 502
+            fb = _sp_title_fallback(url, title, mode)
+            return fb if fb else ({"error": "ai_unavailable"}, 502)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
     script, prompts, partial, no_speech = _sp_parse_output(raw)
