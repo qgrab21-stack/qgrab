@@ -8700,49 +8700,52 @@ def _sp_has_audio_track(info):
 
 
 def _sp_title_fallback(url, title, mode):
-    """Last resort (2026-12-16): captions/audio/Gemini route failed
-    (e.g. YouTube limiting the server). Build an original script or
-    scene prompts from the video title (oEmbed when needed) so the
-    visitor still gets a result instead of an error."""
+    """Last resort (2026-12-16): captions/audio route failed.
+    Build an original script or scene prompts from the video
+    title (oEmbed when needed) via the same fast AI call the
+    AI Tools use, so the visitor gets a result, not an error."""
     if not title:
         try:
-            import urllib.request as _ur
-            req = _ur.Request(
+            req = urllib.request.Request(
                 "https://www.youtube.com/oembed?url="
                 + quote(url, safe="") + "&format=json",
                 headers={"User-Agent": "Mozilla/5.0"})
-            with _ur.urlopen(req, timeout=10) as r:
+            with urllib.request.urlopen(req, timeout=10) as r:
                 title = json.loads(r.read().decode()).get("title")
         except Exception:
             title = None
     if not title:
         return None
-    source = ("Video title: " + title + "\nWrite an original, "
-              "ready-to-record version on this topic.")
+    if mode == "prompts":
+        instruction = ("Write 6 scene-by-scene AI video generation "
+                       "prompts for a short video on the given topic. "
+                       "Number each scene. Each prompt: visual, camera, "
+                       "lighting, style. Plain text only.")
+    else:
+        instruction = ("Write a complete ready-to-record short video "
+                       "script on the given topic: strong hook, main "
+                       "points, ending call to action. Plain text only.")
     try:
-        if mode == "prompts":
-            raw, model = _gemini_generate_prompts_from_script(source)
-            _s, prompts, partial, _ns = _sp_parse_output(raw)
-            if not prompts:
-                return None
-            return {"title": title, "lang": None, "mode": mode,
-                    "route": "title", "script": "", "prompts": prompts,
-                    "truncated": False, "partial": partial,
-                    "model": model}, 200
-        raw, model = _gemini_generate_prompts_from_script(source)
-        script, prompts, partial, _ns = _sp_parse_output(raw)
-        if not script:
-            script = raw.strip()
-        if not script:
-            return None
-        return {"title": title, "lang": None, "mode": mode,
-                "route": "title", "script": script, "prompts": [],
-                "truncated": False, "partial": partial,
-                "model": model}, 200
+        raw, model = _ai_text_call(
+            [{"text": "Topic: " + title}], instruction,
+            AI_GEMINI_TIMEOUT,
+            slow_max_attempts=AI_SLOW_MAX_ATTEMPTS, thinking_budget=0)
     except Exception as e:
         app.logger.warning("script-prompt title fallback failed: %s", e)
         return None
-
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if mode == "prompts":
+        prompts = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        return {"title": title, "lang": None, "mode": mode,
+                "route": "title", "script": "", "prompts": prompts,
+                "truncated": False, "partial": False,
+                "model": model}, 200
+    return {"title": title, "lang": None, "mode": mode,
+            "route": "title", "script": text, "prompts": [],
+            "truncated": False, "partial": False,
+            "model": model}, 200
 
 def _sp_generate_payload(data, url, mode, requested):
     """The generation itself (v2 logic, unchanged): the video's
