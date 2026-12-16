@@ -2378,7 +2378,7 @@ var tb=e.target.closest('[data-tool]');if(tb)track('pro_tool_opened',{tool:tb.da
 </script>
 <script id="qgrab-tool-page-autoopen">
 document.addEventListener('DOMContentLoaded',function(){
-  var map={'/online-teleprompter':'teleprompter','/youtube-thumbnail-resizer':'thumbResize','/srt-subtitle-maker':'srtMaker','/slowed-reverb-maker':'slowed'};
+  var map={'/online-teleprompter':'teleprompter','/youtube-thumbnail-resizer':'thumbResize','/srt-subtitle-maker':'srtMaker','/slowed-reverb-maker':'slowed','/stylish-bio-fonts':'fancyFont','/image-to-pdf':'imgPdf','/wifi-qr-generator':'wifiQr'};
   var tool=map[location.pathname.replace(/\/+$/,'')];
   if(!tool)return;
   var tries=0;
@@ -2414,5 +2414,27 @@ document.addEventListener('DOMContentLoaded',function(){
   })();
 });
 </script>
-</body>
+<script id="qgrab-merged-tools">
+document.addEventListener('DOMContentLoaded',function(){
+  var tk=document.getElementById('video-toolkit'), ai=document.getElementById('ai-tools');
+  if(!tk||!ai)return;
+  var wrap=document.createElement('section');
+  wrap.id='video-ai-tools';wrap.className='toolkit-sec';
+  wrap.style.cssText='background:var(--q-surface,#12151f);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px;margin-top:22px;';
+  tk.parentNode.insertBefore(wrap,tk);
+  var h=document.createElement('div');
+  h.innerHTML='<h2 style="text-align:center;">Video Toolkit + AI Tools</h2><p class="sub" style="text-align:center;">Ek hi box: video link paste karo ya topic likho — jo kaam chahiye wo button select karo.</p>';
+  wrap.appendChild(h);wrap.appendChild(tk);wrap.appendChild(ai);
+  [tk,ai].forEach(function(sec){sec.style.background='transparent';sec.style.border='none';sec.style.padding='8px 0';sec.style.margin='0';
+    var hh=sec.querySelector('h2');if(hh)hh.style.display='none';
+    var sub=sec.querySelector('.sub');if(sub)sub.style.display='none';});
+  var tkIn=document.getElementById('tkInput'), aiIn=document.getElementById('aiInput');
+  if(tkIn&&aiIn){
+    tkIn.placeholder='Video link paste karo ya topic likho (YouTube, TikTok, Facebook...)';
+    aiIn.style.display='none';
+    tkIn.addEventListener('input',function(){aiIn.value=tkIn.value;});
+  }
+});
+</script>
+</body></body>
 </html>
