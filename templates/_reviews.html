@@ -1,4 +1,5 @@
 <section id="reviews">
+  <p class="rate-eyebrow">User Feedback</p>
   <h2>{{ t.rate_h2 }}</h2>
   <p class="sub">{{ t.rate_sub }}</p>
   <div class="rate-box" id="rateBox">
@@ -29,7 +30,9 @@
       <div class="star-input" id="starInput" role="radiogroup" aria-label="{{ t.rate_your }}">
         {% for i in range(1, 6) %}<button type="button" data-v="{{ i }}" role="radio" aria-checked="false" aria-label="{{ i }}">★</button>{% endfor %}
       </div>
+      <label class="rate-label" for="rateName">{{ t.rate_name }}</label>
       <input id="rateName" type="text" maxlength="40" autocomplete="name" placeholder="{{ t.rate_name }}">
+      <label class="rate-label" for="rateText">{{ t.rate_text }}</label>
       <textarea id="rateText" rows="3" maxlength="300" placeholder="{{ t.rate_text }}"></textarea>
       <button class="btn" type="submit">{{ t.rate_submit }}</button>
       <p class="rate-msg" id="rateMsg" style="display:none"></p>
@@ -55,22 +58,33 @@
   </div>
 </section>
 
-<div class="rate-box report-box" id="reportBox">
-      <h3 class="rate-reviews-h">Report a problem</h3>
-      <p class="rate-msg">Broken download, wrong content or a bug — tell us and the owner will check it.</p>
-      <form id="reportForm">
-        <select id="reportCategory" aria-label="Problem type">
-          <option value="broken_download">A download is broken</option>
-          <option value="wrong_content">Wrong or bad content</option>
-          <option value="bug">A bug on the site</option>
-          <option value="other">Something else</option>
-        </select>
+<!-- Report a problem: always open on the page, never inside a menu -->
+<section id="report">
+  <p class="rate-eyebrow">Support</p>
+  <h2>Report a Problem</h2>
+  <p class="sub">Broken download, wrong content or a bug — tell us and the owner will check it.</p>
+  <div class="rate-box report-box" id="reportBox">
+      <form id="reportForm" class="rate-form">
+        <div class="rate-label" id="reportCategoryLabel">Problem type <span class="report-hint">(select one or more)</span></div>
+        <div class="report-options" role="group" aria-labelledby="reportCategoryLabel">
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="broken_download" checked><span>A download is broken</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="wrong_content"><span>Wrong or bad content</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="bug"><span>A bug on the site</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="slow_download"><span>Download is very slow</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="wrong_quality"><span>Video quality is wrong</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="no_audio"><span>Audio is missing</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="unsupported_link"><span>Link is not supported</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="page_not_loading"><span>Page is not loading</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="tool_not_working"><span>A tool is not working</span></label>
+          <label class="report-option"><input type="checkbox" name="reportCategory" value="other"><span>Something else</span></label>
+        </div>
         <label class="rate-label" for="reportText">What exactly is not working?</label>
         <textarea id="reportText" rows="4" maxlength="1000" placeholder="Describe it here — what did you try, and what happened? Paste the video link if a download failed."></textarea>
         <button class="btn" type="submit">Send report</button>
         <p class="rate-msg" id="reportMsg" style="display:none"></p>
       </form>
-    </div>
+  </div>
+</section>
 
 <script>
 (function () {
@@ -81,12 +95,15 @@
     var msg = document.getElementById('reportMsg');
     var text = document.getElementById('reportText').value.trim();
     function show(t) { msg.textContent = t; msg.style.display = 'block'; }
+    var categories = Array.prototype.map.call(form.querySelectorAll('input[name="reportCategory"]:checked'), function (i) { return i.value; });
+    if (!categories.length) { show('Please select at least one problem type.'); return; }
     if (text.length < 3) { show('Please write a few words about the problem.'); return; }
     fetch('/api/report', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        category: document.getElementById('reportCategory').value,
+        category: categories[0],
+        categories: categories,
         message: text,
         page: location.pathname
       })

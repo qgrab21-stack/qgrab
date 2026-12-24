@@ -49,7 +49,7 @@
 <script type="application/ld+json">{{ home_faq_ld | tojson }}</script>
 <link rel="manifest" href="/static/manifest.webmanifest">
 {% include "_themehead.html" %}
-<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -57,8 +57,8 @@
 <meta name="apple-mobile-web-app-title" content="QGrab">
 <style>
   :root{
-    --bg:#0e1013; --bg2:#15181e; --card:#1a1e26; --line:#262c38;
-    --text:#eef1f6; --muted:#9aa4b2; --accent:#ff4d5e; --accent2:#ff8a5c;
+    --bg:#212121; --bg2:#2a2a2a; --card:#2e2e2e; --line:#424242;
+    --text:#ececec; --muted:#b8b8b8; --accent:#ff4d5e; --accent2:#ff8a5c;
     --ok:#2fbf71;
     --header-bg:rgba(14,16,19,.92); --err-bg:#3a1620; --err-line:#6e2434;
     --err-text:#ffb3bc; --star:#ffb400; --star-off:#3a4254;
@@ -127,6 +127,10 @@
   /* visible hero headline above the download box (fixed brand line) */
   .hero-h{font-size:clamp(1.45rem,4.6vw,2.25rem);font-weight:800;letter-spacing:-.5px;
           color:var(--text);text-align:center;line-height:1.25;margin:28px 0 2px}
+  .hero-sub{font-size:clamp(.95rem,2.4vw,1.1rem);color:var(--muted);text-align:center;
+            line-height:1.5;margin:8px auto 0;max-width:640px}
+  html[data-theme="light"] .hero-sub{color:#5a6474!important}
+  html[data-theme="eyecare"] .hero-sub{color:#7a6748!important}
   .grab{background:var(--card);border:1px solid var(--line);border-radius:16px;
         padding:16px;margin-top:20px;box-shadow:0 12px 34px var(--sh-strong)}
   .grab-row{display:flex;gap:10px}
@@ -484,9 +488,30 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
   html.view-pc body{min-width:1100px}
   html.view-pc .hnav{flex-wrap:nowrap;white-space:nowrap}
 </style>
+<style>
+  /* ---- Desktop wide layout (2026-12-25) ----
+     Default desktop was capped at 860px, so on a normal PC window the
+     whole page sat squeezed in a narrow centre column. On real desktop
+     widths use the window properly; mobile and forced Mobile View are
+     untouched. */
+  @media (min-width:1024px){
+    html:not(.view-mobile) .wrap{max-width:1180px;padding:0 24px}
+    html:not(.view-mobile) .hero-h{font-size:2.6rem;margin-top:34px}
+    html:not(.view-mobile) .grab{padding:26px}
+    html:not(.view-mobile) .stabs,html:not(.view-mobile) .sbar{max-width:920px}
+    html:not(.view-mobile) .tk-grid,html:not(.view-mobile) .ai-grid,
+    html:not(.view-mobile) .tk-card,html:not(.view-mobile) .ai-panel,
+    html:not(.view-mobile) .plans-billing{max-width:1040px}
+    html:not(.view-mobile) .hub-grid,html:not(.view-mobile) .hub-group-h{max-width:1132px}
+    html:not(.view-mobile) .qm-launch-strip{max-width:1040px}
+    html:not(.view-mobile) .cards{grid-template-columns:repeat(3,1fr)}
+    html:not(.view-mobile) .sub{max-width:760px}
+  }
+</style>
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=2">
 </head>
 <body>
-<div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#070812;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
+<div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#212121;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
 <div style="font-size:44px;font-weight:800;background:linear-gradient(90deg,#a855f7,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent">QGrab</div>
 <div style="margin:24px auto;width:48px;height:48px;border-radius:50%;border:5px solid rgba(168,85,247,.25);border-top-color:#38bdf8;animation:qgspin .9s linear infinite"></div>
 <div style="font-size:15px;color:#cbd5e1">Loading…</div>
@@ -497,7 +522,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 <header>
   <div class="wrap nav">
     <div class="brand-side">
-      <a class="logo" href="/"><img src="/static/icons/qgrab-logo.webp?v=2" alt="QGrab logo"><span class="brand-text"><span class="wm">Q<span>Grab</span></span><span class="tagline">All Platform Video Download in One Place</span></span></a>
+      <a class="logo" href="/"><img src="/static/icons/qgrab-cloud-logo.svg?v=20261225" alt="QGrab logo"><span class="brand-text"><span class="wm"><span class="q">Q</span>Grab</span><span class="tagline">One Platform. Endless Possibilities.</span></span></a>
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
@@ -509,6 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <a class="nav-link js-invite" href="#invite">Invite</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
+        <a class="qg-nav-cta" href="#download">Start Download <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
   </div>
@@ -521,14 +547,31 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <button type="button" id="vtPc">PC View</button>
     </span>
   </div>
-  <h1 class="hero-h">Free Video Downloader &amp; Social Media Tools — QGrab</h1>
+  <div class="hero-pill">⚡ Fast • Free • Secure</div>
+  <div class="hero-stage" aria-hidden="true">
+    <div class="hero-orbit hero-orbit-a"></div>
+    <div class="hero-orbit hero-orbit-b"></div>
+    <div class="hero-pedestal hero-pedestal-top"></div>
+    <div class="hero-pedestal hero-pedestal-bottom"></div>
+    <span class="hero-spark hero-spark-a"></span><span class="hero-spark hero-spark-b"></span>
+    <img class="hero-art" src="/static/icons/qgrab-cloud-logo.svg?v=20261225" alt="">
+  </div>
+  <h1 class="hero-h">One Platform.<br><span class="hero-grad">Endless Possibilities.</span></h1>
+  <p class="hero-sub">Download videos and access powerful social media tools — all in one place.</p>
 
   <div class="grab" id="download">
       <div class="grab-title">Online Video Downloader — YouTube, TikTok, Instagram, Facebook</div>
       <form class="grab-row" id="grabForm">
-        <input id="urlInput" type="url" inputmode="url" autocomplete="off" data-voice="1"
-               placeholder="{{ t.ph_home }}" required>
+        <div class="qg-input-wrap">
+          <input id="urlInput" type="url" inputmode="url" autocomplete="off" data-voice="1"
+                 placeholder="{{ t.ph_home }}" required>
+          <button type="button" class="qg-voice-btn" id="qgVoiceBtn" aria-label="Speak video link" title="Speak video link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+          </button>
+        </div>
+        <button type="button" class="qg-paste-btn" id="qgPasteBtn">Paste</button>
         <button class="btn" id="goBtn" type="submit">{{ t.btn_download }}</button>
+        <span id="qgInputStatus" class="qg-sr-only" aria-live="polite"></span>
       </form>
       <div class="hint">{{ t.hint_home }}</div>
       <p class="works-line">YouTube · TikTok · Facebook · Instagram · Pinterest and more</p>
@@ -544,7 +587,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
         <span class="pchip"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0077FF"/><text x="12" y="15.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffffff" font-family="Arial, sans-serif">VK</text></svg>VK</span>
       </div>
       <div class="tchip-row" aria-label="Why QGrab">
-        <span class="tchip"><b>✓</b> Secure processing</span><span class="tchip"><b>✓</b> Files are never stored on our servers</span><span class="tchip"><b>✓</b> Works on all devices</span><span class="tchip"><b>✓</b> Direct from the source platform</span>
+        <span class="tchip"><b>✓</b> Secure processing</span><span class="tchip"><b>✓</b> Files are never stored on our servers</span><span class="tchip"><b>✓</b> Works on all devices</span><span class="tchip"><b>✓</b> Direct from the source platform</span><span class="tchip"><b>⚡</b> Blazing fast downloads</span>
       </div>
       <span class="plan-pill" id="heroPlanPill">100% Free · No account needed</span>
       <div class="spinner" id="spinner"></div>
@@ -678,7 +721,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 
   <section id="install">
     <div class="install">
-      <img src="/static/icons/icon-192.png?v=2" alt="QGrab app icon">
+      <img src="/static/icons/icon-192.png?v=3" alt="QGrab app icon">
       <h2>{{ t.install_h2 }}</h2>
       <p>{{ t.install_p }}</p>
       <button class="btn" id="installBtn" type="button" style="display:none">{{ t.install_btn }}</button>
@@ -726,7 +769,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
   <section id="invite">
     <div class="install">
       <h2>📣 Invite friends to QGrab</h2>
-      <p>Know someone who downloads videos? Share QGrab with them — every download and tool is free, with no limits and no sign-up.</p>
+      <p>Know someone who downloads videos? Share QGrab with them — everything is free, with no limits and no sign-up.</p>
       <p style="margin-top:14px"><button class="btn js-invite" type="button">Invite / Share QGrab</button></p>
     </div>
   </section>
@@ -1835,7 +1878,7 @@ form.addEventListener('submit', async (e) => {
 
   const AI_ERRORS = {
     invalid_request: 'Please type a topic first.',
-    not_configured: 'This tool is being set up — please try again later.',
+    not_configured: 'This feature is being set up — please try again later.',
     ai_unavailable: 'The AI is busy right now — please try again in a few minutes.',
   };
 
@@ -1938,16 +1981,17 @@ form.addEventListener('submit', async (e) => {
         <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
           <button type="button" id="toggleTrimBtn" style="background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">✂️ Clip Trimmer (Cut Time)</button>
           <button type="button" id="toggleBatchBtn" style="background:rgba(139,92,246,0.15);color:#d8b4fe;border:1px solid rgba(139,92,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">📚 Batch Multi-Link Mode</button>
+          <a href="#qgrab-merged-tools" class="qg-more-tools">▦ More Tools →</a>
         </div>
         <div id="clipTrimBox" style="display:none;background:rgba(15,19,28,0.9);border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:16px;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
           <span style="font-size:13px;color:#cbd5e1;">Cut Clip:</span>
-          <input type="text" id="clipStart" placeholder="Start (00:00)" style="width:105px;background:#07090e;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:6px 10px;border-radius:10px;font-size:13px;">
+          <input type="text" id="clipStart" placeholder="Start (00:00)" style="width:105px;background:#2a2a2a;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:6px 10px;border-radius:10px;font-size:13px;">
           <span style="color:#94a3b8;">to</span>
-          <input type="text" id="clipEnd" placeholder="End (00:30)" style="width:105px;background:#07090e;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:6px 10px;border-radius:10px;font-size:13px;">
+          <input type="text" id="clipEnd" placeholder="End (00:30)" style="width:105px;background:#2a2a2a;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:6px 10px;border-radius:10px;font-size:13px;">
           <button type="button" id="downloadClipBtn" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border:none;padding:7px 14px;border-radius:12px;font-size:12.5px;font-weight:700;cursor:pointer;">Download Cut Clip</button>
         </div>
         <div id="batchBox" style="display:none;background:rgba(15,19,28,0.9);border:1px solid rgba(255,255,255,0.1);padding:14px;border-radius:16px;flex-direction:column;gap:10px;">
-          <textarea id="batchUrls" rows="4" placeholder="Paste 2 to 10 video links here (one link per line)..." style="width:100%;background:#07090e;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:10px;border-radius:12px;font-size:13px;resize:vertical;"></textarea>
+          <textarea id="batchUrls" rows="4" placeholder="Paste 2 to 10 video links here (one link per line)..." style="width:100%;background:#2a2a2a;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:10px;border-radius:12px;font-size:13px;resize:vertical;"></textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <span id="batchStatus" style="font-size:12px;color:#94a3b8;">Ready for batch queue</span>
             <button type="button" id="startBatchBtn" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;border:none;padding:8px 18px;border-radius:14px;font-size:13px;font-weight:700;cursor:pointer;">Download All Links</button>
@@ -1992,23 +2036,24 @@ form.addEventListener('submit', async (e) => {
 </script>
 <!-- QGRAB MEGA SUITE: 7 daily-use tools, zero conflict with existing IDs -->
 <style id="qgrab-mega-styles">
-.qm-launch-strip{max-width:820px;margin:18px auto;padding:14px 18px;background:rgba(14,18,28,.92);border:1px solid rgba(139,92,246,.35);border-radius:22px;box-shadow:0 10px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}
+.qm-launch-strip{max-width:820px;margin:18px auto;padding:14px 18px;background:rgba(42,42,42,.95);border:1px solid rgba(139,92,246,.35);border-radius:22px;box-shadow:0 10px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}
+.qm-tools-heading{text-align:center;margin:16px 0 12px}.qm-tools-heading strong{display:block;font-size:21px;line-height:1.25}.qm-tools-heading span{display:block;font-size:13px;opacity:.72;margin-top:4px}
 .qm-strip-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .qm-speed-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700}
-.qm-tool-pills{display:flex;flex-wrap:wrap;gap:8px}
-.qm-pill{background:#151b2b;color:#f1f5f9;border:1px solid rgba(255,255,255,.1);padding:8px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .2s ease}
+.qm-tool-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.qm-tool-pills .qm-pill{width:100%;text-align:left;display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:42px;line-height:1.25}@media(max-width:900px){.qm-tool-pills{grid-template-columns:repeat(3,1fr)}}@media(max-width:640px){.qm-tool-pills{grid-template-columns:repeat(2,1fr)}}
+.qm-pill{background:#2e2e2e;color:#f1f5f9;border:1px solid rgba(255,255,255,.1);padding:8px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .2s ease}
 .qm-pill:hover,.qm-pill.active{background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-color:transparent;color:#fff;transform:translateY(-1px)}
-.qm-workspace{display:none;background:#0b0f19;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px;flex-direction:column;gap:14px;animation:qmFade .25s ease}
+.qm-workspace{display:none;background:#262626;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:18px;flex-direction:column;gap:14px;animation:qmFade .25s ease}
 .qm-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.qm-input,.qm-select{flex:1;min-width:160px;background:#131927;border:1px solid rgba(255,255,255,.14);color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;outline:none}
+.qm-input,.qm-select{flex:1;min-width:160px;background:#2a2a2a;border:1px solid rgba(255,255,255,.14);color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;outline:none}
 .qm-btn{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);color:#fff;border:none;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.qm-btn-sec{background:#192133;color:#e2e8f0;border:1px solid rgba(255,255,255,.14);padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.qm-btn-sec{background:#383838;color:#e2e8f0;border:1px solid rgba(255,255,255,.14);padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer}
 .qm-yt-feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.qm-yt-card{background:#121622;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.qm-yt-card{background:#2e2e2e;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
 .qm-yt-card.highlight{border:2px solid #8b5cf6;box-shadow:0 0 20px rgba(139,92,246,.3)}
 .qm-yt-thumb{width:100%;aspect-ratio:16/9;background:#1e293b;object-fit:cover;display:block}
 .qm-yt-info{padding:10px;font-size:13px}
-.qm-textarea{width:100%;min-height:95px;background:#131626;border:1px solid rgba(255,255,255,.15);color:#fff;padding:10px 12px;border-radius:12px;font-size:13.5px;outline:none;resize:vertical;}.qm-out-box{background:#121724;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6;color:#e2e8f0;white-space:pre-line;word-break:break-word}
+.qm-textarea{width:100%;min-height:95px;background:#2a2a2a;border:1px solid rgba(255,255,255,.15);color:#fff;padding:10px 12px;border-radius:12px;font-size:13.5px;outline:none;resize:vertical;}.qm-out-box{background:#2a2a2a;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6;color:#e2e8f0;white-space:pre-line;word-break:break-word}
 @keyframes qmFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 </style>
 <script id="qgrab-mega-engine">
@@ -2018,42 +2063,43 @@ if(!anchor||document.getElementById('qgrabMegaStrip'))return;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var box=document.createElement('section');box.id='qgrabMegaStrip';box.className='qm-launch-strip';
 box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#fff;">⚡ QGrab Pro Creator &amp; Media Suite</strong><span class="qm-speed-pill" id="qmPingBadge">🟢 Server Speed: Checking...</span></div>'
++'<div class="qm-tools-heading"><strong>Professional Tools for Content Creators</strong><span>Video, audio, AI aur social media ke liye — jo chahiye, select karo.</span></div>'
 +'<div class="qm-tool-pills" id="qmPills">'
-+'<button type="button" class="qm-pill" data-tool="ytPreview">👁 YouTube Feed Previewer</button>'
-+'<button type="button" class="qm-pill" data-tool="ringtone">🎵 Ringtone &amp; Audio Cutter</button>'
-+'<button type="button" class="qm-pill" data-tool="gifMaker">🎞 Video to GIF / Sticker</button>'
-+'<button type="button" class="qm-pill" data-tool="qrGen">📱 Neon QR Generator</button>'
-+'<button type="button" class="qm-pill" data-tool="viralHooks">🔥 Viral Hooks &amp; Trends</button>'
-+'<button type="button" class="qm-pill" data-tool="dpGrab">🖼 HD Profile DP Viewer</button>'
-+'<button type="button" class="qm-pill" data-tool="earnings">💰 Earnings Calculator</button>'
-+'<button type="button" class="qm-pill" data-tool="captionBox">📋 Caption + Hashtags</button>'
-+'<button type="button" class="qm-pill" data-tool="converter">🎧 MP4 to Audio</button>'
-+'<button type="button" class="qm-pill" data-tool="slowed">🎵 Slowed + Reverb</button>'
-+'<button type="button" class="qm-pill" data-tool="blurTool">🖼 Watermark Blur</button>'
-+'<button type="button" class="qm-pill" data-tool="chapters">📑 Chapters Extractor</button>'
-+'<button type="button" class="qm-pill" data-tool="srtMaker">📝 SRT Subtitle Maker</button>'
-+'<button type="button" class="qm-pill" data-tool="frameGrab">📸 HD Frame Grabber</button>'
-+'<button type="button" class="qm-pill" data-tool="bassBoost">🔊 Bass Booster EQ</button>'
-+'<button type="button" class="qm-pill" data-tool="teleprompter">📜 Teleprompter</button>'
-+'<button type="button" class="qm-pill" data-tool="thumbResize">🖼 Thumbnail Resizer</button>'
-+'<button type="button" class="qm-pill" data-tool="voiceRec">🎙 Voiceover Recorder</button>'
-+'<button type="button" class="qm-pill" data-tool="storyboard">🎬 AI Storyboard</button>'
-+'<button type="button" class="qm-pill" data-tool="silence">⚡ Silence Cut Finder</button>'
-+'<button type="button" class="qm-pill" data-tool="podcast">🎙 Podcast Noise Filter</button>'
-+'<button type="button" class="qm-pill" data-tool="aiScript">🤖 AI Script Writer</button>'
-+'<button type="button" class="qm-pill" data-tool="aiSeo">🚀 AI Title & Tags</button>'
 +'<button type="button" class="qm-pill" data-tool="aiBio">✨ AI Bio & Names</button>'
 +'<button type="button" class="qm-pill" data-tool="aiReply">💬 AI Comment Reply</button>'
-+'<button type="button" class="qm-pill" data-tool="aiSummary">📝 Text Summarizer</button>'
-+'<button type="button" class="qm-pill" data-tool="fancyFont">👑 Stylish Bio Fonts</button>'
++'<button type="button" class="qm-pill" data-tool="aiScript">🤖 AI Script Writer</button>'
++'<button type="button" class="qm-pill" data-tool="storyboard">🎬 AI Storyboard</button>'
++'<button type="button" class="qm-pill" data-tool="aiSeo">🚀 AI Title & Tags</button>'
++'<button type="button" class="qm-pill" data-tool="bassBoost">🔊 Bass Booster EQ</button>'
++'<button type="button" class="qm-pill" data-tool="captionBox">📋 Caption + Hashtags</button>'
++'<button type="button" class="qm-pill" data-tool="chapters">📑 Chapters Extractor</button>'
++'<button type="button" class="qm-pill" data-tool="earnings">💰 Earnings Calculator</button>'
++'<button type="button" class="qm-pill" data-tool="frameGrab">📸 HD Frame Grabber</button>'
++'<button type="button" class="qm-pill" data-tool="dpGrab">🖼 HD Profile DP Viewer</button>'
 +'<button type="button" class="qm-pill" data-tool="imgPdf">📄 Image to PDF</button>'
-+'<button type="button" class="qm-pill" data-tool="wifiQr">📶 Wi-Fi QR Maker</button>'
++'<button type="button" class="qm-pill" data-tool="converter">🎧 MP4 to Audio</button>'
++'<button type="button" class="qm-pill" data-tool="qrGen">📱 Neon QR Generator</button>'
 +'<button type="button" class="qm-pill" data-tool="passGen">🔐 Password Maker</button>'
-+'<button type="button" class="qm-pill" data-tool="wordCount">📊 Word Counter</button>'
++'<button type="button" class="qm-pill" data-tool="podcast">🎙 Podcast Noise Filter</button>'
++'<button type="button" class="qm-pill" data-tool="ringtone">🎵 Ringtone &amp; Audio Cutter</button>'
 +'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
++'<button type="button" class="qm-pill" data-tool="silence">⚡ Silence Cut Finder</button>'
++'<button type="button" class="qm-pill" data-tool="slowed">🎵 Slowed + Reverb</button>'
++'<button type="button" class="qm-pill" data-tool="srtMaker">📝 SRT Subtitle Maker</button>'
++'<button type="button" class="qm-pill" data-tool="fancyFont">👑 Stylish Bio Fonts</button>'
++'<button type="button" class="qm-pill" data-tool="teleprompter">📜 Teleprompter</button>'
++'<button type="button" class="qm-pill" data-tool="aiSummary">📝 Text Summarizer</button>'
++'<button type="button" class="qm-pill" data-tool="thumbResize">🖼 Thumbnail Resizer</button>'
++'<button type="button" class="qm-pill" data-tool="gifMaker">🎞 Video to GIF / Sticker</button>'
++'<button type="button" class="qm-pill" data-tool="viralHooks">🔥 Viral Hooks &amp; Trends</button>'
++'<button type="button" class="qm-pill" data-tool="voiceRec">🎙 Voiceover Recorder</button>'
++'<button type="button" class="qm-pill" data-tool="blurTool">🖼 Watermark Blur</button>'
++'<button type="button" class="qm-pill" data-tool="wifiQr">📶 Wi-Fi QR Maker</button>'
++'<button type="button" class="qm-pill" data-tool="wordCount">📊 Word Counter</button>'
++'<button type="button" class="qm-pill" data-tool="ytPreview">👁 YouTube Feed Previewer</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
 anchor.parentNode.insertBefore(box,anchor.nextSibling);
-document.getElementById('qmShareWa').href='https://wa.me/?text='+encodeURIComponent('Free video downloader + AI creator tools — Generated free via QGrab: https://qgrab-lrin.onrender.com');
+document.getElementById('qmShareWa').href='https://wa.me/?text='+encodeURIComponent('Free video downloader + AI creator features — Generated free via QGrab: https://qgrab-lrin.onrender.com');
 (function(){var badge=document.getElementById('qmPingBadge');var t0=performance.now();
 fetch('/api/version',{cache:'no-store'}).then(function(){var ms=Math.max(12,Math.round(performance.now()-t0));badge.textContent='🟢 Server Speed: Ultra Fast ('+ms+'ms)';}).catch(function(){badge.textContent='🟢 Server Speed: Online';});})();
 var vaultList=[];try{vaultList=JSON.parse(localStorage.getItem('qgrab_vault')||'[]');}catch(e){}
@@ -2285,7 +2331,7 @@ out.textContent='🏆 TITLES:\n1. '+k+' — Complete Guide & Honest Review (2026
 else if(tool==='aiBio'){
 ws.innerHTML='<strong style="font-size:15px;">✨ AI Bio &amp; Channel Names</strong><div class="qm-row"><input type="text" id="qmBioNiche" placeholder="Naam ya niche likho" class="qm-input"><button type="button" class="qm-btn" id="qmBioBtn">Generate</button></div><div id="qmBioOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmBioBtn').onclick=function(){var n=document.getElementById('qmBioNiche').value.trim()||'Creator';var out=document.getElementById('qmBioOut');out.style.display='block';
-out.textContent='💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub\n• '+n+' Pro\n• NextGen '+n+'\n\n📱 BIO:\n🚀 Helping you master '+n+'\n🎥 Daily Tips & Tutorials\n👇 Free tools below!';};
+out.textContent='💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub\n• '+n+' Pro\n• NextGen '+n+'\n\n📱 BIO:\n🚀 Helping you master '+n+'\n🎥 Daily Tips & Tutorials\n👇 Check the link below!';};
 }
 else if(tool==='aiReply'){
 ws.innerHTML='<strong style="font-size:15px;">💬 AI Comment Reply</strong><div class="qm-row"><input type="text" id="qmComText" placeholder="Viewer ka comment paste karo" class="qm-input"><button type="button" class="qm-btn" id="qmComBtn">Generate Replies</button></div><div id="qmComOut" class="qm-out-box" style="display:none;"></div>';
@@ -2306,7 +2352,60 @@ else if(tool==='imgPdf'){
 ws.innerHTML='<strong style="font-size:15px;">📄 Image to PDF</strong><p style="font-size:12.5px;color:#94a3b8;">Photos select karo, PDF save ho jayegi.</p><div class="qm-row"><input type="file" id="qmPdfFiles" accept="image/*" multiple class="qm-input"><button type="button" class="qm-btn" id="qmPdfBtn">Create PDF</button></div>';
 document.getElementById('qmPdfBtn').onclick=function(){var files=Array.from(document.getElementById('qmPdfFiles').files);if(!files.length)return alert('Photo select karo!');
 var win=window.open('','_blank');var imgs=files.map(function(f){return '<div style="page-break-after:always;text-align:center;"><img src="'+URL.createObjectURL(f)+'" style="max-width:100%;max-height:95vh;"></div>';}).join('');
-win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script></body></html>');win.document.close();};
+win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script>
+<script>
+(function () {
+  var input = document.getElementById('urlInput');
+  var paste = document.getElementById('qgPasteBtn');
+  var voice = document.getElementById('qgVoiceBtn');
+  var status = document.getElementById('qgInputStatus');
+  if (!input) return;
+  if (paste) paste.addEventListener('click', async function () {
+    try {
+      var text = await navigator.clipboard.readText();
+      if (!text) { if (status) status.textContent = 'Clipboard is empty.'; return; }
+      input.value = text.trim();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      if (status) status.textContent = 'Link pasted.';
+    } catch (e) {
+      if (status) status.textContent = 'Clipboard permission was not available. Paste directly into the link field.';
+      input.focus();
+    }
+  });
+  if (voice) {
+    var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {
+      voice.addEventListener('click', function () {
+        if (status) status.textContent = 'Voice input is not supported in this browser. Type or paste the link instead.';
+      });
+    } else {
+      var recognition = null;
+      voice.addEventListener('click', function () {
+        if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; voice.classList.remove('is-listening'); return; }
+        recognition = new Speech();
+        recognition.lang = document.documentElement.lang || 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = function (event) {
+          var spoken = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
+          if (spoken) {
+            var match = spoken.match(/https?:\/\/\S+/i);
+            input.value = (match ? match[0] : spoken).replace(/[.,!?]+$/, '');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            if (status) status.textContent = 'Voice input added. Check the link before downloading.';
+          }
+        };
+        recognition.onerror = function () { if (status) status.textContent = 'Voice input could not start. Please type or paste the link.'; };
+        recognition.onend = function () { voice.classList.remove('is-listening'); recognition = null; };
+        try { recognition.start(); voice.classList.add('is-listening'); if (status) status.textContent = 'Listening for a video link.'; }
+        catch (e) { voice.classList.remove('is-listening'); recognition = null; }
+      });
+    }
+  }
+})();
+</script>
+</body></html>');win.document.close();};
 }
 else if(tool==='wifiQr'){
 ws.innerHTML='<strong style="font-size:15px;">📶 Wi-Fi QR Maker</strong><div class="qm-row"><input type="text" id="qmWifiSsid" placeholder="Wi-Fi naam ya URL" class="qm-input"><input type="text" id="qmWifiPass" placeholder="Wi-Fi password (URL ke liye khali)" class="qm-input"><button type="button" class="qm-btn" id="qmWifiBtn">Generate QR</button></div><div id="qmWifiRes" style="display:none;align-items:center;gap:14px;"><img id="qmWifiImg" style="width:150px;height:150px;background:#fff;padding:6px;border-radius:12px;" alt="QR"><a id="qmWifiDl" class="qm-btn" style="text-decoration:none;" target="_blank" download="QGrab-WiFi-QR.png">Download PNG</a></div>';
@@ -2344,7 +2443,7 @@ document.addEventListener('click',async function(e){
 var a=e.target.closest('a[href*="/download?"]');if(!a)return;
 if(a.dataset.qgProg)return;e.preventDefault();
 var bar=document.getElementById('qgDlBar');
-if(!bar){bar=document.createElement('div');bar.id='qgDlBar';bar.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#121724;border:1px solid rgba(139,92,246,.5);border-radius:14px;padding:12px 16px;color:#fff;font-size:13px;box-shadow:0 10px 32px rgba(0,0,0,.5)';
+if(!bar){bar=document.createElement('div');bar.id='qgDlBar';bar.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#2a2a2a;border:1px solid rgba(139,92,246,.5);border-radius:14px;padding:12px 16px;color:#fff;font-size:13px;box-shadow:0 10px 32px rgba(0,0,0,.5)';
 bar.innerHTML='<div id="qgDlTxt">Downloading...</div><div style="height:8px;background:#1e293b;border-radius:99px;margin-top:8px;overflow:hidden"><div id="qgDlFill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899);transition:width .2s"></div></div>';
 document.body.appendChild(bar);}
 var txt=document.getElementById('qgDlTxt'),fill=document.getElementById('qgDlFill');
@@ -2390,40 +2489,16 @@ document.addEventListener('DOMContentLoaded',function(){
   })();
 });
 </script>
-<script id="qgrab-tool-finder">
-document.addEventListener('DOMContentLoaded',function(){
-  var tries=0;
-  (function init(){
-    var strip=document.getElementById('qgrabMegaStrip');
-    var pills=document.getElementById('qmPills');
-    if(!strip||!pills){if(++tries<20)setTimeout(init,200);return;}
-    var bar=document.createElement('div');
-    bar.style.cssText='display:flex;gap:8px;margin:10px 0;';
-    bar.innerHTML='<input type="text" id="qgToolFilter" placeholder="Tool search karo: MP3, Script, PDF, Font... (Ctrl+K)" style="flex:1;background:#131626;border:1px solid rgba(255,255,255,.15);color:#fff;padding:10px 14px;border-radius:999px;font-size:13px;outline:none;">';
-    pills.parentNode.insertBefore(bar,pills);
-    var input=document.getElementById('qgToolFilter');
-    input.addEventListener('input',function(){
-      var q=input.value.toLowerCase().trim();
-      pills.querySelectorAll('.qm-pill').forEach(function(b){
-        b.style.display=(!q||b.textContent.toLowerCase().includes(q))?'':'none';
-      });
-    });
-    document.addEventListener('keydown',function(e){
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();input.focus();strip.scrollIntoView({behavior:'smooth',block:'start'});}
-    });
-  })();
-});
-</script>
 <script id="qgrab-merged-tools">
 document.addEventListener('DOMContentLoaded',function(){
   var tk=document.getElementById('video-toolkit'), ai=document.getElementById('ai-tools');
   if(!tk||!ai)return;
   var wrap=document.createElement('section');
   wrap.id='video-ai-tools';wrap.className='toolkit-sec';
-  wrap.style.cssText='background:var(--q-surface,#12151f);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px;margin-top:22px;';
+  wrap.style.cssText='background:var(--q-surface,#2a2a2a);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px;margin-top:22px;';
   tk.parentNode.insertBefore(wrap,tk);
   var h=document.createElement('div');
-  h.innerHTML='<h2 style="text-align:center;">Video Toolkit + AI Tools</h2><p class="sub" style="text-align:center;">Ek hi box: video link paste karo ya topic likho — jo kaam chahiye wo button select karo.</p>';
+  h.innerHTML='<h2 style="text-align:center;">Video & AI Studio</h2><p class="sub" style="text-align:center;">Ek hi box: video link paste karo ya topic likho — jo kaam chahiye wo button select karo.</p>';
   wrap.appendChild(h);wrap.appendChild(tk);wrap.appendChild(ai);
   [tk,ai].forEach(function(sec){sec.style.background='transparent';sec.style.border='none';sec.style.padding='8px 0';sec.style.margin='0';
     var hh=sec.querySelector('h2');if(hh)hh.style.display='none';
@@ -2438,7 +2513,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 </body>
 <script id="qgrab-repurpose">
-(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');if(!strip){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';strip.appendChild(b);b.onclick=function(){var panel=document.getElementById('qmPanel');if(!panel)return;panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.json();out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
+(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return a.textContent.replace(/^[^A-Za-z0-9]+/,'').localeCompare(c.textContent.replace(/^[^A-Za-z0-9]+/,''));}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmPanel');if(!panel)return;panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.json();out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
 </script>
 </body>
 </html>

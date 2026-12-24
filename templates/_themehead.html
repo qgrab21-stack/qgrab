@@ -1,4 +1,4 @@
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1013">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#212121">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <script>
 /* QGrab day/night/eye-care theme — decided before the page CSS is applied, so
@@ -26,7 +26,7 @@
     var th = resolve();
     root.setAttribute('data-theme', th);
     var color = th === 'light' ? '#ffffff'
-      : th === 'eyecare' ? '#f7ead1' : '#0e1013';
+      : th === 'eyecare' ? '#f4eee1' : '#212121';
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) {
       metas[i].removeAttribute('media');
@@ -148,10 +148,10 @@ document.addEventListener('DOMContentLoaded',function(){
  var map=[['Download Video',[]],['AI Script & Prompts',['script-prompt']],['Video Search',['search-videos']],['All Tools',[]]];
  var bar=document.createElement('div');bar.id='qgTabs';
  bar.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px auto;max-width:760px;padding:0 12px';
- function setActive(btn){bar.querySelectorAll('button').forEach(function(b){b.style.background='#12151f';b.style.color='#9ca3af'});btn.style.background='linear-gradient(135deg,#4285f4,#9b72cb,#d96570)';btn.style.color='#fff'}
+ function setActive(btn){bar.querySelectorAll('button').forEach(function(b){b.style.background='#2a2a2a';b.style.color='#9ca3af'});btn.style.background='linear-gradient(135deg,#4285f4,#9b72cb,#d96570)';btn.style.color='#fff'}
  map.forEach(function(item,i){
   var b=document.createElement('button');b.type='button';b.textContent=item[0];
-  b.style.cssText='border:1px solid rgba(255,255,255,.14);padding:10px 18px;border-radius:24px;cursor:pointer;font-size:14px;background:#12151f;color:#9ca3af';
+  b.style.cssText='border:1px solid rgba(255,255,255,.14);padding:10px 18px;border-radius:24px;cursor:pointer;font-size:14px;background:#2a2a2a;color:#b8b8b8';
   b.onclick=function(){setActive(b);
    ['script-prompt','search-videos'].forEach(function(id){var s=document.getElementById(id);if(s)s.style.display=(i===3||item[1].indexOf(id)>-1)?'':'none'});
    if(i===1||i===2){var t=document.getElementById(item[1][0]);if(t)t.scrollIntoView({behavior:'smooth'})}
@@ -165,14 +165,14 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <style>
 /* Modern UI 2026-12-16 owner qgrab-modern */
-body{background:#080a0f!important}
+body{background:#212121!important}
 body::before{content:"";position:fixed;top:-180px;left:50%;transform:translateX(-50%);width:700px;height:340px;background:radial-gradient(circle,rgba(139,92,246,.22),transparent 70%);filter:blur(70px);pointer-events:none;z-index:0}
-header{background:rgba(8,10,15,.85)!important;backdrop-filter:blur(14px)}
-#qgTabs{background:#11141d;padding:6px;border-radius:28px;border:1px solid rgba(255,255,255,.08);width:fit-content}
+header{background:rgba(33,33,33,.92)!important;backdrop-filter:blur(14px)}
+#qgTabs{background:#2a2a2a;padding:6px;border-radius:28px;border:1px solid rgba(255,255,255,.08);width:fit-content}
 #qgTabs button{border-radius:22px!important;font-weight:600}
-.pchip{background:#11141d!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important}
+.pchip{background:#2e2e2e!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:14px!important}
 .btn,#goBtn{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899)!important;border:0!important}
-section,.card{background:rgba(17,20,29,.72)}
+section,.card{background:rgba(46,46,46,.85)}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded',function(){
  var hero=document.getElementById('download'); if(!hero)return;
  var d=document.createElement('div');d.id='qgTrust';
  d.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;max-width:960px;margin:28px auto;padding:0 16px';
- d.innerHTML='<div style="background:#11141d;border:1px solid rgba(255,255,255,.08);padding:18px;border-radius:16px"><h4>Zero Watermarks</h4><p style="color:#9ca3af;font-size:13px">Save TikTok and social videos completely clean in their original resolution.</p></div><div style="background:#11141d;border:1px solid rgba(255,255,255,.08);padding:18px;border-radius:16px"><h4>AI Creator Suite</h4><p style="color:#9ca3af;font-size:13px">Turn any video link into full scripts, scene prompts, and viral SEO tags.</p></div><div style="background:#11141d;border:1px solid rgba(255,255,255,.08);padding:18px;border-radius:16px"><h4>100% Private</h4><p style="color:#9ca3af;font-size:13px">Links are processed in real time. Nothing is ever saved on our servers.</p></div>';
+ d.innerHTML='<div style="background:#2e2e2e;border:1px solid rgba(255,255,255,.12);padding:18px;border-radius:16px"><h4>Zero Watermarks</h4><p style="color:#9ca3af;font-size:13px">Save TikTok and social videos completely clean in their original resolution.</p></div><div style="background:#2e2e2e;border:1px solid rgba(255,255,255,.12);padding:18px;border-radius:16px"><h4>AI Creator Suite</h4><p style="color:#9ca3af;font-size:13px">Turn any video link into full scripts, scene prompts, and viral SEO tags.</p></div><div style="background:#2e2e2e;border:1px solid rgba(255,255,255,.12);padding:18px;border-radius:16px"><h4>100% Private</h4><p style="color:#9ca3af;font-size:13px">Links are processed in real time. Nothing is ever saved on our servers.</p></div>';
  var tabs=document.getElementById('qgTabs'); (tabs||hero).insertAdjacentElement('afterend',d);
 });
 </script>
@@ -192,9 +192,9 @@ h1{color:#f9fafb!important}
 {"@context":"https://schema.org","@type":"WebApplication","name":"QGrab — Free Online Video Downloader & AI Creator Studio","url":"https://qgrab-lrin.onrender.com","applicationCategory":"MultimediaApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["1080p HD Video Downloader without Watermark","YouTube, TikTok, Instagram, Facebook, Pinterest Support","Video to AI Script & Scene-by-Scene Prompt Generator","AI Title, SEO Tags & Hashtag Generator","Free MP3 Audio & Full-HD Thumbnail Extractor"]}
 </script>
 <style id="qgrab-world-class-ui">
-:root{--q-bg:#06080d;--q-surface:rgba(14,18,28,.86);--q-card:#131826;--q-card-hover:#1a2135;--q-border:rgba(255,255,255,.09);--q-text:#f8fafc;--q-muted:#94a3b8;--q-grad:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);--q-glow:0 12px 40px rgba(139,92,246,.28)}
+:root{--q-bg:#212121;--q-surface:rgba(42,42,42,.95);--q-card:#2e2e2e;--q-card-hover:#383838;--q-border:rgba(255,255,255,.14);--q-text:#ececec;--q-muted:#b8b8b8;--q-grad:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);--q-glow:0 12px 40px rgba(139,92,246,.28)}
 body{background-color:var(--q-bg)!important;color:var(--q-text)!important;background-image:radial-gradient(circle at 18% 0%,rgba(59,130,246,.18),transparent 45%),radial-gradient(circle at 82% 8%,rgba(236,72,153,.15),transparent 42%)!important;background-attachment:fixed!important}
-header,#mainNav{background:rgba(6,8,13,.85)!important;backdrop-filter:blur(18px)!important;border-bottom:1px solid var(--q-border)!important}
+header,#mainNav{background:rgba(33,33,33,.92)!important;backdrop-filter:blur(18px)!important;border-bottom:1px solid var(--q-border)!important}
 #navBurger,#vtMobile,#vtPc,#installBtn{background:var(--q-card)!important;color:var(--q-text)!important;border:1px solid var(--q-border)!important;border-radius:999px!important}
 #installBtn{background:var(--q-grad)!important;border:none!important}
 #heroPlanPill{background:rgba(16,185,129,.12)!important;border:1px solid rgba(16,185,129,.35)!important;color:#6ee7b7!important;border-radius:999px!important;padding:6px 16px!important}
@@ -257,7 +257,6 @@ html[data-theme="eyecare"] body{background:#f7ead1!important}
 html[data-theme="light"] .grab,html[data-theme="light"] #qgrabMegaStrip,html[data-theme="eyecare"] .grab,html[data-theme="eyecare"] #qgrabMegaStrip{background:#ffffff!important}
 </style>
 <script id="qg-logo-light">
-document.addEventListener('DOMContentLoaded',function(){function f(){var t=document.documentElement.getAttribute('data-theme');document.querySelectorAll('header img,.brand img').forEach(function(i){if(t==='light'||t==='eyecare'){if(!i.dataset.dark)i.dataset.dark=i.src;i.src='/static/icons/qgrab-logo-light.png';}else if(i.dataset.dark){i.src=i.dataset.dark;}});}f();new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});});
 </script>
 <style id="qg-deep-clean5">
 html[data-theme="light"] header,html[data-theme="light"] nav,html[data-theme="light"] .tabs,html[data-theme="light"] .tab-row,html[data-theme="light"] .trust-card,html[data-theme="light"] #how,html[data-theme="light"] #faq,html[data-theme="eyecare"] header,html[data-theme="eyecare"] nav,html[data-theme="eyecare"] .tabs,html[data-theme="eyecare"] .tab-row,html[data-theme="eyecare"] .trust-card,html[data-theme="eyecare"] #how,html[data-theme="eyecare"] #faq{background:#ffffff!important;color:#0f172a!important;border-color:rgba(15,23,42,.14)!important}
@@ -279,11 +278,157 @@ document.addEventListener('DOMContentLoaded',function(){var o=new IntersectionOb
 <style id="qg-menu-light">
 html[data-theme="light"] #mainNav,html[data-theme="eyecare"] #mainNav,html[data-theme="light"] .hmenu,html[data-theme="light"] .tmenu,html[data-theme="eyecare"] .hmenu,html[data-theme="eyecare"] .tmenu{background:#ffffff!important;color:#0f172a!important}
 html[data-theme="light"] #mainNav *,html[data-theme="eyecare"] #mainNav *,html[data-theme="light"] .hmenu *,html[data-theme="light"] .tmenu *,html[data-theme="eyecare"] .hmenu *,html[data-theme="eyecare"] .tmenu *{color:#0f172a!important;background:transparent!important}
+/* Owner correction 2026-12-25: the PANEL itself stays clean and
+   fully opaque (as before). The blur belongs to the PAGE BEHIND
+   the open dropdown/popup: a full-page layer, 30% tint +
+   backdrop blur, shown only while a menu/popup is open. */
+html[data-theme="light"] #mainNav .tmenu-panel,html[data-theme="light"] .tmenu .tmenu-panel,html[data-theme="light"] #mainNav .hmenu-panel,html[data-theme="light"] .hmenu .hmenu-panel,html[data-theme="light"] .asst-panel,html[data-theme="light"] .menu-panel{background:#ffffff!important;box-shadow:0 18px 40px rgba(15,23,42,.22)!important;z-index:200!important}
+html[data-theme="eyecare"] #mainNav .tmenu-panel,html[data-theme="eyecare"] .tmenu .tmenu-panel,html[data-theme="eyecare"] #mainNav .hmenu-panel,html[data-theme="eyecare"] .hmenu .hmenu-panel,html[data-theme="eyecare"] .asst-panel,html[data-theme="eyecare"] .menu-panel{background:#fdf6e9!important;box-shadow:0 18px 40px rgba(59,47,26,.25)!important;z-index:200!important}
+html[data-theme="light"] #mainNav .tmenu-panel .tmenu-item:hover,html[data-theme="eyecare"] #mainNav .tmenu-panel .tmenu-item:hover,html[data-theme="light"] .hmenu-panel>a:hover,html[data-theme="eyecare"] .hmenu-panel>a:hover{background:#eef2f7!important}
+@media (max-width:820px){html[data-theme="light"] .hnav.nav-open .tmenu-panel,html[data-theme="eyecare"] .hnav.nav-open .tmenu-panel{background:transparent!important;box-shadow:none!important}}
+/* Full-page blur layer behind any open dropdown/popup.
+   z-index 5 sits above page content but below the sticky
+   header (z-index 10, which carries the Tools/three-dot
+   panels) and below the assistant panel/fab, so the open
+   panel stays sharp while everything behind it blurs. */
+#qgPageBlur{position:fixed;inset:0;z-index:5;background:rgba(6,8,12,.30);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);opacity:0;pointer-events:none;transition:opacity .18s ease}
+html[data-theme="light"] #qgPageBlur{background:rgba(255,255,255,.30)}
+html[data-theme="eyecare"] #qgPageBlur{background:rgba(253,246,233,.30)}
+body.qg-menu-open #qgPageBlur{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#qgPageBlur{transition:none}}
 </style>
+<script id="qg-page-blur-js">
+/* Show the page-blur layer while any dropdown/popup is open
+   (Tools menu, three-dot menu, assistant panel, mobile nav).
+   Watches the panels themselves, so every existing open/close
+   path (click, hover, Esc, outside click) is covered without
+   touching their own logic. Clicking the blurred page still
+   bubbles to document, so the menus' outside-click close works. */
+document.addEventListener('DOMContentLoaded',function(){
+  var layer=document.createElement('div');layer.id='qgPageBlur';layer.setAttribute('aria-hidden','true');
+  document.body.appendChild(layer);
+  function visible(el){if(!el)return false;if(el.hidden)return false;
+    var cs=window.getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden';}
+  function sync(){
+    var open=visible(document.getElementById('toolsMenuPanel'))
+      ||visible(document.getElementById('hmenuPanel'))
+      ||visible(document.getElementById('asstPanel'))
+      ||!!document.querySelector('.hnav.nav-open')
+      ||!!document.querySelector('.menu-panel:not([hidden])');
+    document.body.classList.toggle('qg-menu-open',open);
+  }
+  var targets=['toolsMenuPanel','hmenuPanel','asstPanel'].map(function(id){return document.getElementById(id);}).filter(Boolean);
+  document.querySelectorAll('.hnav,.menu-panel').forEach(function(el){targets.push(el);});
+  if(window.MutationObserver){var mo=new MutationObserver(sync);
+    targets.forEach(function(el){mo.observe(el,{attributes:true,attributeFilter:['hidden','style','class']});});}
+  document.addEventListener('click',function(){setTimeout(sync,0);});
+  document.addEventListener('keydown',function(){setTimeout(sync,0);});
+  sync();
+});
+</script>
 <style id="qg-mega-light">
 html[data-theme="light"] .qm-workspace,html[data-theme="light"] .qm-out-box,html[data-theme="light"] .qm-yt-card{background:#f8fafc!important;color:#0f172a!important;border-color:rgba(15,23,42,.16)!important}
 html[data-theme="eyecare"] .qm-workspace,html[data-theme="eyecare"] .qm-out-box,html[data-theme="eyecare"] .qm-yt-card{background:#fff8ea!important;color:#3b2f1a!important;border-color:rgba(59,47,26,.2)!important}
 html[data-theme="light"] .qm-out-box *,html[data-theme="light"] .qm-yt-info,html[data-theme="light"] .qm-yt-info *{color:#0f172a!important}
 html[data-theme="eyecare"] .qm-out-box *,html[data-theme="eyecare"] .qm-yt-info,html[data-theme="eyecare"] .qm-yt-info *{color:#3b2f1a!important}
 html[data-theme="light"] .qm-btn-sec,html[data-theme="eyecare"] .qm-btn-sec{background:#eef2f7!important;color:#0f172a!important;border-color:rgba(15,23,42,.18)!important}
+</style>
+<style id="qg-no-black-border">
+/* Owner 2026-12-25: black frame khatam — light mein light, dark mein dark.
+   #pc/#invite waghera sections par dark surface (!important, ID selector)
+   light theme mein bhi reh jata tha, andar wala .install card white tha,
+   is liye mota kaala border/frame dikhta tha. Ab section aur andar wala
+   card dono theme ke hisaab se same rang ke hain. */
+html[data-theme="light"] #script-prompt,html[data-theme="light"] #search-videos,html[data-theme="light"] #how,html[data-theme="light"] #faq,html[data-theme="light"] #install,html[data-theme="light"] #pc,html[data-theme="light"] #invite{background:#ffffff!important;color:#0f172a!important;border:1px solid rgba(15,23,42,.12)!important;box-shadow:0 2px 10px rgba(15,23,42,.06)!important}
+html[data-theme="eyecare"] #script-prompt,html[data-theme="eyecare"] #search-videos,html[data-theme="eyecare"] #how,html[data-theme="eyecare"] #faq,html[data-theme="eyecare"] #install,html[data-theme="eyecare"] #pc,html[data-theme="eyecare"] #invite{background:#fff8ea!important;color:#3b2f1a!important;border:1px solid rgba(59,47,26,.16)!important;box-shadow:0 2px 10px rgba(59,47,26,.06)!important}
+html[data-theme="light"] #pc .install,html[data-theme="light"] #invite .install,html[data-theme="light"] #install .install{background:#ffffff!important;color:#0f172a!important;border-color:rgba(15,23,42,.12)!important}
+html[data-theme="eyecare"] #pc .install,html[data-theme="eyecare"] #invite .install,html[data-theme="eyecare"] #install .install{background:#fff8ea!important;color:#3b2f1a!important;border-color:rgba(59,47,26,.16)!important}
+html[data-theme="dark"] #script-prompt,html[data-theme="dark"] #search-videos,html[data-theme="dark"] #how,html[data-theme="dark"] #faq,html[data-theme="dark"] #install,html[data-theme="dark"] #pc,html[data-theme="dark"] #invite{background:#2a2a2a!important;color:#ececec!important;border:1px solid rgba(255,255,255,.14)!important}
+html[data-theme="dark"] #pc .install,html[data-theme="dark"] #invite .install,html[data-theme="dark"] #install .install{background:#2e2e2e!important;color:#ececec!important;border-color:rgba(255,255,255,.14)!important}
+html[data-theme="dark"] #pc .install p,html[data-theme="dark"] #invite .install p,html[data-theme="dark"] #pc .install li,html[data-theme="dark"] #invite .install li{color:#c9c9c9!important}
+</style>
+<style id="qg-eyecare-phone">
+/* Owner 2026-12-25: Eye Care phone/Windows jaisa — halka warm
+   night-light rang, zyada peela/cream nahi. Sirf page/UI par;
+   VIDEO par bilkul nahi (player asal rang mein rehta hai). */
+html[data-theme="eyecare"]{color-scheme:light}
+html[data-theme="eyecare"] body{background:#f4eee1!important;background-image:none!important;color:#2f2a24!important}
+html[data-theme="eyecare"] header,html[data-theme="eyecare"] #mainNav,html[data-theme="eyecare"] .hmenu,html[data-theme="eyecare"] .tmenu{background:rgba(251,246,234,.95)!important;color:#2f2a24!important;border-color:rgba(120,90,40,.18)!important}
+html[data-theme="eyecare"] section,html[data-theme="eyecare"] .grab,html[data-theme="eyecare"] .card,html[data-theme="eyecare"] .tk-card,html[data-theme="eyecare"] .ai-panel,html[data-theme="eyecare"] #qgrabMegaStrip,html[data-theme="eyecare"] #script-prompt,html[data-theme="eyecare"] #search-videos,html[data-theme="eyecare"] #how,html[data-theme="eyecare"] #faq,html[data-theme="eyecare"] #install,html[data-theme="eyecare"] #pc,html[data-theme="eyecare"] #invite,html[data-theme="eyecare"] #reviews,html[data-theme="eyecare"] #report{background:#fbf6ea!important;color:#2f2a24!important;border-color:rgba(120,90,40,.18)!important;box-shadow:0 2px 10px rgba(101,67,20,.07)!important}
+html[data-theme="eyecare"] .install,html[data-theme="eyecare"] #pc .install,html[data-theme="eyecare"] #invite .install,html[data-theme="eyecare"] .qm-workspace,html[data-theme="eyecare"] .qm-out-box,html[data-theme="eyecare"] .qm-yt-card{background:#fffaf0!important;color:#2f2a24!important;border-color:rgba(120,90,40,.18)!important}
+html[data-theme="eyecare"] h1,html[data-theme="eyecare"] h2,html[data-theme="eyecare"] h3,html[data-theme="eyecare"] h4,html[data-theme="eyecare"] p,html[data-theme="eyecare"] span,html[data-theme="eyecare"] b,html[data-theme="eyecare"] li,html[data-theme="eyecare"] label{color:#2f2a24!important}
+html[data-theme="eyecare"] .sub,html[data-theme="eyecare"] .muted,html[data-theme="eyecare"] small{color:#6f6353!important}
+html[data-theme="eyecare"] input,html[data-theme="eyecare"] textarea,html[data-theme="eyecare"] select{background:#f7f0df!important;color:#2f2a24!important;border-color:rgba(120,90,40,.28)!important}
+html[data-theme="eyecare"] #grabForm,html[data-theme="eyecare"] #searchForm{background:#fffaf0!important;border-color:rgba(180,120,60,.45)!important}
+html[data-theme="eyecare"] #urlInput,html[data-theme="eyecare"] #searchInput{background:transparent!important;color:#2f2a24!important}
+html[data-theme="eyecare"] .chip,html[data-theme="eyecare"] .pchip,html[data-theme="eyecare"] .tchip,html[data-theme="eyecare"] .platform-chip,html[data-theme="eyecare"] .qm-pill,html[data-theme="eyecare"] .tk-tool,html[data-theme="eyecare"] .ai-tool,html[data-theme="eyecare"] .trust-card,html[data-theme="eyecare"] nav,html[data-theme="eyecare"] .nav,html[data-theme="eyecare"] .menu-panel,html[data-theme="eyecare"] .qm-panel,html[data-theme="eyecare"] .qm-strip{background:#faf3e3!important;color:#2f2a24!important;border-color:rgba(120,90,40,.20)!important}
+html[data-theme="eyecare"] button:not(#goBtn):not(#searchBtn){background:#f7f0df!important;color:#2f2a24!important;border-color:rgba(120,90,40,.22)!important}
+html[data-theme="eyecare"] #mainNav .tmenu-panel,html[data-theme="eyecare"] .tmenu .tmenu-panel,html[data-theme="eyecare"] #mainNav .hmenu-panel,html[data-theme="eyecare"] .hmenu .hmenu-panel,html[data-theme="eyecare"] .asst-panel,html[data-theme="eyecare"] .menu-panel{background:#fdf8ec!important;box-shadow:0 18px 40px rgba(101,67,20,.22)!important}
+html[data-theme="eyecare"] #qgPageBlur{background:rgba(244,238,225,.30)}
+html[data-theme="eyecare"] body::before{display:none!important}
+/* Video par eye-care NAHI: player, iframe aur video asal rang mein */
+html[data-theme="eyecare"] video,html[data-theme="eyecare"] .player-frame,html[data-theme="eyecare"] .player-frame iframe,html[data-theme="eyecare"] .player-box,html[data-theme="eyecare"] iframe,html[data-theme="eyecare"] embed,html[data-theme="eyecare"] object{filter:none!important;background:#000!important;color-scheme:normal}
+html[data-theme="eyecare"] .player-frame{background:#000!important}
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style id="qg-cloud-branding">
+/* Owner 2026-12-25: official branding = cloud/play/download logo,
+   Sora ExtraBold, white + navy + electric blue + purple (reference
+   design). Sirf UI/styling — functionality bilkul same. */
+:root{--qg-blue:#2563eb;--qg-electric:#0ea5e9;--qg-purple:#9333ea;--qg-navy:#0a1f44;
+  --qg-grad:linear-gradient(90deg,#2563eb,#7c3aed 60%,#a855f7)}
+html[data-theme="light"]{--accent:#2563eb!important;--accent2:#9333ea!important;--text:#0a1f44!important;--muted:#47597a!important;--bg:#ffffff!important;--bg2:#eef4ff!important;--card:#ffffff!important;--line:#dbe6fb!important}
+html[data-theme="dark"]{--accent:#38bdf8!important;--accent2:#a855f7!important}
+body{font-family:"Sora",-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important}
+h1,h2,h3,.logo,.flogo,.btn,.nav-link{font-family:"Sora",sans-serif!important}
+h1,h2,.logo,.flogo{font-weight:800!important;letter-spacing:-.02em}
+html[data-theme="light"] body{background:#fff!important;background-image:radial-gradient(900px 480px at 85% -60px,rgba(147,51,234,.16),transparent 60%),radial-gradient(800px 460px at -10% 120px,rgba(37,99,235,.14),transparent 60%)!important;background-repeat:no-repeat!important}
+html[data-theme="dark"] body{background-image:radial-gradient(900px 480px at 85% -60px,rgba(147,51,234,.22),transparent 60%),radial-gradient(800px 460px at -10% 120px,rgba(37,99,235,.20),transparent 60%)!important;background-repeat:no-repeat!important}
+/* floating pill header jaisa reference */
+header{background:transparent!important;border-bottom:0!important}
+header .nav{margin-top:12px!important;padding:10px 18px!important;border-radius:22px!important;
+  border:1px solid var(--line)!important;box-shadow:0 14px 38px rgba(37,99,235,.14)!important}
+html[data-theme="light"] header .nav{background:rgba(255,255,255,.92)!important}
+html[data-theme="dark"] header .nav{background:rgba(46,46,46,.94)!important}
+html[data-theme="eyecare"] header .nav{background:rgba(251,246,234,.95)!important}
+.logo img,.flogo img{width:46px!important;height:46px!important;border-radius:13px!important;box-shadow:0 8px 20px rgba(37,99,235,.35)}
+.logo{font-size:1.65rem!important}
+.logo .wm .q,.flogo .wm .q,.qgsc-bwm .q{background:var(--qg-grad);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.logo .tagline{font-size:.62rem!important;font-weight:600!important;color:var(--muted)!important;letter-spacing:.01em}
+.nav-link.on{color:var(--qg-blue)!important;background:rgba(37,99,235,.10)!important;border-radius:999px;padding:7px 14px}
+html[data-theme="dark"] .nav-link.on{color:#7dd3fc!important;background:rgba(56,189,248,.14)!important}
+/* hero */
+.hero-pill{display:inline-block;margin:30px 0 14px;padding:7px 16px;border-radius:999px;
+  background:rgba(16,185,129,.12);color:#059669;font-weight:700;font-size:.9rem;border:1px solid rgba(16,185,129,.35)}
+html[data-theme="dark"] .hero-pill{color:#34d399}
+.hero-h{font-size:clamp(2.1rem,5.4vw,3.6rem)!important;line-height:1.08!important;text-align:left!important;margin-top:6px!important;color:var(--text)!important}
+.hero-grad{background:var(--qg-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{text-align:left!important;margin-left:0!important;font-size:1.08rem!important;max-width:620px!important}
+.hero-art{display:none}
+@media(min-width:1024px){
+  .hero-art{display:block;position:absolute;top:128px;right:max(10px,calc(50% - 600px));width:330px;z-index:0;
+    border-radius:64px;transform:rotate(-3deg);filter:drop-shadow(0 34px 44px rgba(124,58,237,.42));pointer-events:none}
+  .hero-h,.hero-sub{max-width:700px!important;position:relative;z-index:1}
+  .grab{max-width:760px!important;position:relative;z-index:1}
+}
+/* download box glow */
+.grab{border-radius:24px!important;border:2px solid transparent!important;
+  background:linear-gradient(var(--card),var(--card)) padding-box,var(--qg-grad) border-box!important;
+  box-shadow:0 20px 46px rgba(124,58,237,.20)!important}
+.btn,#goBtn{background:var(--qg-grad)!important;border-radius:999px!important;font-weight:800!important;
+  box-shadow:0 12px 28px rgba(124,58,237,.38)!important}
+.grab input{border-radius:999px!important}
+.pchip{border-radius:16px!important;font-weight:700!important}
+html[data-theme="light"] .pchip{background:#fff!important;border:1px solid #dbe6fb!important;box-shadow:0 6px 16px rgba(37,99,235,.08)}
+.tchip b{color:#059669!important}
+.plan-pill{background:rgba(16,185,129,.14)!important;color:#059669!important;font-weight:700!important}
+
+/* branding fixes: gradient text har theme mein, nav strip saaf, toggle pill */
+html[data-theme] .hero-grad,html[data-theme] .logo .wm .q,html[data-theme] .flogo .wm .q,html[data-theme] .qgsc-bwm .q{background:var(--qg-grad)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important}
+#mainNav,header nav{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-theme] .view-toggle{background:transparent!important;border:0!important;box-shadow:none!important}
+.view-toggle{background:transparent!important;border:0!important;box-shadow:none!important;text-align:left!important;margin:14px 0 0!important;position:relative;z-index:2}
 </style>
