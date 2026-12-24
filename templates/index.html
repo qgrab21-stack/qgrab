@@ -508,7 +508,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=2">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=1">
 </head>
 <body>
 <div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#212121;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
@@ -522,7 +522,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 <header>
   <div class="wrap nav">
     <div class="brand-side">
-      <a class="logo" href="/"><img src="/static/icons/qgrab-cloud-logo.svg?v=20261225" alt="QGrab logo"><span class="brand-text"><span class="wm"><span class="q">Q</span>Grab</span><span class="tagline">One Platform. Endless Possibilities.</span></span></a>
+      <a class="logo" href="/"><img src="/static/icons/qgrab-cloud-logo.png?v=20261225" alt="QGrab logo"><span class="brand-text"><span class="wm"><span class="q">Q</span>Grab</span><span class="tagline">One Platform. Endless Possibilities.</span></span></a>
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
@@ -554,7 +554,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     <div class="hero-pedestal hero-pedestal-top"></div>
     <div class="hero-pedestal hero-pedestal-bottom"></div>
     <span class="hero-spark hero-spark-a"></span><span class="hero-spark hero-spark-b"></span>
-    <img class="hero-art" src="/static/icons/qgrab-cloud-logo.svg?v=20261225" alt="">
+    <img class="hero-art" src="/static/icons/qgrab-cloud-logo.png?v=20261225" alt="">
   </div>
   <h1 class="hero-h">One Platform.<br><span class="hero-grad">Endless Possibilities.</span></h1>
   <p class="hero-sub">Download videos and access powerful social media tools — all in one place.</p>
@@ -2352,60 +2352,7 @@ else if(tool==='imgPdf'){
 ws.innerHTML='<strong style="font-size:15px;">📄 Image to PDF</strong><p style="font-size:12.5px;color:#94a3b8;">Photos select karo, PDF save ho jayegi.</p><div class="qm-row"><input type="file" id="qmPdfFiles" accept="image/*" multiple class="qm-input"><button type="button" class="qm-btn" id="qmPdfBtn">Create PDF</button></div>';
 document.getElementById('qmPdfBtn').onclick=function(){var files=Array.from(document.getElementById('qmPdfFiles').files);if(!files.length)return alert('Photo select karo!');
 var win=window.open('','_blank');var imgs=files.map(function(f){return '<div style="page-break-after:always;text-align:center;"><img src="'+URL.createObjectURL(f)+'" style="max-width:100%;max-height:95vh;"></div>';}).join('');
-win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script>
-<script>
-(function () {
-  var input = document.getElementById('urlInput');
-  var paste = document.getElementById('qgPasteBtn');
-  var voice = document.getElementById('qgVoiceBtn');
-  var status = document.getElementById('qgInputStatus');
-  if (!input) return;
-  if (paste) paste.addEventListener('click', async function () {
-    try {
-      var text = await navigator.clipboard.readText();
-      if (!text) { if (status) status.textContent = 'Clipboard is empty.'; return; }
-      input.value = text.trim();
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.focus();
-      if (status) status.textContent = 'Link pasted.';
-    } catch (e) {
-      if (status) status.textContent = 'Clipboard permission was not available. Paste directly into the link field.';
-      input.focus();
-    }
-  });
-  if (voice) {
-    var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) {
-      voice.addEventListener('click', function () {
-        if (status) status.textContent = 'Voice input is not supported in this browser. Type or paste the link instead.';
-      });
-    } else {
-      var recognition = null;
-      voice.addEventListener('click', function () {
-        if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; voice.classList.remove('is-listening'); return; }
-        recognition = new Speech();
-        recognition.lang = document.documentElement.lang || 'en-US';
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-        recognition.onresult = function (event) {
-          var spoken = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
-          if (spoken) {
-            var match = spoken.match(/https?:\/\/\S+/i);
-            input.value = (match ? match[0] : spoken).replace(/[.,!?]+$/, '');
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            if (status) status.textContent = 'Voice input added. Check the link before downloading.';
-          }
-        };
-        recognition.onerror = function () { if (status) status.textContent = 'Voice input could not start. Please type or paste the link.'; };
-        recognition.onend = function () { voice.classList.remove('is-listening'); recognition = null; };
-        try { recognition.start(); voice.classList.add('is-listening'); if (status) status.textContent = 'Listening for a video link.'; }
-        catch (e) { voice.classList.remove('is-listening'); recognition = null; }
-      });
-    }
-  }
-})();
-</script>
-</body></html>');win.document.close();};
+win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}\<\/script></body></html>');win.document.close();};
 }
 else if(tool==='wifiQr'){
 ws.innerHTML='<strong style="font-size:15px;">📶 Wi-Fi QR Maker</strong><div class="qm-row"><input type="text" id="qmWifiSsid" placeholder="Wi-Fi naam ya URL" class="qm-input"><input type="text" id="qmWifiPass" placeholder="Wi-Fi password (URL ke liye khali)" class="qm-input"><button type="button" class="qm-btn" id="qmWifiBtn">Generate QR</button></div><div id="qmWifiRes" style="display:none;align-items:center;gap:14px;"><img id="qmWifiImg" style="width:150px;height:150px;background:#fff;padding:6px;border-radius:12px;" alt="QR"><a id="qmWifiDl" class="qm-btn" style="text-decoration:none;" target="_blank" download="QGrab-WiFi-QR.png">Download PNG</a></div>';
@@ -2511,6 +2458,64 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 </script>
+<script id="qgrab-input-enhancements">
+(function () {
+  function initQGrabInput() {
+    var input = document.getElementById('urlInput');
+    var paste = document.getElementById('qgPasteBtn');
+    var voice = document.getElementById('qgVoiceBtn');
+    var status = document.getElementById('qgInputStatus');
+    if (!input) return;
+
+    if (paste && !paste.dataset.bound) {
+      paste.dataset.bound = '1';
+      paste.addEventListener('click', async function () {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('clipboard unavailable');
+          var value = await navigator.clipboard.readText();
+          if (!value) { if (status) status.textContent = 'Clipboard is empty.'; return; }
+          input.value = value.trim();
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.focus();
+          if (status) status.textContent = 'Link pasted.';
+        } catch (err) {
+          if (status) status.textContent = 'Paste permission unavailable. Use Ctrl+V in the link field.';
+          input.focus();
+        }
+      });
+    }
+
+    if (voice && !voice.dataset.bound) {
+      voice.dataset.bound = '1';
+      var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      voice.addEventListener('click', function () {
+        if (!SpeechRecognition) {
+          if (status) status.textContent = 'Voice input is not supported in this browser.';
+          return;
+        }
+        var recognition = new SpeechRecognition();
+        recognition.lang = document.documentElement.lang || 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = function (event) {
+          var spoken = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
+          if (spoken) {
+            input.value = spoken.trim();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            if (status) status.textContent = 'Voice text added. Check the link before downloading.';
+          }
+        };
+        recognition.onerror = function () { if (status) status.textContent = 'Voice input could not start. Please type or paste the link.'; };
+        try { recognition.start(); if (status) status.textContent = 'Listening...'; }
+        catch (err) { if (status) status.textContent = 'Voice input could not start.'; }
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initQGrabInput);
+  else initQGrabInput();
+})();
+</script>
+
 </body>
 <script id="qgrab-repurpose">
 (function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return a.textContent.replace(/^[^A-Za-z0-9]+/,'').localeCompare(c.textContent.replace(/^[^A-Za-z0-9]+/,''));}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmPanel');if(!panel)return;panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.json();out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
