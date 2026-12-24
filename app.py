@@ -7904,7 +7904,9 @@ def api_support_inbox():
 REPORTS_FILE = os.path.join(DATA_DIR, "reports.json")
 
 REPORT_CATEGORIES = ("broken_download", "wrong_content", "bug",
-                     "other")
+                     "slow_download", "wrong_quality", "no_audio",
+                     "unsupported_link", "page_not_loading",
+                     "tool_not_working", "other")
 MAX_REPORT_TEXT = 1000
 
 MAX_STORED_REPORTS = 500
@@ -7948,16 +7950,25 @@ def _save_reports(reports):
 
 @app.route("/api/report", methods=["POST"])
 def api_report():
-    """Store one problem report. Body: {"category", "message",
-    "page"?}. Answers 200 {"ok"} · 400 invalid_request ·
+    """Store one problem report. Body: {"categories" (list, one
+    or more) or legacy "category", "message", "page"?}. Answers 200 {"ok"} · 400 invalid_request ·
     429 rate_limited (the support limiter's spirit: a handful
     per IP per day, kept in the same hit table) ·
     500 save_failed."""
     data = request.get_json(silent=True) or {}
-    category = str(data.get("category") or "").strip().lower()
+    raw_categories = data.get("categories")
+    if not isinstance(raw_categories, list):
+        raw_categories = [data.get("category")]
+    categories = []
+    for _c in raw_categories:
+        _c = str(_c or "").strip().lower()
+        if _c and _c not in categories:
+            categories.append(_c)
+    category = categories[0] if categories else ""
     message = str(data.get("message") or "").strip()
     page = str(data.get("page") or "").strip()[:200]
-    if category not in REPORT_CATEGORIES \
+    if not categories or any(c not in REPORT_CATEGORIES
+                             for c in categories) \
             or not 3 <= len(message) <= MAX_REPORT_TEXT:
         return jsonify({"error": "invalid_request"}), 400
     ip = _client_ip()
@@ -7966,6 +7977,7 @@ def api_report():
     entry = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "category": category,
+        "categories": categories,
         "message": message,
         "page": page,
     }
