@@ -83,3 +83,7 @@ CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --worker-cla
 COPY bgutil-server ./bgutil-server
 
 COPY --from=denoland/deno:bin-2.5.6 /deno /usr/local/bin/deno
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libjpeg62-turbo libgif7 librsvg2-2 && rm -rf /var/lib/apt/lists/* && chown -R appuser:appuser /app/bgutil-server
+USER appuser
