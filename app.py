@@ -314,7 +314,7 @@ _load_yt_cookies()
 # change via QGRAB_YT_PLAYER_CLIENTS (comma list; "default" =
 # yt-dlp's own client set), e.g. "default,mweb" once a PO-token
 # provider is running.
-YOUTUBE_CLIENT_CASCADE = (None, "android_vr", "tv_downgraded")
+YOUTUBE_CLIENT_CASCADE = (None, "android_vr", "ios", "mweb", "android", "tv_downgraded")
 
 
 def _youtube_client_cascade():
