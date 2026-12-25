@@ -677,3 +677,21 @@ html[data-theme] body header #mainNav a.qg-nav-cta,html[data-theme] body header 
 .qg-report-opt:has(input:checked){border-color:#2563eb;background:rgba(37,99,235,.08)}
 @media (max-width:640px){.qg-report-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qg-report-opt{padding:10px;font-size:.86rem;gap:7px}}
 @media (max-width:380px){.qg-report-grid{grid-template-columns:1fr}}
+
+/* ===== 2026-12-26 fix: result card + panels follow theme =====
+   Wajah: --q-* variables sirf dark values par lock thay, is liye
+   Light mode mein bhi download result card kaala (night) aata tha.
+   Ab har theme ke apne --q-* hain aur result/fmt/ai rows saaf hain. */
+html[data-theme="light"]{--q-bg:#ffffff;--q-surface:#ffffff;--q-card:#f8fafc;--q-card-hover:#eef4ff;--q-border:#dbe6fb;--q-text:#0a1f44;--q-muted:#47597a}
+html[data-theme="eyecare"]{--q-bg:#f7ead1;--q-surface:#fffaf0;--q-card:#fdf6e9;--q-card-hover:#f7f0df;--q-border:#e3d0ab;--q-text:#2f2a24;--q-muted:#6f6353}
+html[data-theme="dark"]{--q-bg:#212121;--q-surface:rgba(42,42,42,.95);--q-card:#2e2e2e;--q-card-hover:#383838;--q-border:rgba(255,255,255,.14);--q-text:#ececec;--q-muted:#b8b8b8}
+:root:root body #result{background:var(--q-surface)!important;color:var(--q-text)!important;border:1px solid var(--q-border)!important;box-shadow:0 14px 36px rgba(37,99,235,.12)!important}
+:root:root body #result .vid-head h2,:root:root body #result h3,:root:root body #result .q{color:var(--q-text)!important}
+:root:root body #result .meta,:root:root body #result .d,:root:root body #result .fmt .d{color:var(--q-muted)!important}
+:root:root body #result .fmt{background:var(--q-card)!important;border:1px solid var(--q-border)!important;color:var(--q-text)!important}
+:root:root body #result .fmt a{background:#16a34a!important;color:#fff!important}
+:root:root body #video-ai-tools{background:var(--q-surface)!important;border:1px solid var(--q-border)!important;color:var(--q-text)!important}
+:root:root body .ai-row,:root:root body .tk-chip,:root:root body .tk-act{background:var(--q-card)!important;border:1px solid var(--q-border)!important;color:var(--q-text)!important}
+:root:root body .ai-panel,:root:root body .tk-card{background:var(--q-surface)!important;color:var(--q-text)!important;border:1px solid var(--q-border)!important}
+html[data-theme="light"] body #script-prompt,html[data-theme="light"] body #search-videos,html[data-theme="light"] body #how,html[data-theme="light"] body #faq,html[data-theme="light"] body #install,html[data-theme="light"] body #pc,html[data-theme="light"] body #invite{background:#ffffff!important;color:#0a1f44!important;border:1px solid #dbe6fb!important}
+html[data-theme="eyecare"] body #script-prompt,html[data-theme="eyecare"] body #search-videos,html[data-theme="eyecare"] body #how,html[data-theme="eyecare"] body #faq,html[data-theme="eyecare"] body #install,html[data-theme="eyecare"] body #pc,html[data-theme="eyecare"] body #invite{background:#fffaf0!important;color:#2f2a24!important;border:1px solid #e3d0ab!important}
