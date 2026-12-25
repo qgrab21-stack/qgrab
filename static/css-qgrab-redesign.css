@@ -4,7 +4,7 @@
 :root { --qg-ink:#0b1446; --qg-text:#28355f; --qg-surface:#fff; --qg-glass:rgba(255,255,255,.86); --qg-line:#dde2fb;
   --qg-chip:#eef1ff; --qg-grad:linear-gradient(100deg,#0a6cff 0%,#3b3cf0 50%,#b51ee8 100%);
   --qg-font:'Plus Jakarta Sans',Sora,Inter,system-ui,-apple-system,'Segoe UI',sans-serif; }
-html:not([data-theme="light"]) { --qg-ink:#f4f6ff; --qg-text:#c3cbe8; --qg-surface:#171b34; --qg-glass:rgba(23,27,52,.88); --qg-line:#323a66; --qg-chip:#222848; }
+html[data-theme="dark"] { --qg-ink:#f4f6ff; --qg-text:#c3cbe8; --qg-surface:#171b34; --qg-glass:rgba(23,27,52,.88); --qg-line:#323a66; --qg-chip:#222848; }
 html[data-theme="light"] { --bg:#f5f7ff; --bg2:#edf1ff; --card:rgba(255,255,255,.92); --line:#dfe5ff; --text:#111b42; --muted:#526080; --accent:#1769ff; --accent2:#8b20f5; color-scheme:light; }
 html[data-theme="light"] body { background:
    radial-gradient(ellipse 34rem 20rem at 0% 0%,rgba(0,178,255,.55),transparent 70%),
@@ -30,7 +30,7 @@ body { font-family:var(--qg-font); }
 /* Hero */:root:root body > .wrap { width:100%!important; max-width:1600px!important; margin:0 auto!important; padding-left:clamp(16px,4.3vw,72px)!important; padding-right:clamp(16px,4.3vw,72px)!important; position:relative!important; }
 :root:root .view-toggle { position:absolute!important; width:1px!important; height:1px!important; overflow:hidden!important; clip-path:inset(50%)!important; }
 :root:root body .hero-pill { position:relative!important; z-index:2!important; display:inline-flex!important; margin:46px 0 22px!important; padding:11px 22px!important; border-radius:999px!important; font-size:1.05rem!important; font-weight:800!important; color:#067a55!important; background:#d5f8ea!important; border:2px solid #9be8ca!important; }
-html:root:root:not([data-theme="light"]) body .hero-pill { background:#0e3b31!important; color:#7ff0c6!important; border-color:#1d6b54!important; }
+html:root:root[data-theme="dark"] body .hero-pill { background:#0e3b31!important; color:#7ff0c6!important; border-color:#1d6b54!important; }
 :root:root body .hero-h { position:relative!important; z-index:2!important; max-width:none!important; margin:0!important; text-align:left!important; font:800 clamp(2.4rem,6vw,6.1rem)/1.03 var(--qg-font)!important; letter-spacing:-.045em!important; color:var(--qg-ink)!important; }
 :root:root body .hero-grad { display:inline-block!important; padding-bottom:12px!important; background:var(--qg-grad)!important; -webkit-background-clip:text!important; background-clip:text!important; color:transparent!important; position:relative!important; }
 :root:root body .hero-sub { position:relative!important; z-index:2!important; max-width:none!important; margin:18px 0 0!important; text-align:left!important; color:var(--qg-text)!important; font-size:clamp(1rem,1.55vw,1.55rem)!important; font-weight:600!important; letter-spacing:-.02em!important; }
@@ -188,3 +188,34 @@ html[data-theme="light"] .foot-col h3 { color:#17264c; }
 
 /* Logo + showcase center fix 2026-12-25 */
 :root:root body .wrap section.qgsc{width:min(100%,1100px)!important;margin-left:auto!important;margin-right:auto!important;}
+
+
+/* Eye Care fix 2026-12-25: eyecare dark NAHI hai. Pehle
+   not(light) ki wajah se eyecare ko dark rang mil rahe thay —
+   safed heading cream background par ghayab, header/chips kaale.
+   Ab eyecare ke apne warm rang hain, text saaf parha jata hai. */
+html[data-theme="eyecare"] { --qg-ink:#2f2a24; --qg-text:#5c5040;
+  --qg-surface:#fffaf0; --qg-glass:rgba(251,246,234,.94);
+  --qg-line:#e3d0ab; --qg-chip:#f7f0df;
+  --bg:#f4eee1; --bg2:#f1e7d2; --card:#fffaf0; --line:#e3d0ab;
+  --text:#2f2a24; --muted:#6f6353; color-scheme:light; }
+html[data-theme="eyecare"] body { background:
+  radial-gradient(ellipse 34rem 20rem at 0% 0%,rgba(217,164,65,.20),transparent 70%),
+  radial-gradient(ellipse 38rem 26rem at 100% 0%,rgba(180,120,60,.16),transparent 72%),
+  linear-gradient(180deg,#f6efe0,#fbf6ea 70%,#f4eee1); color:#2f2a24; }
+html[data-theme="eyecare"] .hmenu-panel, html[data-theme="eyecare"] .tmenu-panel {
+  color:#2f2a24; background:#fdf8ec; border:1px solid #e3d0ab;
+  border-radius:17px; box-shadow:0 18px 45px rgba(101,67,20,.18); }
+html[data-theme="eyecare"] .tmenu-panel a, html[data-theme="eyecare"] .hmenu-panel a { color:#3b332a; }
+html[data-theme="eyecare"] .tmenu-panel a:hover, html[data-theme="eyecare"] .hmenu-panel a:hover { background:#f7f0df; color:#8a5a12; }
+html[data-theme="eyecare"] section { scroll-margin-top:90px; }
+html[data-theme="eyecare"] section h2 { color:#2f2a24; }
+html[data-theme="eyecare"] .feature-card, html[data-theme="eyecare"] .card,
+html[data-theme="eyecare"] .install, html[data-theme="eyecare"] .ai-panel,
+html[data-theme="eyecare"] .tk-card, html[data-theme="eyecare"] .qm-launch-strip {
+  background:#fffaf0; border-color:#e3d0ab; color:#2f2a24;
+  box-shadow:0 12px 34px rgba(101,67,20,.08); }
+html[data-theme="eyecare"] .ai-tool, html[data-theme="eyecare"] .tk-tool,
+html[data-theme="eyecare"] .stab { background:#fffaf0; border-color:#e3d0ab; color:#2f2a24; }
+html[data-theme="eyecare"] footer { border-color:#e3d0ab; }
+html[data-theme="eyecare"] .foot-col h3 { color:#2f2a24; }
