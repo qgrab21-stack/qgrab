@@ -862,7 +862,7 @@ def _invidious_instances():
 
 def _invidious_one(base, video_id):
     data = _http_get_json(
-        f"{base}/api/v1/videos/{video_id}?local=true", timeout=8)
+        f"{base}/api/v1/videos/{video_id}?local=true", timeout=5)
     if data.get("error"):
         raise yt_dlp.utils.DownloadError(
             f"Invidious error via {base}: {data.get('error')}")
@@ -879,11 +879,14 @@ def _invidious_raw(video_id):
     if not instances:
         raise yt_dlp.utils.DownloadError("No Invidious instance configured.")
     last_error = None
-    with ThreadPoolExecutor(max_workers=min(4, len(instances))) as ex:
+    # NOT a `with` block: its shutdown(wait=True) blocked until
+    # the slowest dead instance timed out, even after a win.
+    ex = ThreadPoolExecutor(max_workers=min(3, len(instances)))
+    try:
         futs = {ex.submit(_invidious_one, b, video_id): b
-                for b in instances}
+                for b in instances[:3]}
         try:
-            for fut in as_completed(futs, timeout=12):
+            for fut in as_completed(futs, timeout=6):
                 try:
                     return fut.result()
                 except Exception as e:
@@ -892,6 +895,8 @@ def _invidious_raw(video_id):
                                     futs[fut], e)
         except Exception as e:
             last_error = last_error or e
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     raise last_error or yt_dlp.utils.DownloadError("Invidious failed.")
 
 
@@ -909,7 +914,7 @@ PIPED_INSTANCES = tuple(
 
 
 def _piped_one(base, video_id):
-    data = _http_get_json(f"{base}/streams/{video_id}", timeout=8)
+    data = _http_get_json(f"{base}/streams/{video_id}", timeout=5)
     if data.get("error"):
         raise yt_dlp.utils.DownloadError(
             f"Piped error via {base}: {data.get('error')}")
@@ -997,11 +1002,12 @@ def _extract_info_piped(url):
     if not video_id:
         raise yt_dlp.utils.DownloadError("No video id in that YouTube URL.")
     last_error = None
-    with ThreadPoolExecutor(max_workers=min(4, len(PIPED_INSTANCES))) as ex:
+    ex = ThreadPoolExecutor(max_workers=min(3, len(PIPED_INSTANCES)))
+    try:
         futs = {ex.submit(_piped_one, b, video_id): b
-                for b in PIPED_INSTANCES}
+                for b in PIPED_INSTANCES[:3]}
         try:
-            for fut in as_completed(futs, timeout=12):
+            for fut in as_completed(futs, timeout=6):
                 try:
                     base, data = fut.result()
                     info = _shape_piped_info(base, data, url, video_id)
@@ -1016,6 +1022,8 @@ def _extract_info_piped(url):
                                     futs[fut], e)
         except Exception as e:
             last_error = last_error or e
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     raise last_error or yt_dlp.utils.DownloadError("Piped failed.")
 
 
@@ -1246,6 +1254,16 @@ def _extract_info_cascade(url, deadline=None):
     last_error = None
     no_formats_seen = False
     bot_hits = 0
+    if not _extract_sem.acquire(timeout=8):
+        raise yt_dlp.utils.DownloadError(
+            "Server busy hai, dobara try karo.")
+    try:
+        return _extract_info_uncached_inner(url)
+    finally:
+        _extract_sem.release()
+
+
+def _extract_info_uncached_inner(url):
     if site_of(url) == "youtube":
         # mweb goes first and needs the bgutil provider; on the
         # first request after a deploy it may still be installing.
@@ -1946,7 +1964,7 @@ def _race_routes(url, routes, deadline):
     best = None          # (info, name) low-quality win on grace hold
     grace_until = None
     last_error = None
-    ex = ThreadPoolExecutor(max_workers=min(4, len(routes) or 1))
+    ex = ThreadPoolExecutor(max_workers=min(3, len(routes) or 1))
     try:
         while True:
             now = time.monotonic()
@@ -1966,7 +1984,12 @@ def _race_routes(url, routes, deadline):
                 futures[ex.submit(fn)] = name
             if not futures and not pending:
                 break
-            if now >= deadline and not futures:
+            # HARD deadline (2026-12-26 live timeout fix): return
+            # at the deadline even if routes are still running.
+            # Before, the loop kept polling hung futures past the
+            # deadline until the worker was killed and the browser
+            # got an empty body ("Unexpected end of JSON input").
+            if now >= deadline:
                 break
             if best is not None and grace_until is not None \
                     and now >= grace_until:
@@ -2031,12 +2054,17 @@ def _youtube_routes(url):
     for client in clients:
         if client in wave0:
             spec = {"client": client, "impersonate": False,
-                    "socket_timeout": 8, "extractor_retries": 0}
+                    "socket_timeout": 6, "extractor_retries": 0}
             routes.append((f"yt:{client}", 0.0,
                            lambda s=spec: _extract_attempt(url, s)))
-    routes.append(("invidious", 0.0,
+    # Public resolvers join LATE (4.8 s): each spawns its own
+    # instance race, and running them at t=0 alongside the yt-dlp
+    # clients overloaded the 512 MB instance (live 503/OOM).
+    # With cookies configured the yt-dlp clients normally win
+    # long before these start.
+    routes.append(("invidious", 4.8,
                    lambda: _extract_info_invidious(url)))
-    routes.append(("piped", 0.0, lambda: _extract_info_piped(url)))
+    routes.append(("piped", 4.8, lambda: _extract_info_piped(url)))
     if _cobalt_instances():
         routes.append(("cobalt", 0.6,
                        lambda: _extract_info_cobalt(url)))
@@ -2047,7 +2075,7 @@ def _youtube_routes(url):
     if YT_COOKIEFILE or (os.environ.get("QGRAB_YT_PROXY") or "").strip():
         for client in ("mweb", "android_vr", "tv_downgraded"):
             spec = {"client": client, "impersonate": False,
-                    "socket_timeout": 8, "extractor_retries": 0,
+                    "socket_timeout": 6, "extractor_retries": 0,
                     "use_cookies": False, "use_proxy": False}
             routes.append((f"yt:{client}:nocookie", 0.6,
                            lambda s=spec: _extract_attempt(url, s)))
@@ -2056,14 +2084,14 @@ def _youtube_routes(url):
     for i, client in enumerate(rest):
         delay = 1.2 + (i // 3) * 1.2
         spec = {"client": client, "impersonate": False,
-                "socket_timeout": 8, "extractor_retries": 0}
+                "socket_timeout": 6, "extractor_retries": 0}
         routes.append((f"yt:{client or 'default'}", delay,
                        lambda s=spec: _extract_attempt(url, s)))
     # Impersonated variants (TLS fingerprint of a real Chrome).
     if HAS_IMPERSONATION:
         for i, client in enumerate(("web_safari", "mweb")):
             spec = {"client": client, "impersonate": True,
-                    "socket_timeout": 8, "extractor_retries": 0}
+                    "socket_timeout": 6, "extractor_retries": 0}
             routes.append((f"yt:{client}:chrome", 3.6 + i * 1.2,
                            lambda s=spec: _extract_attempt(url, s)))
     return routes
@@ -2075,13 +2103,13 @@ def _platform_routes(url):
     routes = []
     plan = _ordered_attempts(url)
     for i, spec in enumerate(plan):
-        spec = dict(spec, socket_timeout=8, extractor_retries=0)
+        spec = dict(spec, socket_timeout=6, extractor_retries=0)
         name = "ytdlp:chrome" if spec.get("impersonate") else "ytdlp"
         routes.append((name, i * 1.2,
                        lambda s=spec: _extract_attempt(url, s)))
     if site == "tiktok":
         for i, spec in enumerate(_tiktok_api_attempts(url)):
-            spec = dict(spec, socket_timeout=8, extractor_retries=0)
+            spec = dict(spec, socket_timeout=6, extractor_retries=0)
             routes.append((f"tiktok-api:{i}", 1.2 + i * 1.2,
                            lambda s=spec: _extract_attempt(url, s)))
         routes.append(("tikwm", 0.6,
@@ -2095,7 +2123,7 @@ def _platform_routes(url):
     elif site == "twitter":
         if plan:
             spec = dict(plan[0], twitter_api="syndication",
-                        socket_timeout=8, extractor_retries=0)
+                        socket_timeout=6, extractor_retries=0)
             routes.append(("x-syndication", 0.6,
                            lambda s=spec: _extract_attempt(url, s)))
         routes.append(("fxtwitter", 1.2,
@@ -2105,6 +2133,9 @@ def _platform_routes(url):
                        lambda: _extract_info_cobalt(url)))
     return routes
 
+
+
+_extract_sem = threading.BoundedSemaphore(2)
 
 
 def _extract_info_uncached(url):
@@ -2118,7 +2149,7 @@ def _extract_info_uncached(url):
         # deploy the bgutil provider may still be installing.
         # Wait briefly, but never block the other wave-0 routes
         # for long — they race regardless.
-        _ensure_bgutil(wait_seconds=10)
+        _ensure_bgutil(wait_seconds=4)
         routes = _youtube_routes(url)
     else:
         routes = _platform_routes(url)
@@ -2134,10 +2165,9 @@ def _extract_info_uncached(url):
         app.logger.info(
             "all %d routes failed for %s (%s); round 2 top routes",
             len(routes), url, last_error)
-        time.sleep(2)
         top = [(n, 0.0, f) for n, d, f in routes if d <= 1.2]
         info, result = _race_routes(
-            url, top, time.monotonic() + 6)
+            url, top, time.monotonic() + 5)
         if info is not None:
             return info
         last_error = result or last_error
@@ -7302,7 +7332,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.73"
+APP_VERSION = "2026-12-26.74"
 
 
 @app.route("/api/version", methods=["GET"])
