@@ -403,6 +403,27 @@
   .install .steps-mini{margin-top:14px;color:var(--muted);font-size:.88rem;text-align:left;
            max-width:520px;margin-left:auto;margin-right:auto}
   .install .steps-mini li{margin:4px 0 4px 18px}
+  /* Window/Mac/APK download options menu (owner order 2026-12-25) */
+  .qg-dl-wrap{position:relative;display:inline-block}
+  .qg-dl-arrow{display:inline-block;margin-left:6px;font-size:.72em;line-height:1;
+    vertical-align:middle;transition:transform .2s}
+  .qg-dl-wrap.open .qg-dl-arrow{transform:rotate(180deg)}
+  .qg-dl-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:9999;width:240px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;
+    box-shadow:0 18px 45px rgba(0,0,0,.28);display:none;text-align:left}
+  .qg-dl-menu.open{display:block}
+  .qg-dl-menu .qg-dl-title{display:block;font-size:.78rem;font-weight:800;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--muted);padding:8px 10px 6px}
+  .qg-dl-opt{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;
+    color:var(--text);font-family:inherit;font-size:.96rem;font-weight:700;text-align:left;
+    padding:11px 10px;border-radius:11px;cursor:pointer}
+  .qg-dl-opt:hover,.qg-dl-opt:focus-visible{background:var(--bg2);outline:none}
+  .qg-dl-opt small{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-top:1px}
+  .qg-dl-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);
+    z-index:10000;max-width:min(92vw,520px);background:var(--card);color:var(--text);
+    border:1px solid var(--line);border-radius:14px;padding:13px 16px;font-size:.92rem;
+    box-shadow:0 18px 45px rgba(0,0,0,.30);opacity:0;pointer-events:none;transition:.25s}
+  .qg-dl-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   footer{border-top:1px solid var(--line);margin-top:56px;padding:38px 0 30px;
          color:var(--muted);font-size:.88rem}
@@ -534,7 +555,15 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <a class="nav-link js-invite" href="#invite">Invite</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
-        <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app">⬇ Window/Mac/APK Download</a>
+        <span class="qg-dl-wrap">
+          <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app" aria-haspopup="menu" aria-expanded="false" aria-controls="qgDownloadMenu">⬇ Window/Mac/APK Download<span class="qg-dl-arrow" aria-hidden="true">▾</span></a>
+          <span class="qg-dl-menu" id="qgDownloadMenu" role="menu" aria-label="Choose download">
+            <span class="qg-dl-title">Konsa download karna hai?</span>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="windows"><span aria-hidden="true">🪟</span><span>Windows<small>Windows PC par install karein</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="mac"><span aria-hidden="true">🍎</span><span>Mac<small>Mac par install karein</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="apk"><span aria-hidden="true">🤖</span><span>APK (Android)<small>Phone par install karein</small></span></button>
+          </span>
+        </span>
       </div>
     </nav>
   </div>
@@ -807,20 +836,61 @@ async function qgPromptInstall() {
   return true;
 }
 installBtn.addEventListener('click', qgPromptInstall);
-/* Window/Mac/APK Download (owner order 2026-12-25): auto-detect device.
-   Android phone -> app install prompt; Windows Chrome/Edge -> Windows
-   app install prompt; iPhone/other (no prompt available) -> scroll to
-   the install guide. There is no separate .apk/.exe file; QGrab
-   installs as a PWA app on both. */
+/* Window/Mac/APK Download options (owner order 2026-12-25):
+   Button click par pehle options aate hain - Windows, Mac ya APK.
+   Jo option select ho, usi ke hisaab se install hota hai. QGrab ki
+   alag .exe/.dmg/.apk file nahi hai; ye PWA app hai jo browser se
+   asal app ki tarah install hoti hai, is liye jahan browser install
+   prompt deta hai wahan wahi khulta hai, warna us platform ki guide
+   toast + neeche Install section mein dikhai jati hai. */
 const qgAppBtn = document.getElementById('qgAppDownloadBtn');
-if (qgAppBtn) {
-  const ua = navigator.userAgent || '';
-  if (/Android/i.test(ua)) qgAppBtn.title = 'Install QGrab app on your phone';
-  else if (/Windows/i.test(ua)) qgAppBtn.title = 'Install QGrab app on Windows';
-  else if (/iPhone|iPad|iPod/i.test(ua)) qgAppBtn.title = 'Add QGrab to your Home Screen';
-  qgAppBtn.addEventListener('click', async (e) => {
-    if (deferredInstall) { e.preventDefault(); await qgPromptInstall(); }
-    /* no prompt: default href scrolls to #install guide */
+const qgDlMenu = document.getElementById('qgDownloadMenu');
+function qgDlCloseMenu() {
+  if (qgDlMenu) qgDlMenu.classList.remove('open');
+  if (qgAppBtn && qgAppBtn.parentElement) qgAppBtn.parentElement.classList.remove('open');
+  if (qgAppBtn) qgAppBtn.setAttribute('aria-expanded', 'false');
+}
+function qgDlToast(msg) {
+  let t = document.getElementById('qgDlToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'qgDlToast';
+    t.className = 'qg-dl-toast';
+    t.setAttribute('role', 'status');
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._qgTimer);
+  t._qgTimer = setTimeout(() => t.classList.remove('show'), 7000);
+}
+async function qgDlChoose(platform) {
+  qgDlCloseMenu();
+  if (deferredInstall) { await qgPromptInstall(); return; }
+  const guides = {
+    windows: 'Windows: Chrome/Edge ke menu (⋯) mein jayein, phir Apps → Install QGrab select karein.',
+    mac: 'Mac: Chrome menu (⋮) → Save and share → Install QGrab, ya Safari mein Share → Add to Dock karein.',
+    apk: 'Android: Chrome menu (⋮) → Install app / Add to Home screen select karein.'
+  };
+  qgDlToast(guides[platform] || guides.windows);
+  const sec = document.getElementById('install');
+  if (sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+if (qgAppBtn && qgDlMenu) {
+  qgAppBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    const open = qgDlMenu.classList.toggle('open');
+    if (qgAppBtn.parentElement) qgAppBtn.parentElement.classList.toggle('open', open);
+    qgAppBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  qgDlMenu.querySelectorAll('[data-qg-platform]').forEach((opt) => {
+    opt.addEventListener('click', () => qgDlChoose(opt.getAttribute('data-qg-platform')));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.qg-dl-wrap')) qgDlCloseMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') qgDlCloseMenu();
   });
 }
 window.addEventListener('appinstalled', () => {
