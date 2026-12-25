@@ -79,3 +79,5 @@ USER appuser
 #     freezes of 2026-11-08 (the app-level half of that fix, the
 #     download-slot gate, lives in app.py).
 CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --worker-class gthread --threads 8 --timeout 600 --graceful-timeout 30 --worker-tmp-dir /dev/shm --max-requests 250 --max-requests-jitter 50 --access-logfile - app:app"]
+
+COPY bgutil-server ./bgutil-server
