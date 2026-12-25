@@ -13,8 +13,8 @@
      group LEFT (logo + "QGrab" wordmark) and the day/night
      toggle + language menu together
      as ONE cluster in the RIGHT corner. NO center slot and NO
-     "Update App" button in the header at all — Update App
-     lives only at the BOTTOM of the page (the footer copy).
+     update button anywhere at all — since 2026-12-26 updates
+     announce themselves with a bottom-left popup instead.
      .nav itself is defined per page (a wrapping flex row,
      gap >= 16px, justify-content:space-between); the slots
      are shared by every page with the full header, so they
@@ -241,14 +241,6 @@
   /* "this takes about 2-3 minutes" toast: shown when a job
      starts, fades itself after ~5s, informational only — it
      never blocks or gates the result */
-  /* "Update App" footer button: asks /api/version and
-     refreshes the installed app's shell on demand — the logic
-     lives in _appupdatejs.html. */
-  .app-update-foot{background:var(--bg2);border:1px solid var(--line);
-    color:var(--text);border-radius:9px;font-weight:700;font-size:.9rem;
-    padding:9px 16px;cursor:pointer;font-family:inherit}
-  .app-update-foot:active{transform:scale(.98)}
-  .app-update-foot:disabled{opacity:.6;cursor:default}
   .sp-toast{display:none;position:fixed;left:50%;bottom:22px;
     transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);
     background:var(--card);color:var(--text);border:1px solid var(--line);

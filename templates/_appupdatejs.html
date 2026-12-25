@@ -1,125 +1,211 @@
-{# "Update App" button logic — the on-demand refresh for the
-   installed PWA, included on every page that carries the
-   footer (home, platform, tool pages). Its toast hides itself
-   after a few seconds — the site's established .sp-toast
-   behaviour. #}
+{# Automatic update popup — owner's order 2026-12-26: the bottom
+   "Update App" button is REMOVED. When a new version comes, an
+   SMS-style popup appears by itself at the bottom-left corner,
+   exactly like the copy/paste popup ("Link copied to clipboard").
+   Included on every page that carries the footer. #}
 <script>
-/* --- "Update App" button (footer only — the owner's order
-   2026-11-08.11 removed the header twin; the bottom copy is
-   the one and only Update App button) ---
-   The installed PWA's on-demand refresh, the owner's model: a
-   user who presses Update gets today's version immediately; a
-   user who never presses is never disturbed. The press fetches
-   /api/version with cache:"no-store" (the endpoint itself is
-   also served no-store) and compares it with the version this
-   browser last recorded (localStorage "qgrab_app_version"):
-   - equal  -> a toast says the app is already latest; no reload.
-   - differ -> the service worker is asked to update, EVERY
-     Cache Storage entry is deleted (the shell cache name is
-     static — "qgrab-shell-v7" — so clearing is what guarantees
-     the reload cannot be answered by the old shell), the new
-     version is recorded, a one-shot sessionStorage flag is set,
-     and the page reloads; on the way back in, the flag produces
-     the "App updated" toast and is cleared.
-   - fetch fails (offline) -> a toast explains, button restored.
-   Feedback reuses the site's .sp-toast styling/mechanism: the
-   SP section's own #spToast element when the page has one, a
-   same-class element created on the fly when it does not
-   (platform pages). No timers count anything down — the toast
-   simply hides itself after a few seconds. */
+/* --- Automatic update popup (no button anywhere) ---
+   The page quietly asks /api/version (no-store, so the answer is
+   always fresh) shortly after load, every 15 minutes while open,
+   and when the tab/app comes back to the front. It compares with
+   the version this browser last recorded
+   (localStorage "qgrab_app_version"):
+   - no recorded version (first visit) -> record it silently,
+     no popup; a new visitor is never told to "update".
+   - same version -> nothing happens, user is not disturbed.
+   - different version -> bottom-left black popup, copy/paste
+     style: "A new QGrab update is available" + Update button.
+     Tapping Update asks the service worker to update, clears
+     every Cache Storage entry (so the reload cannot be answered
+     by the old shell), records the new version and reloads; on
+     the way back in a corner toast says the app is updated.
+     Tapping x hides it for this session only — next visit it
+     comes again until the update is taken.
+   IMPORTANT for every future release: bump APP_VERSION in
+   app.py, otherwise no popup can ever appear. */
 (function () {
-  var footBtn = document.getElementById('appUpdateBtn');
+  var pendingVersion = null;
+  var checking = false;
+  var busy = false;
+  var lastCheck = 0;
+  var popup = null;
 
-  var toastTimer = null;
-  function toastEl() {
-    var t = document.getElementById('spToast') ||
-            document.getElementById('appToast');
+  function storeGet(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return null; }
+  }
+  function storeSet(k, v) {
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+  function sessGet(k) {
+    try { return window.sessionStorage.getItem(k); } catch (e) { return null; }
+  }
+  function sessSet(k, v) {
+    try { window.sessionStorage.setItem(k, v); } catch (e) {}
+  }
+  function sessDel(k) {
+    try { window.sessionStorage.removeItem(k); } catch (e) {}
+  }
+
+  /* Copy/paste style corner toast (bottom-left, black pill). */
+  function cornerToast(msg) {
+    if (window.qgToast) { window.qgToast(msg); return; }
+    var t = document.getElementById('qgUpdateToast');
     if (!t && document.body) {
       t = document.createElement('div');
-      t.className = 'sp-toast';
-      t.id = 'appToast';
+      t.id = 'qgUpdateToast';
       t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:18px;bottom:22px;' +
+        'z-index:2147483000;background:#1f1f1f;color:#fff;' +
+        'font:600 .92rem system-ui,-apple-system,"Segoe UI",sans-serif;' +
+        'padding:13px 20px;border-radius:10px;' +
+        'box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;' +
+        'transform:translateY(18px);pointer-events:none;' +
+        'transition:opacity .25s ease,transform .25s ease;' +
+        'max-width:calc(100vw - 36px)';
       document.body.appendChild(t);
     }
-    return t;
-  }
-  function showToast(msg) {
-    var t = toastEl();
     if (!t) return;
     t.textContent = msg;
-    t.style.display = 'block';
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 4500);
+    t.style.opacity = '1';
+    t.style.transform = 'translateY(0)';
+    setTimeout(function () {
+      t.style.opacity = '0';
+      t.style.transform = 'translateY(18px)';
+    }, 3200);
   }
 
   /* Arriving back from an update reload: say so once. */
-  try {
-    if (window.sessionStorage &&
-        window.sessionStorage.getItem('qgrab_just_updated') === '1') {
-      window.sessionStorage.removeItem('qgrab_just_updated');
-      showToast('App updated — you now have the latest version ✔');
-    }
-  } catch (e) { /* storage unavailable: nothing to announce */ }
-
-  var buttons = [];
-  if (footBtn) buttons.push(footBtn);
-  if (!buttons.length) return;
-  var busy = false;
-  function setBusy(on) {
-    busy = on;
-    buttons.forEach(function (b) {
-      b.disabled = on;
-      var span = b.querySelector ? b.querySelector('span') : null;
-      var label = span || b;
-      if (on) {
-        if (!b.dataset.label) b.dataset.label = label.textContent;
-        label.textContent = 'Checking…';
-      } else if (b.dataset.label) {
-        label.textContent = b.dataset.label;
-      }
-    });
+  if (sessGet('qgrab_just_updated') === '1') {
+    sessDel('qgrab_just_updated');
+    setTimeout(function () {
+      cornerToast('App updated — you now have the latest version ✔');
+    }, 600);
   }
-  async function doUpdate() {
-    if (busy) return;
-    setBusy(true);
+
+  function buildPopup() {
+    if (popup || !document.body) return popup;
+    if (!document.getElementById('qgUpdateStyle') && document.head) {
+      var st = document.createElement('style');
+      st.id = 'qgUpdateStyle';
+      /* !important: light-theme rules otherwise wash the black
+         popup white, exactly as they once did the copy toast. */
+      st.textContent =
+        '#qgUpdatePopup{background:#1f1f1f!important;color:#fff!important}' +
+        '#qgUpdatePopup span{color:#fff!important;background:transparent!important}' +
+        'html body #qgUpdatePopup #qgUpdateGo{background:linear-gradient(135deg,#3b82f6,#8b5cf6)!important;' +
+        'color:#fff!important;border:0!important}' +
+        'html body #qgUpdatePopup #qgUpdateLater{background:transparent!important;color:#cbd5e1!important;border:0!important}' +
+        '@media (max-width:560px){#qgUpdatePopup{left:12px!important;' +
+        'right:12px!important;bottom:86px!important;max-width:none!important;' +
+        'font-size:.85rem!important}}';
+      document.head.appendChild(st);
+    }
+    popup = document.createElement('div');
+    popup.id = 'qgUpdatePopup';
+    popup.setAttribute('role', 'status');
+    popup.setAttribute('aria-live', 'polite');
+    popup.style.cssText = 'position:fixed;left:18px;bottom:22px;' +
+      'z-index:2147483000;display:flex;align-items:center;gap:12px;' +
+      'background:#1f1f1f;color:#fff;' +
+      'font:600 .92rem system-ui,-apple-system,"Segoe UI",sans-serif;' +
+      'padding:12px 14px;border-radius:12px;' +
+      'box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;' +
+      'transform:translateY(18px);pointer-events:none;' +
+      'transition:opacity .25s ease,transform .25s ease;' +
+      'max-width:calc(100vw - 36px)';
+    var tx = document.createElement('span');
+    tx.textContent = 'A new QGrab update is available';
+    var go = document.createElement('button');
+    go.type = 'button';
+    go.id = 'qgUpdateGo';
+    go.textContent = 'Update';
+    go.style.cssText = 'background:linear-gradient(135deg,#3b82f6,#8b5cf6);' +
+      'border:0;color:#fff;font:inherit;font-weight:800;cursor:pointer;' +
+      'padding:7px 16px;border-radius:999px;white-space:nowrap';
+    go.addEventListener('click', applyUpdate);
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.id = 'qgUpdateLater';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'Later');
+    x.style.cssText = 'background:none;border:0;color:#cbd5e1;font:inherit;' +
+      'cursor:pointer;padding:2px 4px';
+    x.addEventListener('click', function () {
+      if (pendingVersion) sessSet('qgrab_update_dismissed', pendingVersion);
+      hidePopup();
+    });
+    popup.appendChild(tx);
+    popup.appendChild(go);
+    popup.appendChild(x);
+    document.body.appendChild(popup);
+    return popup;
+  }
+  function showPopup(version) {
+    pendingVersion = version;
+    var p = buildPopup();
+    if (!p) return;
+    void p.offsetWidth;
+    p.style.opacity = '1';
+    p.style.transform = 'translateY(0)';
+    p.style.pointerEvents = 'auto';
+  }
+  function hidePopup() {
+    if (!popup) return;
+    popup.style.opacity = '0';
+    popup.style.transform = 'translateY(18px)';
+    popup.style.pointerEvents = 'none';
+  }
+
+  async function applyUpdate() {
+    if (busy || !pendingVersion) return;
+    busy = true;
+    var go = document.getElementById('qgUpdateGo');
+    if (go) { go.disabled = true; go.textContent = 'Updating…'; }
+    try {
+      if ('serviceWorker' in window.navigator &&
+          window.navigator.serviceWorker.getRegistration) {
+        var reg = await window.navigator.serviceWorker.getRegistration();
+        if (reg && reg.update) await reg.update();
+      }
+    } catch (e) { /* a failed SW poke never blocks the refresh */ }
+    try {
+      if (typeof caches !== 'undefined' && caches.keys) {
+        var keys = await caches.keys();
+        await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }
+    } catch (e) { /* clearing is best-effort, reload decides */ }
+    storeSet('qgrab_app_version', pendingVersion);
+    sessSet('qgrab_just_updated', '1');
+    window.location.reload();
+  }
+
+  async function checkForUpdate() {
+    if (checking || busy) return;
+    var now = Date.now();
+    if (now - lastCheck < 60000) return;
+    checking = true;
+    lastCheck = now;
     try {
       var resp = await fetch('/api/version', { cache: 'no-store' });
-      if (!resp || !resp.ok) throw new Error('bad response');
+      if (!resp || !resp.ok) return;
       var data = await resp.json();
       var version = data && data.version;
-      if (!version) throw new Error('no version');
-      var current = null;
-      try { current = window.localStorage.getItem('qgrab_app_version'); }
-      catch (e) { /* treated as unset: the update path runs */ }
-      if (current === version) {
-        showToast('You already have the latest version.');
-        setBusy(false);
-        return;
-      }
-      try {
-        if ('serviceWorker' in window.navigator &&
-            window.navigator.serviceWorker.getRegistration) {
-          var reg = await window.navigator.serviceWorker.getRegistration();
-          if (reg && reg.update) await reg.update();
-        }
-      } catch (e) { /* a failed SW poke never blocks the refresh */ }
-      try {
-        if (typeof caches !== 'undefined' && caches.keys) {
-          var keys = await caches.keys();
-          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
-        }
-      } catch (e) { /* same: clearing is best-effort, reload decides */ }
-      try {
-        window.localStorage.setItem('qgrab_app_version', version);
-        window.sessionStorage.setItem('qgrab_just_updated', '1');
-      } catch (e) { /* the reload still brings the fresh shell */ }
-      window.location.reload();
-    } catch (e) {
-      showToast("Couldn't check for updates — please check your connection and try again.");
-      setBusy(false);
-    }
+      if (!version) return;
+      var current = storeGet('qgrab_app_version');
+      if (!current) { storeSet('qgrab_app_version', version); return; }
+      if (current === version) return;
+      if (sessGet('qgrab_update_dismissed') === version) return;
+      showPopup(version);
+    } catch (e) { /* offline: stay quiet, next check will retry */ }
+    finally { checking = false; }
   }
-  buttons.forEach(function (b) { b.addEventListener('click', doUpdate); });
+
+  window.qgCheckUpdate = checkForUpdate;
+  setTimeout(checkForUpdate, 1500);
+  setInterval(checkForUpdate, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkForUpdate();
+  });
 })();
 </script>
 <script>
