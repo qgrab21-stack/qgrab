@@ -25,7 +25,7 @@ body { font-family:var(--qg-font); }
 :root:root header .hnav .nav-link, :root:root header .hnav .tmenu-btn { margin:0!important; padding:13px 18px!important; border:0!important; border-radius:999px!important; background:transparent!important; box-shadow:none!important; color:var(--qg-ink)!important; font:700 1.02rem var(--qg-font)!important; white-space:nowrap!important; }
 :root:root header .hnav .nav-link.on, :root:root header .hnav .nav-link:hover, :root:root header .hnav .tmenu-btn:hover { background:var(--qg-chip)!important; color:#3157e8!important; }
 :root:root header .nav-right { display:flex!important; align-items:center!important; gap:12px!important; margin-left:auto!important; }
-:root:root header .theme-toggle, :root:root header .hmenu-btn { width:56px!important; height:56px!important; display:grid!important; place-items:center!important; border-radius:50%!important; color:var(--qg-ink)!important; background:var(--qg-surface)!important; border:2px solid var(--qg-line)!important; }
+:root:root header .theme-toggle { width:56px!important; height:56px!important; display:grid!important; place-items:center!important; border-radius:50%!important; color:var(--qg-ink)!important; background:var(--qg-surface)!important; border:2px solid var(--qg-line)!important; }
 :root:root header .qg-nav-cta { display:inline-flex!important; align-items:center!important; gap:8px!important; min-height:60px!important; padding:0 26px!important; border-radius:22px!important; background:var(--qg-grad)!important; color:#fff!important; font-weight:800!important; white-space:nowrap!important; text-decoration:none!important; box-shadow:0 10px 22px rgba(88,50,230,.3)!important; }
 /* Hero */:root:root body > .wrap { width:100%!important; max-width:1600px!important; margin:0 auto!important; padding-left:clamp(16px,4.3vw,72px)!important; padding-right:clamp(16px,4.3vw,72px)!important; position:relative!important; }
 :root:root .view-toggle { position:absolute!important; width:1px!important; height:1px!important; overflow:hidden!important; clip-path:inset(50%)!important; }
@@ -80,12 +80,12 @@ html:root:root[data-theme="dark"] body .hero-pill { background:#0e3b31!important
 
 
 
-html[data-theme="light"] .hmenu-panel, html[data-theme="light"] .tmenu-panel {
+html[data-theme="light"] .langmenu-panel, html[data-theme="light"] .tmenu-panel {
   color:#17264b; background:rgba(255,255,255,.98); border:1px solid #dfe5fb;
   border-radius:17px; box-shadow:0 18px 45px rgba(32,53,130,.16); backdrop-filter:blur(16px);
 }
-html[data-theme="light"] .tmenu-panel a, html[data-theme="light"] .hmenu-panel a { color:#26365f; }
-html[data-theme="light"] .tmenu-panel a:hover, html[data-theme="light"] .hmenu-panel a:hover { background:#f0f3ff; color:#1858e8; }
+html[data-theme="light"] .tmenu-panel a, html[data-theme="light"] .langmenu-panel a { color:#26365f; }
+html[data-theme="light"] .tmenu-panel a:hover, html[data-theme="light"] .langmenu-panel a:hover { background:#f0f3ff; color:#1858e8; }
 
 
 /* Keep all lower homepage sections visually consistent */
@@ -112,7 +112,7 @@ html[data-theme="light"] .foot-col h3 { color:#17264c; }
 :root:root header .hnav { padding-left:12px!important; gap:0!important; }
 :root:root header .hnav .nav-link, :root:root header .hnav .tmenu-btn { padding:10px!important; font-size:.86rem!important; }
 :root:root header .nav-right { gap:8px!important; }
-:root:root header .theme-toggle, :root:root header .hmenu-btn { width:44px!important; height:44px!important; }
+:root:root header .theme-toggle { width:44px!important; height:44px!important; }
 :root:root header .qg-nav-cta { min-height:46px!important; padding:0 16px!important; font-size:.86rem!important; border-radius:16px!important; }
 :root:root body .wrap .grab { width:66%!important; }
 :root:root body .grab .grab-row { min-height:72px!important; gap:8px!important; }
@@ -203,11 +203,11 @@ html[data-theme="eyecare"] body { background:
   radial-gradient(ellipse 34rem 20rem at 0% 0%,rgba(217,164,65,.20),transparent 70%),
   radial-gradient(ellipse 38rem 26rem at 100% 0%,rgba(180,120,60,.16),transparent 72%),
   linear-gradient(180deg,#f6efe0,#fbf6ea 70%,#f4eee1); color:#2f2a24; }
-html[data-theme="eyecare"] .hmenu-panel, html[data-theme="eyecare"] .tmenu-panel {
+html[data-theme="eyecare"] .langmenu-panel, html[data-theme="eyecare"] .tmenu-panel {
   color:#2f2a24; background:#fdf8ec; border:1px solid #e3d0ab;
   border-radius:17px; box-shadow:0 18px 45px rgba(101,67,20,.18); }
-html[data-theme="eyecare"] .tmenu-panel a, html[data-theme="eyecare"] .hmenu-panel a { color:#3b332a; }
-html[data-theme="eyecare"] .tmenu-panel a:hover, html[data-theme="eyecare"] .hmenu-panel a:hover { background:#f7f0df; color:#8a5a12; }
+html[data-theme="eyecare"] .tmenu-panel a, html[data-theme="eyecare"] .langmenu-panel a { color:#3b332a; }
+html[data-theme="eyecare"] .tmenu-panel a:hover, html[data-theme="eyecare"] .langmenu-panel a:hover { background:#f7f0df; color:#8a5a12; }
 html[data-theme="eyecare"] section { scroll-margin-top:90px; }
 html[data-theme="eyecare"] section h2 { color:#2f2a24; }
 html[data-theme="eyecare"] .feature-card, html[data-theme="eyecare"] .card,
@@ -282,19 +282,19 @@ html[data-theme="eyecare"] body { background:linear-gradient(180deg,#f4eee1,#fbf
 :root:root body.qg-subpage h1.hero-h { font-size:clamp(1.55rem,2.7vw,2.35rem)!important; }
 :root:root body h2 { font-size:clamp(1.12rem,1.9vw,1.32rem)!important; line-height:1.3!important; }
 
-/* Work fix 2026-12-25: dot menu + Download App mobile par screen
+/* Work fix 2026-12-25: language menu + Download App mobile par screen
    se bahir/clip ho rahe thay aur blur layer clicks rok sakti thi.
    Ab panels nav ke neeche full-width khulte hain, header blur se
    upar hai, blur sirf visual hai (clicks nahi rokta). */
 :root:root body header { position:sticky!important; top:0!important; z-index:60!important; }
 :root:root body #qgPageBlur { pointer-events:none!important; }
-:root:root body .hmenu-panel, :root:root body .tmenu-panel,
+:root:root body .langmenu-panel, :root:root body .tmenu-panel,
 :root:root body .qg-dl-menu { z-index:9999!important; }
 @media (max-width:1100px) {
-  :root:root body header .hmenu,
+  :root:root body header .langmenu,
   :root:root body header .tmenu,
   :root:root body header .qg-dl-wrap { position:static!important; }
-  :root:root body header .hmenu-panel,
+  :root:root body header .langmenu-panel,
   :root:root body header .tmenu-panel,
   :root:root body header .qg-dl-menu {
     position:absolute!important; top:calc(100% + 8px)!important;
@@ -352,4 +352,224 @@ html[data-theme="eyecare"] body { background:linear-gradient(180deg,#f4eee1,#fbf
 @media (max-width:700px){
   :root:root .qg-corner-toast{left:12px;bottom:16px;font-size:.85rem;padding:11px 16px}
   :root:root .qg-plat-badge{padding:5px 7px!important;font-size:.66rem!important;gap:4px!important}
+}
+
+
+/* ===== Offline fix 2026-12-25 (preview first, not live) =====
+   1) Theme icon shows the CURRENT mode:
+      Light = sun, Night = moon, Eye Care = eye.
+   2) Search Videos bar follows the theme in every mode
+      (it stayed black in Light mode). */
+:root:root .theme-toggle .ic-sun,
+:root:root .theme-toggle .ic-moon,
+:root:root .theme-toggle .ic-eye{display:none!important}
+html[data-theme="light"]:root:root .theme-toggle .ic-sun{display:block!important}
+html[data-theme="dark"]:root:root .theme-toggle .ic-moon{display:block!important}
+html[data-theme="eyecare"]:root:root .theme-toggle .ic-eye{display:block!important}
+
+:root:root body .search-sec #searchForm.sbar{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  max-width:920px!important;margin:0 auto!important;padding:8px!important;
+  background:var(--qg-surface)!important;border:1.5px solid var(--qg-line)!important;
+  border-radius:999px!important;box-shadow:0 12px 30px rgba(48,60,160,.10)!important}
+:root:root body .search-sec #searchForm #searchInput{
+  flex:1!important;min-width:0!important;min-height:52px!important;margin:0!important;
+  padding:0 18px!important;border:0!important;border-radius:999px!important;
+  background:var(--qg-chip)!important;color:var(--qg-ink)!important;
+  font:600 1rem var(--qg-font)!important;outline:none!important;box-shadow:none!important}
+:root:root body .search-sec #searchForm #searchInput::placeholder{color:var(--qg-text)!important;opacity:.75!important}
+:root:root body .search-sec #searchForm #searchInput:focus{outline:2px solid #9a86ff!important}
+:root:root body .search-sec #searchForm #searchBtn{
+  flex:0 0 auto!important;width:auto!important;min-height:52px!important;margin:0!important;
+  padding:0 30px!important;border:0!important;border-radius:999px!important;
+  background:var(--qg-grad)!important;color:#fff!important;
+  font:800 1rem var(--qg-font)!important;cursor:pointer!important}
+@media (max-width:560px){
+  :root:root body .search-sec #searchForm.sbar{flex-direction:row!important;border-radius:28px!important}
+  :root:root body .search-sec #searchForm #searchBtn{padding:0 18px!important}
+}
+
+/* ===== No three-dot menu (2026-12-25, owner order) =====
+   The three-dot button is GONE. Everything it hid now sits in the
+   main Menu list in order: Home, Tools, Download History, FAQ,
+   Telegram Proxies, Invite, How to use, Language — then the theme
+   toggle and Download App. On window/desktop the same order runs
+   across the header (How to use stays in the phone Menu list so the
+   window header never crowds); Language is a labelled pill. */
+:root:root header .qg-how-link{display:none!important}
+:root:root header .langmenu{position:relative!important;display:inline-block!important;margin:0!important}
+:root:root header .langmenu-btn{display:inline-flex!important;align-items:center!important;gap:7px!important;
+  min-height:44px!important;padding:9px 15px!important;border-radius:999px!important;cursor:pointer!important;
+  background:var(--qg-surface)!important;border:2px solid var(--qg-line)!important;color:var(--qg-ink)!important;
+  font:700 .86rem var(--qg-font)!important;white-space:nowrap!important}
+:root:root header .langmenu-btn:hover{border-color:#9a86ff!important;color:#3157e8!important}
+:root:root header .langmenu-btn .lang-globe{width:17px!important;height:17px!important;flex:none!important}
+:root:root header .langmenu-btn .lang-chev{width:13px!important;height:13px!important;flex:none!important;transition:transform .18s ease!important}
+:root:root header .langmenu-btn.open .lang-chev{transform:rotate(180deg)!important}
+:root:root header .langmenu-panel{position:absolute!important;top:calc(100% + 10px)!important;right:0!important;
+  width:232px!important;background:var(--qg-surface)!important;border:1px solid var(--qg-line)!important;
+  border-radius:17px!important;padding:8px!important;z-index:9999!important;
+  box-shadow:0 18px 45px rgba(32,53,130,.18)!important;text-align:left!important}
+:root:root header .langmenu-panel[hidden]{display:none!important}
+:root:root header .langmenu-sec{padding:9px 11px 5px!important;color:var(--qg-text)!important;
+  font-size:.72rem!important;font-weight:800!important;letter-spacing:1.2px!important;text-transform:uppercase!important}
+:root:root header .langmenu-langs{max-height:264px!important;overflow:auto!important}
+:root:root header .langmenu-langs a{display:block!important;color:var(--qg-ink)!important;
+  padding:8px 11px!important;border-radius:9px!important;font-size:.92rem!important;font-weight:600!important;
+  margin:0!important;white-space:nowrap!important;text-decoration:none!important}
+:root:root header .langmenu-langs a:hover{background:var(--qg-chip)!important;color:#3157e8!important}
+:root:root header .langmenu-langs a.on{font-weight:800!important;color:#3157e8!important}
+/* window header breathing room so Language pill never crowds the row */
+@media (max-width:1500px){
+  :root:root header .hnav .nav-link,:root:root header .hnav .tmenu-btn{padding:10px 8px!important}
+  :root:root header .hnav{padding-left:8px!important}
+}
+/* phone: one ascending Menu list, no second menu inside it */
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open .nav-right{
+    flex-direction:column!important;align-items:stretch!important;width:100%!important;
+    gap:2px!important;margin:0!important;padding:0!important;justify-content:flex-start!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-how-link{
+    display:block!important;padding:12px 9px!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu{display:block!important;width:100%!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn{
+    display:flex!important;width:100%!important;justify-content:space-between!important;
+    min-height:0!important;padding:12px 9px!important;border:0!important;background:transparent!important;
+    font-size:1rem!important;border-radius:10px!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-globe{display:none!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-panel{
+    position:static!important;width:auto!important;max-width:none!important;max-height:none!important;
+    box-shadow:none!important;border:0!important;background:transparent!important;
+    border-radius:0!important;padding:0 0 4px 14px!important}
+  :root:root body header #mainNav.hnav.nav-open .theme-toggle{
+    align-self:flex-start!important;margin:8px 9px!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-dl-wrap{display:block!important;width:100%!important;padding:6px 9px 10px!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-nav-cta{
+    display:flex!important;width:100%!important;justify-content:center!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-dl-menu{
+    left:9px!important;right:9px!important}
+}
+/* Window header: ONE row, never wraps (Language pill included) */
+@media (min-width:1101px) and (max-width:1500px){
+  :root:root body header .nav.wrap{gap:10px!important;padding:10px 14px!important;flex-wrap:nowrap!important}
+  :root:root header .logo{gap:10px!important}
+  :root:root header .logo img{width:52px!important;height:52px!important}
+  :root:root header .logo .wm{font-size:1.55rem!important}
+  :root:root header .logo .tagline{font-size:.55rem!important}
+  :root:root header .hnav{flex-wrap:nowrap!important;gap:0!important;padding-left:6px!important}
+  :root:root header .hnav .nav-link,:root:root header .hnav .tmenu-btn{padding:8px 7px!important;font-size:.8rem!important}
+  :root:root header .nav-right{gap:7px!important;flex-wrap:nowrap!important}
+  :root:root header .langmenu-btn{min-height:40px!important;padding:7px 11px!important;font-size:.8rem!important}
+  :root:root header .theme-toggle{width:40px!important;height:40px!important}
+  :root:root header .qg-nav-cta{min-height:42px!important;padding:0 13px!important;font-size:.8rem!important}
+}
+
+/* ===== Owner order 2026-12-25 (evening): window three-dot back,
+   phone Menu ascending with NO three-dot; Video-to-Script box
+   CENTER; Explore More in COLUMNS ===== */
+/* 1) Window/desktop: three-dot button (like live screenshot) */
+@media (min-width:1101px){
+  :root:root header .langmenu-btn{
+    width:44px!important;height:44px!important;min-height:44px!important;
+    padding:0!important;border-radius:50%!important;gap:0!important;
+    justify-content:center!important}
+  :root:root header .langmenu-btn .lang-globe,
+  :root:root header .langmenu-btn .lang-chev,
+  :root:root header .langmenu-btn .lang-label{display:none!important}
+  :root:root header .langmenu-btn .lang-dots{display:block!important;width:20px!important;height:20px!important}
+}
+@media (min-width:1101px) and (max-width:1500px){
+  :root:root header .langmenu-btn{width:40px!important;height:40px!important;min-height:40px!important}
+}
+/* Phone: NO three-dot — Language is a plain ascending Menu row */
+:root:root header .langmenu-btn .lang-dots{display:none}
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-dots{display:none!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-label{display:inline!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-chev{display:block!important}
+}
+/* 2) Video to Script + AI Prompts: box CENTER, not left.
+   (hero download-box width rule was also hitting .sp-box) */
+:root:root body .wrap section.sp-sec .sp-box,
+:root:root body section.sp-sec .sp-box{
+  width:min(860px,100%)!important;max-width:860px!important;
+  margin:26px auto 0!important;padding:26px!important;
+  background:linear-gradient(var(--qg-surface),var(--qg-surface)) padding-box,linear-gradient(120deg,#6b3cff,#c233ec) border-box!important;
+  border:2px solid transparent!important;border-radius:24px!important;
+  box-shadow:0 18px 40px rgba(90,60,200,.16)!important}
+:root:root body section.sp-sec .sp-box .grab-row{
+  width:100%!important;max-width:none!important;min-height:0!important;
+  margin:0!important;padding:0!important;display:block!important;
+  background:none!important;border:0!important;box-shadow:none!important}
+:root:root body section.sp-sec .sp-box #spUrl{
+  width:100%!important;min-height:58px!important;margin:0!important;
+  padding:15px 20px!important;border:2px solid transparent!important;
+  border-radius:999px!important;
+  background:linear-gradient(var(--qg-surface),var(--qg-surface)) padding-box,linear-gradient(100deg,#6b3cff,#2b8cff 50%,#c233ec) border-box!important;
+  color:var(--qg-ink)!important;font:600 1rem var(--qg-font)!important;box-shadow:none!important}
+:root:root body section.sp-sec .sp-box .sp-btns{
+  display:flex!important;gap:14px!important;margin-top:14px!important}
+:root:root body section.sp-sec .sp-box .sp-btns .btn{flex:1 1 0!important;min-height:54px!important}
+:root:root body section.sp-sec .sp-box .hint{text-align:center!important}
+@media (max-width:560px){
+  :root:root body section.sp-sec .sp-box{padding:16px 12px!important}
+  :root:root body section.sp-sec .sp-box .sp-btns{flex-direction:column!important}
+}
+/* 3) Explore More: COLUMNS, not one long list */
+:root:root body #tools .tools{
+  display:grid!important;grid-template-columns:repeat(3,1fr)!important;
+  gap:14px!important;max-width:1120px!important;margin:0 auto!important}
+:root:root body #tools .tool{height:100%!important;align-items:flex-start!important}
+@media (max-width:1023px){
+  :root:root body #tools .tools{grid-template-columns:repeat(2,1fr)!important}
+}
+@media (max-width:640px){
+  :root:root body #tools .tools{grid-template-columns:repeat(2,1fr)!important;gap:10px!important}
+  :root:root body #tools .tool{padding:12px 11px!important;gap:9px!important}
+  :root:root body #tools .tool .arr{display:none!important}
+  :root:root body #tools .tool .tt{font-size:.86rem!important;line-height:1.25!important}
+  :root:root body #tools .tool .tp{font-size:.76rem!important;line-height:1.35!important}
+  :root:root body #tools .tool .tic{width:26px!important;height:26px!important}
+  :root:root body #tools .tool .tic svg{width:22px!important;height:22px!important}
+}
+
+@media (min-width:1101px){
+  :root:root header .nav-right .theme-toggle{order:1!important}
+  :root:root header .nav-right .langmenu{order:2!important}
+  :root:root header .nav-right .qg-dl-wrap{order:3!important}
+}
+
+/* Hero chota 2026-12-25: bara heading/logo professional size mein,
+   dekhne mein saaf aur maza aaye (window + phone dono) */
+html:root:root body .hero-h{margin-top:26px!important;font-size:clamp(1.9rem,3.4vw,3rem)!important;line-height:1.12!important}
+:root:root body .hero-grad{padding-bottom:6px!important}
+:root:root body .hero-sub{margin-top:12px!important;font-size:clamp(.92rem,1.05vw,1.05rem)!important}
+:root:root .hero-stage{top:4px!important;width:min(23vw,340px)!important}
+:root:root .hero-spark{width:30px!important;height:36px!important}
+:root:root .hero-spark-b{width:25px!important;height:30px!important}
+:root:root .hero-dot-a{width:20px!important;height:20px!important}
+:root:root .hero-dot-b{width:30px!important;height:30px!important}
+:root:root body .wrap .grab{margin-top:22px!important}
+:root:root body .grab .grab-row{min-height:72px!important}
+:root:root body .grab .grab-row input{min-height:52px!important;font-size:1rem!important}
+:root:root body .grab #qgPasteBtn{min-height:52px!important}
+:root:root body .grab .grab-row .btn{min-height:56px!important;font-size:1.02rem!important}
+:root:root body .grab #qProToolsBar{margin-top:14px!important}
+:root:root body .grab #qProToolsBar button:not(#downloadClipBtn):not(#startBatchBtn),:root:root body .grab .qg-more-tools{min-height:42px!important;font-size:.9rem!important}
+:root:root .qg-strip{margin-top:24px!important}
+@media (max-width:1100px){
+  html:root:root body .hero-h{font-size:clamp(1.7rem,4.6vw,2.5rem)!important}
+  :root:root .hero-stage{width:26vw!important}
+}
+@media (max-width:700px){
+  html:root:root body .hero-h{margin-top:16px!important;font-size:clamp(1.25rem,6vw,1.6rem)!important;max-width:62%!important}
+  :root:root .hero-stage{top:2px!important;width:36vw!important;max-width:138px!important}
+  :root:root body .hero-sub{max-width:58%!important;font-size:.78rem!important;margin-top:8px!important}
+  :root:root body .wrap .grab{margin-top:18px!important}
+  :root:root .qg-strip{margin-top:18px!important}
+}
+@media (max-width:700px){
+  :root:root .hero-stage{right:6px!important}
+  :root:root body .grab #qProToolsBar > div:first-child{gap:4px!important;justify-content:center!important}
+  :root:root body .grab #qProToolsBar button:not(#downloadClipBtn):not(#startBatchBtn),:root:root body .grab .qg-more-tools{min-height:38px!important;padding:0 7px!important;font-size:.68rem!important}
 }
