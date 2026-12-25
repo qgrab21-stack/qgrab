@@ -695,3 +695,45 @@ html[data-theme="dark"]{--q-bg:#212121;--q-surface:rgba(42,42,42,.95);--q-card:#
 :root:root body .ai-panel,:root:root body .tk-card{background:var(--q-surface)!important;color:var(--q-text)!important;border:1px solid var(--q-border)!important}
 html[data-theme="light"] body #script-prompt,html[data-theme="light"] body #search-videos,html[data-theme="light"] body #how,html[data-theme="light"] body #faq,html[data-theme="light"] body #install,html[data-theme="light"] body #pc,html[data-theme="light"] body #invite{background:#ffffff!important;color:#0a1f44!important;border:1px solid #dbe6fb!important}
 html[data-theme="eyecare"] body #script-prompt,html[data-theme="eyecare"] body #search-videos,html[data-theme="eyecare"] body #how,html[data-theme="eyecare"] body #faq,html[data-theme="eyecare"] body #install,html[data-theme="eyecare"] body #pc,html[data-theme="eyecare"] body #invite{background:#fffaf0!important;color:#2f2a24!important;border:1px solid #e3d0ab!important}
+
+/* ===== 2026-12-26: sab Generate results HORIZONTAL COLUMNS =====
+   User order: AI Title/Tags/Hashtag/Channel Name/Keyword/Thumbnail
+   aur baaki tools — jo bhi generate ho, neeche ek lambi vertical
+   list nahi, horizontal columns (cards) mein aaye. */
+:root:root body .ai-results{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:10px!important;margin-top:14px!important;align-items:stretch!important}
+:root:root body .ai-results .ai-row{
+  display:flex!important;flex-direction:column!important;gap:10px!important;
+  height:100%!important;box-sizing:border-box!important;padding:12px!important;
+  border-radius:12px!important;align-items:stretch!important}
+:root:root body .ai-results .ai-row span{
+  flex:1!important;white-space:pre-wrap!important;word-break:break-word!important;
+  font-size:.92rem!important;line-height:1.5!important}
+:root:root body .ai-results .ai-row .tk-copy{
+  align-self:flex-end!important;margin-top:auto!important}
+/* Video toolkit ke generated hashtags/tags chips bhi columns mein */
+:root:root body .tk-chips{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+:root:root body .tk-chips .tk-chip{
+  text-align:center!important;word-break:break-word!important;
+  display:flex!important;align-items:center!important;justify-content:center!important}
+/* Thumbnail generated images: pakki columns */
+:root:root body .ai-thumb-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+/* Baaki tools ke list-type generated outputs (hooks/caption/chapters/
+   storyboard/SEO/bio/comments/fonts) bhi 2 columns mein */
+:root:root body #qmHooksOut,:root:root body #qmCapOut,:root:root body #qmChapOut,
+:root:root body #qmBoardOut,:root:root body #qmSeoOut,:root:root body #qmBioOut,
+:root:root body #qmComOut,:root:root body #qmFontOut{
+  columns:2!important;column-gap:22px!important}
+@media (max-width:640px){
+  :root:root body .ai-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  :root:root body .ai-results .ai-row{padding:10px!important}
+  :root:root body .ai-results .ai-row span{font-size:.86rem!important}
+  :root:root body .tk-chips{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  :root:root body .ai-thumb-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  :root:root body #qmHooksOut,:root:root body #qmCapOut,:root:root body #qmChapOut,
+  :root:root body #qmBoardOut,:root:root body #qmSeoOut,:root:root body #qmBioOut,
+  :root:root body #qmComOut,:root:root body #qmFontOut{columns:2!important;column-gap:14px!important}
+}
