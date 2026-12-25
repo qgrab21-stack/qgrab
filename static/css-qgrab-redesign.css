@@ -185,3 +185,6 @@ html[data-theme="light"] .foot-col h3 { color:#17264c; }
   :root:root body header #mainNav.hnav.nav-open { display:flex!important; background:var(--qg-surface)!important; }
   :root:root header #mainNav .nav-right { flex-wrap:wrap!important; }
 }
+
+/* Logo + showcase center fix 2026-12-25 */
+:root:root body .wrap section.qgsc{width:min(100%,1100px)!important;margin-left:auto!important;margin-right:auto!important;}
