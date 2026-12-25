@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <a class="nav-link js-invite" href="#invite">Invite</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
-        <a class="qg-nav-cta" href="#download">Start Download <span aria-hidden="true">↗</span></a>
+        <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app">⬇ Window/APK Download</a>
       </div>
     </nav>
   </div>
@@ -798,13 +798,31 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredInstall = e;
   installBtn.style.display = 'inline-block';
 });
-installBtn.addEventListener('click', async () => {
-  if (!deferredInstall) return;
+async function qgPromptInstall() {
+  if (!deferredInstall) return false;
   deferredInstall.prompt();
   await deferredInstall.userChoice;
   deferredInstall = null;
   installBtn.style.display = 'none';
-});
+  return true;
+}
+installBtn.addEventListener('click', qgPromptInstall);
+/* Window/APK Download (owner order 2026-12-25): auto-detect device.
+   Android phone -> app install prompt; Windows Chrome/Edge -> Windows
+   app install prompt; iPhone/other (no prompt available) -> scroll to
+   the install guide. There is no separate .apk/.exe file; QGrab
+   installs as a PWA app on both. */
+const qgAppBtn = document.getElementById('qgAppDownloadBtn');
+if (qgAppBtn) {
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) qgAppBtn.title = 'Install QGrab app on your phone';
+  else if (/Windows/i.test(ua)) qgAppBtn.title = 'Install QGrab app on Windows';
+  else if (/iPhone|iPad|iPod/i.test(ua)) qgAppBtn.title = 'Add QGrab to your Home Screen';
+  qgAppBtn.addEventListener('click', async (e) => {
+    if (deferredInstall) { e.preventDefault(); await qgPromptInstall(); }
+    /* no prompt: default href scrolls to #install guide */
+  });
+}
 window.addEventListener('appinstalled', () => {
   installBtn.style.display = 'none';
 });
