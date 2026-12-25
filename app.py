@@ -6809,6 +6809,47 @@ AI_TOOL_PROMPTS = {
         "line 3 starts 'Layout: ' followed by the focal element "
         "and composition in a few words.\n\n"
         + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "storyboard": (
+        "You are a short-video director. Given a video idea, "
+        "write ONE viral storyboard with timestamps: 0:00-0:03 "
+        "hook, main steps with camera direction and spoken "
+        "lines, and a final call to action. Return it as ONE "
+        "item with newline characters inside.\n\n"
+        + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "script": (
+        "You are a short-video script writer. Given a topic, "
+        "write ONE ready-to-speak script: a 5-second hook, "
+        "3 main points, and a call to action, with timestamps. "
+        "Return it as ONE item with newline characters "
+        "inside.\n\n" + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "seo": (
+        "You are a YouTube SEO expert. Given a keyword, return "
+        "exactly 3 items: item 1 is 3 strong titles, item 2 is "
+        "a ready description, item 3 is tags and hashtags. "
+        "Newlines inside an item are allowed.\n\n"
+        + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "bio": (
+        "You are a channel branding expert. Given a name or "
+        "niche, return exactly 2 items: item 1 is 5 channel "
+        "name ideas, item 2 is a short ready bio. Newlines "
+        "inside an item are allowed.\n\n"
+        + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "reply": (
+        "You write warm replies to viewer comments. Given a "
+        "viewer comment, return exactly 3 short friendly reply "
+        "options, one per item.\n\n"
+        + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "caption": (
+        "You write social-video captions. Given a video topic, "
+        "return ONE ready caption with emojis and hashtags, "
+        "newlines inside the item allowed.\n\n"
+        + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "hooks": (
+        "You write viral 3-second video hooks. Given a niche "
+        "(and country), return exactly 2 items: item 1 is 3 "
+        "numbered hooks, item 2 is trending hashtags. Newlines "
+        "inside an item are allowed.\n\n"
+        + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
 }
 
 # How many items of each tool the endpoint returns at most
@@ -6816,7 +6857,9 @@ AI_TOOL_PROMPTS = {
 # model that over-delivers).
 AI_TOOL_MAX_ITEMS = {"titles": 10, "tags": 20, "hashtags": 20,
                      "channel_names": 12, "keywords": 15,
-                     "thumbnail_ideas": 5}
+                     "thumbnail_ideas": 5, "storyboard": 1,
+                     "script": 1, "seo": 3, "bio": 2, "reply": 3,
+                     "caption": 1, "hooks": 2}
 
 _ai_daily_lock = threading.Lock()
 _ai_daily = {"date": None, "done": 0, "reserved": 0}
@@ -7068,6 +7111,51 @@ def _ai_fallback_items(tool, topic):
                  f"watch {phrase}", f"{phrase} trending",
                  f"{phrase} full video", f"new {phrase}",
                  f"{phrase} highlights", f"{phrase} 2026"]
+    elif tool == "storyboard":
+        items = [f"🎬 VIRAL STORYBOARD: {short}\n\n"
+                 "[0:00-0:03 HOOK] Show the result first, bold "
+                 "text on screen.\n[0:03-0:18 MAIN] Three fast "
+                 "steps, each shown clearly.\n[0:18-0:25 CTA] "
+                 "Before vs after — save and share!"]
+    elif tool == "script":
+        items = [f"🎬 SCRIPT: {short}\n\nHook (0-5s): Here is "
+                 f"the fastest way to master {short}.\nMain "
+                 "(5-40s): the common mistake, the step-by-step "
+                 "way, one pro tip.\nCTA: Like, comment your "
+                 "questions, follow!"]
+    elif tool == "seo":
+        tag = re.sub(r"[^A-Za-z0-9]", "", topic)
+        items = [f"1. {short} — Complete Guide (2026)\n"
+                 f"2. How to Do {short} Like a Pro\n"
+                 f"3. 5 Secrets About {short}!",
+                 f"In this video we cover everything about "
+                 f"{short}. Watch till the end for pro tips.",
+                 f"{phrase}, {phrase} 2026, {phrase} tutorial"
+                 f"\n#{tag} #Trending2026 #Viral #Tutorial"]
+    elif tool == "bio":
+        core = " ".join(w.title() for w in keys[:2]) or "Creator"
+        items = [f"• {core} Studio\n• {core} Official\n"
+                 f"• The {core} Hub\n• {core} Pro\n"
+                 f"• NextGen {core}",
+                 f"🚀 Helping you master {short}\n"
+                 "🎥 Daily tips and tutorials"]
+    elif tool == "reply":
+        items = ["Thank you so much! ❤️ Glad you liked it — "
+                 "what topic should I make next? 👇",
+                 "Thanks for watching! 🙌 More videos coming "
+                 "every day!",
+                 "Appreciate the love! 🔥 Which part did you "
+                 "like most?"]
+    elif tool == "caption":
+        items = [f"🔥 {short} — watch till the end! 😍\n"
+                 "Follow for daily videos ❤️\n"
+                 "#viral #fyp #foryou #trending #reels #shorts"]
+    elif tool == "hooks":
+        items = [f'1. "If you watch {short}, stop this one '
+                 'mistake right now!"\n2. "99% of people do '
+                 f'not know this {short} secret!"\n3. "Learn '
+                 f'{short} in just 30 seconds!"',
+                 "#viral #trending #fyp #shorts #reels"]
     else:  # thumbnail_ideas
         big = " ".join(keys[:3]).upper() or "MUST WATCH"
         items = [
@@ -7079,20 +7167,36 @@ def _ai_fallback_items(tool, topic):
         ]
     out, seen = [], set()
     for item in items:
-        item = _ai_clean_item(item, tool) if tool != "thumbnail_ideas" else str(item).strip()
+        item = (_ai_clean_item(item, tool)
+                if tool in ("titles", "tags", "hashtags",
+                            "channel_names", "keywords", "reply")
+                else str(item).strip())
         if item and item.lower() not in seen:
             seen.add(item.lower())
             out.append(item)
     return out[:AI_TOOL_MAX_ITEMS[tool]]
 
 
-def _ai_generate(tool, topic):
+def _ai_generate(tool, topic, lang=""):
     """One AI Tools generation through the shared Gemini
     cascade. Returns the cleaned item list; raises
-    _GeminiUnavailable when every (model, key) pair failed."""
+    _GeminiUnavailable when every (model, key) pair failed.
+    lang (2026-12-26 owner order): one of the site's 30
+    language codes — the answer is written in THAT language,
+    whatever language the topic was typed in."""
     parts = [{"text": f"Topic: {_ai_topic_clean(topic)}"}]
+    system = AI_TOOL_PROMPTS[tool]
+    if lang in i18n.LANG_CODES:
+        name = next((x["en_name"] for x in i18n.LANGUAGES
+                     if x["code"] == lang), lang)
+        system += (
+            "\n\nIMPORTANT OVERRIDE: write the WHOLE answer "
+            f"only in {name} language, in its normal native "
+            "script, even if the topic is typed in another "
+            "language. Hashtags and proper names may stay as "
+            "they are.")
     raw, _model = _ai_text_call(
-        parts, AI_TOOL_PROMPTS[tool], AI_GEMINI_TIMEOUT,
+        parts, system, AI_GEMINI_TIMEOUT,
         slow_max_attempts=AI_SLOW_MAX_ATTEMPTS, thinking_budget=0)
     return _ai_parse_items(raw, tool)
 
@@ -7119,7 +7223,8 @@ def api_ai_tools_generate():
             or len(topic.strip()) > AI_INPUT_LIMIT:
         return jsonify({"error": "invalid_request"}), 400
     topic = topic.strip()
-    cache_key = _ai_cache_key(tool, topic)
+    lang = data.get("lang") if data.get("lang") in i18n.LANG_CODES else ""
+    cache_key = _ai_cache_key(tool + "|" + lang, topic)
     cached = _ai_cache_get(cache_key)
     if cached is not None:
         snap = _ai_quota_snapshot()
@@ -7129,7 +7234,7 @@ def api_ai_tools_generate():
     _ai_quota_reserve()  # counting only — never blocks (round 3)
     fallback = False
     try:
-        items = _ai_generate(tool, topic)
+        items = _ai_generate(tool, topic, lang)
     except Exception as e:
         # Every AI route down (2026-12-26: "The AI is busy" on all
         # tools): built-in result instead of a dead end.
