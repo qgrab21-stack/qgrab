@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded',function(){
   };
   bar.appendChild(b); if(i===0)setActive(b);
  });
- hero.insertAdjacentElement('afterend',bar);
+ (document.querySelector('.qg-strip')||hero).insertAdjacentElement('afterend',bar);
  ['script-prompt','search-videos'].forEach(function(id){var s=document.getElementById(id);if(s)s.style.display='none'});
 });
 </script>
