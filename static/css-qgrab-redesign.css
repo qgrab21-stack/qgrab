@@ -748,3 +748,11 @@ html[data-theme="eyecare"] body #script-prompt,html[data-theme="eyecare"] body #
 :root:root body #video-ai-tools #script-prompt .sp-box:has(#spSpinner[style*="block"]),
 :root:root body #video-ai-tools #script-prompt .sp-box:has(#spError[style*="block"]){display:block!important}
 
+
+/* Crafted line fix (2026-12-26): "AQ Tech Studio" gradient +
+   -webkit-text-fill-color:transparent ki wajah se gayab tha
+   (sirf "Crafted & Powered by" halka dikhta tha). Ab solid
+   bold rang hai, teeno themes (light/eyecare/dark) mein saaf. */
+:root:root body footer .qg-crafted{margin-top:10px!important;font-size:13.5px!important;font-weight:600!important;color:var(--qg-text)!important;text-align:center!important}
+:root:root body footer .qg-crafted strong{font-weight:800!important;color:#6d28d9!important;-webkit-text-fill-color:#6d28d9!important;background:none!important}
+html[data-theme="dark"]:root body footer .qg-crafted strong{color:#c4b5fd!important;-webkit-text-fill-color:#c4b5fd!important}
