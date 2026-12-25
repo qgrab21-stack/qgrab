@@ -1014,7 +1014,7 @@ function fetchInfo(url){
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({url})
   }).then(async (r) => {
-    const data = await r.json();
+    const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
     if (!r.ok) throw new Error(data.error || I18N.err_link);
     return data;
   });
@@ -1486,7 +1486,7 @@ form.addEventListener('submit', async (e) => {
     try {
       const r = await fetch('/api/search?platform=' + encodeURIComponent(platform) +
                              '&q=' + encodeURIComponent(q));
-      const data = await r.json();
+      const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
       if (r.status === 400) throw new Error(data.error || 'Bad search.');
       if (!data.ok) {
         st.note = 'Search is not available for ' + name + ' yet — paste the video link in the downloader above to download it.';
@@ -1706,7 +1706,7 @@ form.addEventListener('submit', async (e) => {
     try {
       const r = await fetch('/api/video-details?url=' +
                             encodeURIComponent(url));
-      const data = await r.json();
+      const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
       if (!r.ok || !data.ok) {
         throw new Error(data.error || 'Could not load that video.');
       }
@@ -2198,7 +2198,7 @@ else if(tool==='dpGrab'){
 ws.innerHTML='<strong style="font-size:15px;">🖼 Public Profile DP &amp; Video Fetcher</strong><p style="font-size:12.5px;color:#94a3b8;">Paste a public TikTok, Instagram, or YouTube profile/post link to extract its high-res cover image.</p>'
 +'<div class="qm-row"><input type="text" id="qmDpUrl" placeholder="Paste public profile or post URL..." class="qm-input"><button type="button" class="qm-btn" id="qmDpBtn">Fetch Full-HD Image</button></div><div id="qmDpOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmDpBtn').onclick=function(){var u=document.getElementById('qmDpUrl').value.trim();if(!u)return alert('Link paste karein!');var out=document.getElementById('qmDpOut');out.style.display='block';out.textContent='Fetching high-resolution image...';
-fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})}).then(function(r){return r.json();}).then(function(data){
+fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})}).then(function(r){return r.text();}).then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}}).then(function(data){
 if(data&&data.thumbnail){out.innerHTML='<strong>'+esc(data.title||'Profile / Media Cover')+'</strong><br><img src="'+esc(data.thumbnail)+'" style="max-width:220px;border-radius:12px;margin:10px 0;display:block;"><a href="'+esc(data.thumbnail)+'" target="_blank" rel="noopener" class="qm-btn" style="display:inline-block;text-decoration:none;">Open Full HD Image</a>';}
 else{out.textContent='Could not fetch public image from this link. Make sure the account is public.';}
 }).catch(function(){out.textContent='Error connecting to server.';});};
@@ -2269,7 +2269,7 @@ ws.innerHTML='<strong style="font-size:15px;">📑 YouTube Chapters &amp; Timest
 +'<div class="qm-row"><input type="text" id="qmChapUrl" placeholder="YouTube link (optional)" class="qm-input"><button type="button" class="qm-btn" id="qmChapBtn">Extract Chapters</button></div>'
 +'<div class="qm-row"><textarea id="qmChapText" placeholder="Ya video description yahan paste karo..." class="qm-input" rows="3"></textarea></div><div id="qmChapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmChapCopy" style="display:none;">Copy All Chapters</button></div>';
 document.getElementById('qmChapBtn').onclick=async function(){var text=document.getElementById('qmChapText').value;var u=document.getElementById('qmChapUrl').value.trim();
-if(!text&&u){try{var r=await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});var d=await r.json();text=(d&&d.description)||'';}catch(e){}}
+if(!text&&u){try{var r=await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});var d=await r.text().then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});text=(d&&d.description)||'';}catch(e){}}
 var lines=(text||'').split('\n').filter(function(l){return /\d{1,2}:\d{2}(:\d{2})?/.test(l);});
 var out=document.getElementById('qmChapOut');out.style.display='block';
 if(!lines.length){out.textContent='Is video/description me chapters nahi mile. Description paste kar ke try karo.';return;}
@@ -2736,7 +2736,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <script id="qgrab-repurpose">
-(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return a.textContent.replace(/^[^A-Za-z0-9]+/,'').localeCompare(c.textContent.replace(/^[^A-Za-z0-9]+/,''));}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmWorkspace');if(!panel)return;document.querySelectorAll('#qmPills .qm-pill').forEach(function(x){x.classList.remove('active')});b.classList.add('active');panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.json();out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
+(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return a.textContent.replace(/^[^A-Za-z0-9]+/,'').localeCompare(c.textContent.replace(/^[^A-Za-z0-9]+/,''));}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmWorkspace');if(!panel)return;document.querySelectorAll('#qmPills .qm-pill').forEach(function(x){x.classList.remove('active')});b.classList.add('active');panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.text().then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
 </script>
 <script>
 (function () {

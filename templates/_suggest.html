@@ -115,7 +115,7 @@ window.qgAiText=function(tool,topic,lang,out,fallback){
   return fetch('/api/ai-tools/generate',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({tool:tool,input:String(topic).slice(0,300),lang:lang})})
-  .then(function(r){return r.json();})
+  .then(function(r){return r.text();}).then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}})
   .then(function(d){
     if(d&&d.ok&&d.items&&d.items.length)out.textContent=d.items.join('\n\n');
     else if(d&&d.error==='topic_needed')out.textContent='This link\u2019s topic could not be read \u2014 please type the topic instead, e.g. motivation or lofi songs.';

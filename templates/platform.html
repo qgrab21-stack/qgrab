@@ -452,7 +452,7 @@ form.addEventListener('submit', async (e) => {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({url})
     });
-    const data = await r.json();
+    const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
     if (!r.ok) throw new Error(data.error || I18N.err_link);
     document.getElementById('rTitle').textContent = data.title;
     const bits = [];
