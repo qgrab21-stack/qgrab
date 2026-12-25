@@ -6532,26 +6532,26 @@ def _sp_quota_snapshot():
 
 
 # ---------------------------------------------------------------------------
-# App version (the installed PWA's "Update App" button)
+# App version (the automatic update popup)
 #
-# APP_VERSION is the release stamp the homepage footer's Update
-# App button compares against the copy stored in the visitor's
+# APP_VERSION is the release stamp the automatic update popup
+# compares against the copy stored in the visitor's
 # browser (localStorage "qgrab_app_version"). BUMP THIS STRING ON
 # EVERY RELEASE that changes anything a visitor's browser could
-# have cached — otherwise the button truthfully-but-uselessly
-# reports "already latest" while the service worker still holds
+# have cached — otherwise no update popup can ever appear
+# while the service worker still holds
 # the old shell. The value is a free-form string; only equality
 # matters. GET /api/version is served no-store so the check
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-16.46"
+APP_VERSION = "2026-12-26.65"
 
 
 @app.route("/api/version", methods=["GET"])
 def api_version():
     """The current app release stamp, read-only. no-store: the
-    Update App button's whole decision rests on this answer being
+    update popup's whole decision rests on this answer being
     fresh."""
     resp = jsonify({"version": APP_VERSION})
     resp.headers["Cache-Control"] = "no-store"
@@ -7792,10 +7792,11 @@ ASSISTANT_SYSTEM_PROMPT = (
     "- Theme: the round button at the top of the page cycles "
     "Day → Night → Eye Care. Eye Care is a warm, soft theme "
     "that is easy on the eyes.\n"
-    "- Update App: the \"Update App\" button in the page "
-    "footer makes the installed QGrab app fetch the latest "
-    "version right away; if the app is already latest it "
-    "says so.\n"
+    "- Updates: there is no update button. When a new QGrab "
+    "version is released, a small popup appears by itself at "
+    "the bottom-left corner saying a new update is available; "
+    "tapping its Update button refreshes the app to the "
+    "latest version.\n"
     "- Installing QGrab as an app: on the homepage's Install "
     "section — on Android/Chrome use \"Install app\" or "
     "\"Add to Home screen\"; on iPhone/iPad open QGrab in "
