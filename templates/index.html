@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=15">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=17">
 </head>
 <body>
 
@@ -2486,23 +2486,184 @@ document.addEventListener('DOMContentLoaded',function(){
 <script id="qgrab-merged-tools">
 document.addEventListener('DOMContentLoaded',function(){
   var tk=document.getElementById('video-toolkit'), ai=document.getElementById('ai-tools');
-  if(!tk||!ai)return;
+  if(!tk||!ai||document.getElementById('video-ai-tools'))return;
+  var tkForm=document.getElementById('tkForm'), aiForm=document.getElementById('aiForm');
+  var tkInput=document.getElementById('tkInput'), aiInput=document.getElementById('aiInput');
+  var tkBtn=document.getElementById('tkBtn'), aiBtn=document.getElementById('aiBtn');
+  var tkMsg=document.getElementById('tkMsg'), tkCard=document.getElementById('tkCard');
+  var aiPanel=document.getElementById('aiPanel'), aiGrid=ai.querySelector('.ai-grid');
+  if(!tkForm||!aiForm||!tkInput||!aiInput||!tkBtn||!aiBtn||!aiPanel||!aiGrid)return;
+
   var wrap=document.createElement('section');
   wrap.id='video-ai-tools';wrap.className='toolkit-sec';
   wrap.style.cssText='background:var(--q-surface,#2a2a2a);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:24px;margin-top:22px;';
   tk.parentNode.insertBefore(wrap,tk);
   var h=document.createElement('div');
-  h.innerHTML='<h2 style="text-align:center;">Video & AI Studio</h2><p class="sub" style="text-align:center;">Ek hi box: video link paste karo ya topic likho — jo kaam chahiye wo button select karo.</p>';
+  h.innerHTML='<h2 style="text-align:center;">Video &amp; AI Studio</h2><p class="sub" style="text-align:center;">Choose one option, paste a video link or type a topic, then tap Generate.</p>';
   wrap.appendChild(h);wrap.appendChild(tk);wrap.appendChild(ai);
-  [tk,ai].forEach(function(sec){sec.style.background='transparent';sec.style.border='none';sec.style.padding='8px 0';sec.style.margin='0';
+  [tk,ai].forEach(function(sec){
+    sec.style.background='transparent';sec.style.border='none';sec.style.padding='8px 0';sec.style.margin='0';
     var hh=sec.querySelector('h2');if(hh)hh.style.display='none';
-    var sub=sec.querySelector('.sub');if(sub)sub.style.display='none';});
-  var tkIn=document.getElementById('tkInput'), aiIn=document.getElementById('aiInput');
-  if(tkIn&&aiIn){
-    tkIn.placeholder='Video link paste karo ya topic likho (YouTube, TikTok, Facebook...)';
-    aiIn.style.display='none';
-    tkIn.addEventListener('input',function(){aiIn.value=tkIn.value;});
+    var sub=sec.querySelector('.sub');if(sub)sub.style.display='none';
+  });
+
+  /* The two old forms stay in the DOM only as the existing
+     result engines. Visitors see ONE shared search field and
+     ONE Generate button below all ten options. */
+  [tkForm,aiForm].forEach(function(form){
+    form.classList.add('qg-studio-legacy');
+    form.setAttribute('aria-hidden','true');
+  });
+
+  var form=document.createElement('form');
+  form.id='qgStudioForm';form.className='qg-studio-form';form.noValidate=true;
+  form.innerHTML=
+    '<div class="qg-studio-selected" id="qgStudioSelected" aria-live="polite">Selected: Video Details</div>'+
+    '<div class="qg-studio-row">'+
+      '<input class="qg-studio-input" id="qgStudioInput" type="text" autocomplete="off" '+
+        'placeholder="Paste your video link here..." aria-label="Video link or topic">'+
+      '<button class="qg-studio-generate" id="qgStudioGenerate" type="submit">Generate</button>'+
+    '</div>'+
+    '<p class="qg-studio-status" id="qgStudioStatus" role="status"></p>';
+  aiGrid.insertAdjacentElement('afterend',form);
+
+  var results=document.createElement('div');
+  results.className='qg-studio-results';
+  form.insertAdjacentElement('afterend',results);
+  if(tkMsg)results.appendChild(tkMsg);
+  if(tkCard)results.appendChild(tkCard);
+  results.appendChild(aiPanel);
+
+  var input=document.getElementById('qgStudioInput');
+  var generate=document.getElementById('qgStudioGenerate');
+  var selectedLabel=document.getElementById('qgStudioSelected');
+  var status=document.getElementById('qgStudioStatus');
+  var options=Array.prototype.slice.call(
+    wrap.querySelectorAll('.tk-tool,.ai-tool'));
+  var selected=null, bypass=false, runToken=0;
+
+  function kindOf(btn){return btn.classList.contains('ai-tool')?'ai':'video';}
+  function labelOf(btn){
+    var b=btn.querySelector('b');
+    return (b?b.textContent:btn.textContent).trim();
   }
+  function syncInputs(){
+    /* The same link/topic stays put when the option changes. */
+    tkInput.value=input.value;
+    aiInput.value=input.value;
+  }
+  function setStatus(text,isErr){
+    status.textContent=text||'';
+    status.className='qg-studio-status'+(isErr?' err':'');
+  }
+  function select(btn,announce){
+    if(!btn)return;
+    selected=btn;
+    var kind=kindOf(btn), label=labelOf(btn);
+    options.forEach(function(option){
+      var on=option===btn;
+      option.classList.toggle('qg-selected',on);
+      option.classList.toggle('selected',on&&kindOf(option)==='video');
+      option.classList.toggle('active',on&&kindOf(option)==='ai');
+      option.setAttribute('aria-pressed',on?'true':'false');
+    });
+    wrap.dataset.selectedKind=kind;
+    wrap.dataset.selectedTool=btn.dataset.tool||'';
+    selectedLabel.textContent='Selected: '+label;
+    input.placeholder=kind==='ai'
+      ? 'Paste a video link or type your topic...'
+      : 'Paste your video link here...';
+    aiPanel.classList.toggle('qg-studio-hidden',kind!=='ai');
+    if(tkMsg)tkMsg.classList.toggle('qg-studio-hidden',kind!=='video');
+    if(tkCard)tkCard.classList.toggle('qg-studio-hidden',kind!=='video');
+    syncInputs();
+    if(kind==='ai'){
+      /* Keep the existing AI engine's internal tool in sync. */
+      bypass=true;btn.click();bypass=false;syncInputs();
+    }
+    if(announce!==false)setStatus('Tap Generate to create '+label+'.',false);
+  }
+
+  /* Capture phase: one selection system for all ten options.
+     This also handles Tools-menu/hub synthetic clicks. */
+  wrap.addEventListener('click',function(e){
+    if(bypass)return;
+    var btn=e.target.closest?e.target.closest('.tk-tool,.ai-tool'):null;
+    if(!btn||!wrap.contains(btn))return;
+    e.preventDefault();e.stopPropagation();
+    select(btn,true);
+  },true);
+  input.addEventListener('input',syncInputs);
+
+  function focusVideoPart(tool){
+    if(!tkCard||tkCard.style.display==='none')return;
+    var targets={
+      details:tkCard,
+      thumbnail:document.getElementById('tkThumbWrap'),
+      hashtags:document.getElementById('tkHashBlock'),
+      tags:document.getElementById('tkTagBlock')
+    };
+    var target=targets[tool]||tkCard;
+    if(!target)return;
+    target.scrollIntoView({behavior:'smooth',block:'center'});
+    target.classList.remove('tk-flash');void target.offsetWidth;
+    target.classList.add('tk-flash');
+  }
+  function waitUntilDone(btn,token,chosen,done){
+    var tries=0;
+    var timer=setInterval(function(){
+      if(token!==runToken){clearInterval(timer);return;}
+      if(!btn.disabled||++tries>300){
+        clearInterval(timer);
+        generate.disabled=false;generate.textContent='Generate';
+        if(selected===chosen&&done)done();
+      }
+    },120);
+  }
+
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!selected)select(options[0],false);
+    var value=input.value.trim();
+    if(!value){
+      setStatus(kindOf(selected)==='ai'
+        ? 'Paste a video link or type a topic first.'
+        : 'Paste a video link first.',true);
+      input.focus();return;
+    }
+    input.value=value;syncInputs();
+    var chosen=selected, kind=kindOf(chosen), label=labelOf(chosen);
+    var token=++runToken;
+    generate.disabled=true;generate.textContent='Generating...';
+    setStatus('Generating '+label+'...',false);
+    if(kind==='ai'){
+      bypass=true;chosen.click();bypass=false;syncInputs();
+      aiForm.dispatchEvent(new Event('submit',{cancelable:true}));
+      waitUntilDone(aiBtn,token,chosen,function(){
+        setStatus(label+' is ready. Select another option and tap Generate to create that instead.',false);
+      });
+    }else{
+      tkForm.dispatchEvent(new Event('submit',{cancelable:true}));
+      waitUntilDone(tkBtn,token,chosen,function(){
+        if(tkCard&&tkCard.style.display!=='none'){
+          setStatus(label+' is ready. Select another option and tap Generate to create that instead.',false);
+          focusVideoPart(chosen.dataset.tool||'details');
+        }else{
+          setStatus('Could not generate '+label+'. Check the link and try again.',true);
+        }
+      });
+    }
+  });
+
+  window.qgrabStudioSelect=function(kind,tool){
+    var btn=options.filter(function(option){
+      return kindOf(option)===kind&&option.dataset.tool===tool;
+    })[0];
+    if(btn)select(btn,true);
+    return !!btn;
+  };
+  select(options[0],false);
+  setStatus('One link or topic works for every option above.',false);
 });
 </script>
 <script id="qgrab-repurpose">
