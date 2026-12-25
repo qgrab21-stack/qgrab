@@ -419,6 +419,11 @@
     padding:11px 10px;border-radius:11px;cursor:pointer}
   .qg-dl-opt:hover,.qg-dl-opt:focus-visible{background:var(--bg2);outline:none}
   .qg-dl-opt small{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-top:1px}
+  .qg-platform-logo{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;
+    border-radius:11px;background:var(--bg2);border:1px solid var(--line)}
+  .qg-platform-logo svg{width:26px;height:26px;display:block}
+  html:root:root body .hero-h{margin-top:46px!important}
+  @media (max-width:700px){html:root:root body .hero-h{margin-top:22px!important}}
   .qg-dl-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);
     z-index:10000;max-width:min(92vw,520px);background:var(--card);color:var(--text);
     border:1px solid var(--line);border-radius:14px;padding:13px 16px;font-size:.92rem;
@@ -559,9 +564,9 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
           <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app" aria-haspopup="menu" aria-expanded="false" aria-controls="qgDownloadMenu">⬇ Window/Mac/APK Download<span class="qg-dl-arrow" aria-hidden="true">▾</span></a>
           <span class="qg-dl-menu" id="qgDownloadMenu" role="menu" aria-label="Choose download">
             <span class="qg-dl-title">Konsa download karna hai?</span>
-            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="windows"><span aria-hidden="true">🪟</span><span>Windows<small>Windows PC par install karein</small></span></button>
-            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="mac"><span aria-hidden="true">🍎</span><span>Mac<small>Mac par install karein</small></span></button>
-            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="apk"><span aria-hidden="true">🤖</span><span>APK (Android)<small>Phone par install karein</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="windows"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Windows logo"><path fill="#00adef" d="M4 7.2 21 4.9v16.4H4z"/><path fill="#00adef" d="M24 4.5 44 1.8v19.5H24z"/><path fill="#00adef" d="M4 24.3h17v16.4L4 38.4z"/><path fill="#00adef" d="M24 24.3h20v19.5l-20-2.7z"/></svg></span><span>Windows<small>Windows PC par install karein</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="mac"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Apple logo"><path fill="currentColor" d="M35.3 25.4c0-3.4 2.8-5 2.9-5.1-1.6-2.3-4-2.6-4.9-2.7-2.1-.2-4.1 1.2-5.1 1.2-1.1 0-2.7-1.2-4.5-1.2-2.3 0-4.4 1.3-5.6 3.4-2.4 4.1-.6 10.2 1.7 13.6 1.1 1.6 2.5 3.4 4.3 3.4 1.7-.1 2.4-1.1 4.5-1.1s2.7 1.1 4.5 1.1c1.9 0 3.1-1.7 4.2-3.4 1.3-1.9 1.9-3.8 1.9-3.9-.1 0-3.7-1.4-3.9-5.3ZM32.5 13.1c.9-1.1 1.6-2.7 1.4-4.3-1.4.1-3 .9-4 2-.9 1-1.6 2.6-1.4 4.1 1.5.1 3-.7 4-1.8Z"/></svg></span><span>Mac<small>Mac par install karein</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="apk"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Android logo"><path d="M15.5 6.5 20 13M32.5 6.5 28 13" stroke="#3ddc84" stroke-width="3" stroke-linecap="round"/><path fill="#3ddc84" d="M9 26c0-8.3 6.7-15 15-15s15 6.7 15 15v1H9z"/><circle cx="17" cy="20.5" r="2.2" fill="#fff"/><circle cx="31" cy="20.5" r="2.2" fill="#fff"/><path fill="#3ddc84" d="M9 29h30v9a4 4 0 0 1-4 4h-2.5v-6h-3v6h-11v-6h-3v6H13a4 4 0 0 1-4-4zM4.5 29A2.5 2.5 0 0 1 7 31.5v8a2.5 2.5 0 0 1-5 0v-8A2.5 2.5 0 0 1 4.5 29Zm39 0a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-5 0v-8A2.5 2.5 0 0 1 43.5 29Z"/></svg></span><span>APK (Android)<small>Phone par install karein</small></span></button>
           </span>
         </span>
       </div>
@@ -576,7 +581,6 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <button type="button" id="vtPc">PC View</button>
     </span>
   </div>
-  <div class="hero-pill">⚡ Fast • Free • Secure</div>
   <div class="hero-stage" aria-hidden="true">
     <div class="hero-orbit hero-orbit-a"></div>
     <div class="hero-orbit hero-orbit-b"></div>
