@@ -737,3 +737,14 @@ html[data-theme="eyecare"] body #script-prompt,html[data-theme="eyecare"] body #
   :root:root body #qmBoardOut,:root:root body #qmSeoOut,:root:root body #qmBioOut,
   :root:root body #qmComOut,:root:root body #qmFontOut{columns:2!important;column-gap:14px!important}
 }
+
+/* Tools merge (2026-12-26): Professional Tools strip Studio ke andar */
+:root:root body #video-ai-tools #qgrabMegaStrip{max-width:none!important}
+:root:root body #video-ai-tools #script-prompt .sp-box{margin-top:14px}
+:root:root body #video-ai-tools #script-prompt .hint,
+:root:root body #video-ai-tools #script-prompt .sp-quota{display:none!important}
+:root:root body #video-ai-tools #script-prompt .sp-box{display:none!important}
+:root:root body #video-ai-tools #script-prompt .sp-box:has(#spResult[style*="block"]),
+:root:root body #video-ai-tools #script-prompt .sp-box:has(#spSpinner[style*="block"]),
+:root:root body #video-ai-tools #script-prompt .sp-box:has(#spError[style*="block"]){display:block!important}
+
