@@ -151,7 +151,7 @@ YDL_OPTS = {
 # budget are skipped, so a doomed link errors in seconds instead
 # of minutes; the first attempt always runs. Success paths
 # measured live finish in 2-15 s, well inside this.
-_EXTRACT_BUDGET_SECONDS = 28
+_EXTRACT_BUDGET_SECONDS = 45
 
 MAX_FORMATS = 14
 
@@ -352,7 +352,18 @@ _load_yt_cookies()
 # change via QGRAB_YT_PLAYER_CLIENTS (comma list; "default" =
 # yt-dlp's own client set), e.g. "default,mweb" once a PO-token
 # provider is running.
-YOUTUBE_CLIENT_CASCADE = ("mweb", "android_vr", "tv_downgraded", None, "tv_simply", "web_embedded")
+# 2026-12-26 all-routes race: EVERY player client yt-dlp
+# 2026.12.12 knows (15) + yt-dlp's own default set (None), ordered
+# by likelihood/quality. They no longer run one-by-one: the hedged
+# race in _extract_info_uncached starts the best routes together
+# and auto-starts the next wave every ~1.2 s until one wins, so a
+# dead route never blocks a live one and the fastest route wins.
+YOUTUBE_CLIENT_CASCADE = (
+    "mweb", "android_vr", "tv_downgraded", None, "web_safari",
+    "tv_simply", "web_embedded", "tv", "tv_samsung", "ios",
+    "android", "visionos", "web", "web_creator", "web_music",
+    "ios_producer",
+)
 
 
 def _youtube_client_cascade():
@@ -667,13 +678,18 @@ def _build_opts(spec, extra=None, url=None):
         opts["impersonate"] = _CHROME_TARGET
     if extra:
         opts.update(extra)
-    if url and YT_COOKIEFILE and _is_youtube_url(url):
+    if spec.get("socket_timeout"):
+        opts["socket_timeout"] = spec["socket_timeout"]
+    if spec.get("extractor_retries") is not None:
+        opts["extractor_retries"] = spec["extractor_retries"]
+    if url and YT_COOKIEFILE and _is_youtube_url(url) \
+            and spec.get("use_cookies", True):
         # The optional session cookies are for YouTube only — they
         # must never ride along on another platform's requests.
         opts["cookiefile"] = YT_COOKIEFILE
     if url and _is_youtube_url(url):
         _proxy = (os.environ.get("QGRAB_YT_PROXY") or "").strip()
-        if _proxy:
+        if _proxy and spec.get("use_proxy", True):
             opts["proxy"] = _proxy
         # bgutil PO tokens for the mweb route (see _ensure_bgutil).
         # Harmless for clients that need no token: the plugin is
@@ -686,7 +702,10 @@ def _build_opts(spec, extra=None, url=None):
 
 
 def _spec_key(spec):
-    return (spec.get("client"), bool(spec.get("impersonate")))
+    return (spec.get("client"), bool(spec.get("impersonate")),
+            spec.get("api_hostname"), spec.get("twitter_api"),
+            spec.get("use_cookies", True),
+            spec.get("use_proxy", True))
 
 
 def _ordered_attempts(url):
@@ -1813,114 +1832,318 @@ def _extract_info_fxtwitter(url):
     return info
 
 
+# --- Cobalt route (YouTube + others, env instances only) ----------
+# Public cobalt instances mostly demand auth / block YouTube, so
+# this route only joins the race when the operator configures
+# instance(s) via QGRAB_COBALT_INSTANCES (comma-separated base
+# URLs). When set, every instance is raced like the others.
+def _cobalt_instances():
+    return [u.strip().rstrip("/") for u in
+            (os.environ.get("QGRAB_COBALT_INSTANCES") or "").split(",")
+            if u.strip()]
+
+
+def _extract_info_cobalt(url):
+    instances = _cobalt_instances()
+    if not instances:
+        raise yt_dlp.utils.DownloadError("No Cobalt instance configured.")
+    last_error = None
+    for base in instances:
+        try:
+            data = _http_post_json(
+                base + "/", {"url": url, "videoQuality": "1080"},
+                headers={"Accept": "application/json"}, timeout=10)
+            status = (data or {}).get("status")
+            formats = []
+            if status in ("tunnel", "redirect") and data.get("url"):
+                formats.append({
+                    "format_id": "cobalt", "url": data["url"],
+                    "ext": "mp4", "protocol": "https",
+                    "vcodec": "avc1", "acodec": "mp4a",
+                    "height": 0, "filesize": None, "format_note": ""})
+            elif status == "picker":
+                for i, item in enumerate(data.get("picker") or []):
+                    if item.get("url"):
+                        formats.append({
+                            "format_id": f"cobalt-{i}",
+                            "url": item["url"], "ext": "mp4",
+                            "protocol": "https", "vcodec": "avc1",
+                            "acodec": "mp4a", "height": 0,
+                            "filesize": None, "format_note": ""})
+            if formats:
+                return {"id": _youtube_video_id(url),
+                        "title": "Video", "thumbnail": None,
+                        "duration": None, "uploader": None,
+                        "webpage_url": url, "extractor_key": "Cobalt",
+                        "formats": formats, "_qgrab_source": "cobalt"}
+            raise yt_dlp.utils.DownloadError(
+                f"Cobalt via {base}: {status or 'no answer'}")
+        except Exception as e:
+            last_error = e
+            app.logger.info("cobalt failed via %s: %s", base, e)
+    raise last_error or yt_dlp.utils.DownloadError("Cobalt failed.")
+
+
+# ---------------------------------------------------------------------------
+# All-routes hedged race (2026-12-26, "jitne route hon sab lagao,
+# ek fail to dusra auto, fastest work kare")
+#
+# Every route that exists for a URL joins ONE race:
+#   YouTube : all 16 yt-dlp client routes (mweb+bgutil PO token
+#             first) + Invidious instances + Piped instances +
+#             Cobalt (env) + cookie/proxy on/off variants +
+#             impersonated web/mweb variants.
+#   TikTok  : impersonated + plain + both app-API hostnames + tikwm.
+#   Others  : impersonated + plain + platform resolver (Instagram/
+#             Facebook embed, X syndication + FxTwitter).
+# Routes start in hedged waves (~1.2 s apart): the likeliest/fastest
+# routes go first TOGETHER, and while none has won the next wave
+# auto-starts — a slow/dead route can never delay a live one, and
+# the first route that returns real formats wins. A low-quality
+# win (<720p) is held for a short grace window in case a better
+# route is right behind it; >=720p wins instantly. The winning
+# route is remembered per site, so the next link starts it at t=0.
+# If the whole race fails for a non-permanent reason (not private/
+# removed/age/login-only), the top routes race once more — bursts
+# recover. Honest limit: a private/removed/age-gated video has no
+# route anywhere; that error is final and immediate.
+# ---------------------------------------------------------------------------
+
+_route_winner = {}  # site -> route name that won last time
+_route_winner_lock = threading.Lock()
+
+
+def _info_max_height(info):
+    heights = [f.get("height") or 0
+               for f in (info or {}).get("formats") or []]
+    return max(heights) if heights else 0
+
+
+def _permanent_error(error):
+    msg = str(error or "").lower()
+    return any(h in msg for h in (
+        "private video", "video unavailable", "has been removed",
+        "removed by the uploader", "account associated",
+        "sign in to confirm your age", "age-restricted",
+        "this video is private", "does not exist",
+        "no longer available", "copyright"))
+
+
+def _race_routes(url, routes, deadline):
+    """routes: [(name, delay_seconds, fn)] — fn() -> info dict.
+    Returns (info, route_name) or (None, last_error)."""
+    site = site_of(url)
+    with _route_winner_lock:
+        last_winner = _route_winner.get(site)
+    if last_winner:
+        routes = [(n, 0.0 if n == last_winner else d, f)
+                  for n, d, f in routes]
+    routes.sort(key=lambda r: r[1])
+    start = time.monotonic()
+    pending = list(routes)
+    futures = {}
+    permanent_hits = 0
+    best = None          # (info, name) low-quality win on grace hold
+    grace_until = None
+    last_error = None
+    ex = ThreadPoolExecutor(max_workers=min(10, len(routes) or 1))
+    try:
+        while True:
+            now = time.monotonic()
+            # Launch every route whose wave time has arrived. If
+            # every launched route has already failed, launch the
+            # next wave IMMEDIATELY instead of waiting out its
+            # delay — dead routes never add waiting time.
+            if pending and not futures and now < deadline \
+                    and start + pending[0][1] > now:
+                wave_delay = pending[0][1]
+                while pending and pending[0][1] == wave_delay:
+                    name, _delay, fn = pending.pop(0)
+                    futures[ex.submit(fn)] = name
+            while pending and start + pending[0][1] <= now \
+                    and now < deadline:
+                name, _delay, fn = pending.pop(0)
+                futures[ex.submit(fn)] = name
+            if not futures and not pending:
+                break
+            if now >= deadline and not futures:
+                break
+            if best is not None and grace_until is not None \
+                    and now >= grace_until:
+                break
+            # Poll briefly so waves launch on time.
+            done = [f for f in list(futures) if f.done()]
+            if not done:
+                time.sleep(0.05)
+                continue
+            for fut in done:
+                name = futures.pop(fut)
+                try:
+                    info = fut.result()
+                except Exception as e:
+                    last_error = e
+                    app.logger.info("route %s failed for %s: %s",
+                                    name, url, e)
+                    # Private/removed/age-gated: no route anywhere
+                    # can fix it. Three routes agreeing = final,
+                    # stop instead of racing the rest for nothing.
+                    if _permanent_error(e):
+                        permanent_hits += 1
+                        if permanent_hits >= 3 and best is None:
+                            return None, last_error
+                    continue
+                if not _has_formats(info):
+                    last_error = yt_dlp.utils.DownloadError(
+                        f"route {name} returned no formats")
+                    continue
+                height = _info_max_height(info)
+                app.logger.info(
+                    "route %s won for %s in %.1fs (max %sp)",
+                    name, url, time.monotonic() - start, height)
+                if height >= 720 or site != "youtube":
+                    with _route_winner_lock:
+                        _route_winner[site] = name
+                    return info, name
+                if best is None or height > _info_max_height(best[0]):
+                    best = (info, name)
+                    if grace_until is None:
+                        grace_until = time.monotonic() + 2.5
+            if best is not None and not futures and not pending:
+                break
+    finally:
+        # Losers finish in the background (bounded by their socket
+        # timeouts); never make the winner wait for them.
+        ex.shutdown(wait=False, cancel_futures=True)
+    if best is not None:
+        with _route_winner_lock:
+            _route_winner[site] = best[1]
+        return best
+    return None, last_error
+
+
+def _youtube_routes(url):
+    """Every YouTube route, hedged-wave delays in seconds."""
+    routes = []
+    clients = _youtube_client_cascade()
+    # Wave 0 — likeliest + fastest, all together: mweb (PO token),
+    # android_vr, and both public resolver families.
+    wave0 = {"mweb", "android_vr"}
+    for client in clients:
+        if client in wave0:
+            spec = {"client": client, "impersonate": False,
+                    "socket_timeout": 8, "extractor_retries": 0}
+            routes.append((f"yt:{client}", 0.0,
+                           lambda s=spec: _extract_attempt(url, s)))
+    routes.append(("invidious", 0.0,
+                   lambda: _extract_info_invidious(url)))
+    routes.append(("piped", 0.0, lambda: _extract_info_piped(url)))
+    if _cobalt_instances():
+        routes.append(("cobalt", 0.6,
+                       lambda: _extract_info_cobalt(url)))
+    # Cookie/proxy variants: if either is configured, also race
+    # the same top clients WITHOUT it (a stale cookie or dead
+    # proxy must not poison every route), and vice versa the
+    # configured form is already wave 0 above.
+    if YT_COOKIEFILE or (os.environ.get("QGRAB_YT_PROXY") or "").strip():
+        for client in ("mweb", "android_vr", "tv_downgraded"):
+            spec = {"client": client, "impersonate": False,
+                    "socket_timeout": 8, "extractor_retries": 0,
+                    "use_cookies": False, "use_proxy": False}
+            routes.append((f"yt:{client}:nocookie", 0.6,
+                           lambda s=spec: _extract_attempt(url, s)))
+    # Remaining clients in waves of ~3 every 1.2 s.
+    rest = [c for c in clients if c not in wave0]
+    for i, client in enumerate(rest):
+        delay = 1.2 + (i // 3) * 1.2
+        spec = {"client": client, "impersonate": False,
+                "socket_timeout": 8, "extractor_retries": 0}
+        routes.append((f"yt:{client or 'default'}", delay,
+                       lambda s=spec: _extract_attempt(url, s)))
+    # Impersonated variants (TLS fingerprint of a real Chrome).
+    if HAS_IMPERSONATION:
+        for i, client in enumerate(("web_safari", "mweb")):
+            spec = {"client": client, "impersonate": True,
+                    "socket_timeout": 8, "extractor_retries": 0}
+            routes.append((f"yt:{client}:chrome", 3.6 + i * 1.2,
+                           lambda s=spec: _extract_attempt(url, s)))
+    return routes
+
+
+def _platform_routes(url):
+    """Every non-YouTube route, hedged-wave delays in seconds."""
+    site = site_of(url)
+    routes = []
+    plan = _ordered_attempts(url)
+    for i, spec in enumerate(plan):
+        spec = dict(spec, socket_timeout=8, extractor_retries=0)
+        name = "ytdlp:chrome" if spec.get("impersonate") else "ytdlp"
+        routes.append((name, i * 1.2,
+                       lambda s=spec: _extract_attempt(url, s)))
+    if site == "tiktok":
+        for i, spec in enumerate(_tiktok_api_attempts(url)):
+            spec = dict(spec, socket_timeout=8, extractor_retries=0)
+            routes.append((f"tiktok-api:{i}", 1.2 + i * 1.2,
+                           lambda s=spec: _extract_attempt(url, s)))
+        routes.append(("tikwm", 0.6,
+                       lambda: _extract_info_tikwm(url)))
+    elif _is_instagram_url(url):
+        routes.append(("ig-embed", 0.6,
+                       lambda: _extract_info_instagram_embed(url)))
+    elif site == "facebook":
+        routes.append(("fb-embed", 0.6,
+                       lambda: _extract_info_facebook_embed(url)))
+    elif site == "twitter":
+        if plan:
+            spec = dict(plan[0], twitter_api="syndication",
+                        socket_timeout=8, extractor_retries=0)
+            routes.append(("x-syndication", 0.6,
+                           lambda s=spec: _extract_attempt(url, s)))
+        routes.append(("fxtwitter", 1.2,
+                       lambda: _extract_info_fxtwitter(url)))
+    if _cobalt_instances():
+        routes.append(("cobalt", 2.4,
+                       lambda: _extract_info_cobalt(url)))
+    return routes
+
+
+
 def _extract_info_uncached(url):
-    """extract_info()'s engine room: walk the attempt cascade,
-    then each platform's fallback, until something returns
-    formats. Raises the last yt-dlp error if everything fails —
-    a fallback's own failure never replaces it."""
+    """extract_info()'s engine room: ALL routes for this URL race
+    in hedged waves (see _race_routes) — first real formats win,
+    fastest route wins, a failed route auto-starts the next wave.
+    One full retry round for non-permanent failures. Raises the
+    last error only when every route has truly failed."""
+    if site_of(url) == "youtube":
+        # mweb+PO-token is wave 0; on the first request after a
+        # deploy the bgutil provider may still be installing.
+        # Wait briefly, but never block the other wave-0 routes
+        # for long — they race regardless.
+        _ensure_bgutil(wait_seconds=10)
+        routes = _youtube_routes(url)
+    else:
+        routes = _platform_routes(url)
     deadline = time.monotonic() + _EXTRACT_BUDGET_SECONDS
-    info, last_error, no_formats_seen = _extract_info_cascade(
-        url, deadline=deadline)
+    info, result = _race_routes(url, routes, deadline)
     if info is not None:
         return info
-    if site_of(url) == "youtube":
-        # Every yt-dlp attempt failed (on a cloud IP this is the bot
-        # wall) — cookie-free resorts, raced in parallel so one
-        # dead instance family cannot stall the other: public
-        # Invidious instances and public Piped instances.
-        with ThreadPoolExecutor(max_workers=2) as ex:
-            futs = {ex.submit(fn, url): fn.__name__ for fn in
-                    (_extract_info_invidious, _extract_info_piped)}
-            try:
-                for fut in as_completed(futs, timeout=16):
-                    try:
-                        return fut.result()
-                    except Exception as fb_error:
-                        app.logger.info(
-                            "%s failed for %s: %s",
-                            futs[fut], url, fb_error)
-            except Exception as e:
-                app.logger.info("youtube fallbacks timed out %s: %s",
-                                url, e)
-    else:
-        if site_of(url) == "tiktok" and no_formats_seen:
-            # A standard attempt met the "No video formats found"
-            # refusal: try the app/API endpoints (one attempt per
-            # api_hostname) before falling back to the paused
-            # retry below.
-            for spec in _tiktok_api_attempts(url):
-                if time.monotonic() > deadline:
-                    break
-                try:
-                    return _extract_attempt(url, spec)
-                except Exception as e:  # DownloadError/network
-                    last_error = e
-                    app.logger.info(
-                        "extract attempt failed (client=%s "
-                        "impersonate=%s api_hostname=%s) for %s: %s",
-                        spec.get("client"), spec.get("impersonate"),
-                        spec.get("api_hostname"), url, e)
-        # Non-YouTube platforms refuse in bursts: TikTok can answer
-        # "No video formats found" (and even rate-limit its oEmbed)
-        # for a post it served fine minutes earlier, then recover on
-        # its own. When the whole first pass failed, pause briefly
-        # and retry the primary attempt ONCE before giving up. Only
-        # failures pay the pause — a successful first pass never
-        # waits.
-        plan = _ordered_attempts(url)
-        if plan and time.monotonic() + 4 < deadline:
-            app.logger.info(
-                "extract pass failed for %s (%s); retrying the "
-                "primary attempt once after a pause", url, last_error)
-            time.sleep(4)
-            try:
-                return _extract_attempt(url, plan[0])
-            except Exception as e:  # DownloadError or network error
-                last_error = e
-                app.logger.info(
-                    "extract attempt failed (client=%s "
-                    "impersonate=%s) for %s: %s",
-                    plan[0].get("client"), plan[0].get("impersonate"),
-                    url, e)
-    # The whole yt-dlp side has failed. Each platform still has
-    # one public resolver that answers anonymously (see the
-    # "Third backends" section above) — try the one that fits
-    # this URL before giving up. A fallback's failure is only
-    # logged; the ORIGINAL yt-dlp error stays in charge.
-    fallback = None
-    if site_of(url) == "tiktok":
-        fallback = _extract_info_tikwm
-    elif _is_instagram_url(url):
-        fallback = _extract_info_instagram_embed
-    elif site_of(url) == "facebook":
-        fallback = _extract_info_facebook_embed
-    if fallback is not None:
-        try:
-            return fallback(url)
-        except Exception as e:
-            app.logger.info(
-                "third-backend fallback failed for %s: %s", url, e)
-    if site_of(url) == "twitter":
-        # X gets two: first yt-dlp once more, pointed at its
-        # syndication API (the embed backend — the default
-        # GraphQL route is the dead one), then the FxTwitter
-        # mirror if even that fails.
-        plan = _ordered_attempts(url)
-        if plan:
-            try:
-                return _extract_attempt(
-                    url, dict(plan[0], twitter_api="syndication"))
-            except Exception as e:
-                app.logger.info(
-                    "syndication attempt failed for %s: %s", url, e)
-        try:
-            return _extract_info_fxtwitter(url)
-        except Exception as e:
-            app.logger.info(
-                "fxtwitter fallback failed for %s: %s", url, e)
+    last_error = result
+    # Round 2: platforms refuse in bursts and recover. Re-race
+    # the top routes once after a short pause — unless the video
+    # itself is gone/private/age-gated (no route can fix that).
+    if not _permanent_error(last_error):
+        app.logger.info(
+            "all %d routes failed for %s (%s); round 2 top routes",
+            len(routes), url, last_error)
+        time.sleep(2)
+        top = [(n, 0.0, f) for n, d, f in routes if d <= 1.2]
+        info, result = _race_routes(
+            url, top, time.monotonic() + 25)
+        if info is not None:
+            return info
+        last_error = result or last_error
     if last_error is not None:
         raise last_error
-    raise yt_dlp.utils.DownloadError("No extraction attempt was made.")
+    raise yt_dlp.utils.DownloadError("No extraction route succeeded.")
 
 
 # ---------------------------------------------------------------------------
@@ -5186,7 +5409,7 @@ def download_merged(url, height):
             return resp
     info = path = tmpdir = None
     last_error = None
-    for spec in _ordered_attempts(url):
+    for spec in _ordered_attempts(url)[:6]:
         if not _cascade_gate_open(spec, last_error):
             break
         tmpdir = tempfile.mkdtemp(prefix="qgrab-")
@@ -5346,7 +5569,7 @@ def _download_mp3_invidious(url):
 def download_mp3(url):
     """Serve the 'MP3 / Audio only' option for a video URL."""
     last_error = None
-    for spec in _ordered_attempts(url):
+    for spec in _ordered_attempts(url)[:6]:
         if not _cascade_gate_open(spec, last_error):
             break
         tmpdir = tempfile.mkdtemp(prefix="qgrab-mp3-")
@@ -5497,7 +5720,7 @@ def _fetch_caption_vtt(url, lang):
     for YouTube — the Invidious captions API. Raises the last error
     when no attempt produced a track."""
     last_error = None
-    for spec in _ordered_attempts(url):
+    for spec in _ordered_attempts(url)[:6]:
         if not _cascade_gate_open(spec, last_error):
             break
         tmpdir = tempfile.mkdtemp(prefix="qgrab-subs-")
@@ -7070,7 +7293,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.71"
+APP_VERSION = "2026-12-26.72"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -10608,7 +10831,7 @@ def _download_via_ytdlp(url, format_id, section=""):
     """
     selectors = [str(format_id), f"{format_id}/best"]
     last_error = None
-    for spec in _ordered_attempts(url):
+    for spec in _ordered_attempts(url)[:6]:
         if not _cascade_gate_open(spec, last_error):
             break
         for selector in selectors:
