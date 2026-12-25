@@ -4,3 +4,4 @@ curl_cffi==0.17.0
 psycopg[binary]>=3.2,<4
 Pillow>=10,<12
 bgutil-ytdlp-pot-provider==2.0.2
+PySocks>=1.7,<2

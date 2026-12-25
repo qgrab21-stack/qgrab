@@ -727,9 +727,18 @@ def _build_opts(spec, extra=None, url=None):
         # (see _cookiefile_copy). Non-web clients stay anonymous.
         opts["cookiefile"] = _cookiefile_copy()
     if url and _is_youtube_url(url):
-        _proxy = (os.environ.get("QGRAB_YT_PROXY") or "").strip()
+        # Explicit per-route proxy (free-proxy race routes) wins;
+        # otherwise the configured QGRAB_YT_PROXY env proxy.
+        _proxy = (spec.get("proxy")
+                  or (os.environ.get("QGRAB_YT_PROXY") or "")).strip()
         if _proxy and spec.get("use_proxy", True):
             opts["proxy"] = _proxy
+        if spec.get("free_proxy"):
+            # SECURITY: session cookies NEVER travel through an
+            # untrusted free proxy — that would hand the account
+            # session to a stranger. Free-proxy routes are always
+            # anonymous, whatever the spec says.
+            opts.pop("cookiefile", None)
         # bgutil PO tokens for the mweb route (see _ensure_bgutil).
         # Harmless for clients that need no token: the plugin is
         # only asked when yt-dlp wants one.
@@ -751,7 +760,7 @@ def _spec_key(spec):
     return (spec.get("client"), bool(spec.get("impersonate")),
             spec.get("api_hostname"), spec.get("twitter_api"),
             spec.get("use_cookies", True),
-            spec.get("use_proxy", True))
+            spec.get("use_proxy", True), spec.get("proxy"))
 
 
 def _ordered_attempts(url):
@@ -1279,6 +1288,13 @@ def _extract_attempt(url, spec):
             "Extractor returned no formats "
             "(webpage may have been blocked)")
     _remember_winner(url, spec)
+    if spec.get("proxy"):
+        # Signed format URLs are bound to the extraction IP, so
+        # the download fetch must reuse this same proxy (see
+        # _open_media_stream / _fetch_to_file callers).
+        info["_qgrab_proxy"] = spec["proxy"]
+        if spec.get("free_proxy"):
+            _remember_free_proxy(spec["proxy"])
     return info
 
 
@@ -2090,6 +2106,142 @@ def _race_routes(url, routes, deadline):
     return None, last_error
 
 
+# ---------------------------------------------------------------------------
+# Free proxy routes (2026-12-26, "free proxy route laga do")
+#
+# Render's datacenter IP is bot-walled by YouTube even with session
+# cookies + PO token, so extraction also races through FREE public
+# proxies (no key, no signup): ProxyScrape v4, iplocate and
+# maximilianfeix lists, refreshed in the background every 30 min.
+# Honest limits: free proxies are flaky (only a minority alive at
+# any moment) and slow — that is why they race in hedged waves
+# behind the direct routes and the fastest one wins; a dead proxy
+# only loses its own route. SECURITY: free-proxy routes NEVER send
+# the session cookies (see _build_opts) — anonymous only. The
+# winning proxy is remembered for 10 min and starts first next
+# time; signed format URLs are IP-bound, so downloads reuse the
+# same proxy. Kill switch: QGRAB_FREE_PROXY=0. Route count:
+# QGRAB_FREE_PROXY_ROUTES (default 8, max 16).
+# ---------------------------------------------------------------------------
+
+_FREE_PROXY_SOURCES = (
+    # best-first checked list (http/socks4/socks5, type://ip:port)
+    "https://raw.githubusercontent.com/maximilianfeix/"
+    "free-proxy-list/main/all.txt",
+    # ProxyScrape v4 free API (http, protocol://ip:port)
+    "https://api.proxyscrape.com/v4/free-proxy-list/get"
+    "?request=display_proxies&protocol=http"
+    "&proxy_format=protocolipport&format=text&timeout=5000",
+    "https://api.proxyscrape.com/v4/free-proxy-list/get"
+    "?request=display_proxies&protocol=socks5"
+    "&proxy_format=protocolipport&format=text&timeout=5000",
+    # iplocate revalidated list (ip:port, http)
+    "https://raw.githubusercontent.com/iplocate/"
+    "free-proxy-list/main/protocols/http.txt",
+)
+_FREE_PROXY_RE = re.compile(
+    r"^(?:(https?|socks5)://)?"
+    r"((?:\d{1,3}\.){3}\d{1,3}):(\d{2,5})$")
+_free_proxy_pool = []            # [proxy_url, ...] best first
+_free_proxy_pool_at = 0.0
+_free_proxy_lock = threading.Lock()
+_free_proxy_fetching = False
+_free_proxy_winner = (None, 0.0)  # (proxy_url, expiry)
+
+
+def _parse_free_proxies(text):
+    out = []
+    for line in (text or "").splitlines():
+        m = _FREE_PROXY_RE.match(line.strip())
+        if not m:
+            continue
+        scheme, ip, port = m.group(1) or "http", m.group(2), int(m.group(3))
+        if not (1 <= port <= 65535):
+            continue
+        if ip.startswith(("0.", "10.", "127.", "169.254.",
+                          "192.168.")) or ip.split(".")[0] == "172" \
+                and 16 <= int(ip.split(".")[1]) <= 31:
+            continue  # never route through private addresses
+        out.append(f"{scheme}://{ip}:{port}")
+    return out
+
+
+def _fetch_free_proxy_pool():
+    global _free_proxy_fetching
+    try:
+        def _one(src):
+            try:
+                req = urllib.request.Request(
+                    src, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    return _parse_free_proxies(
+                        r.read(512 * 1024).decode("utf-8", "ignore"))
+            except Exception as e:
+                app.logger.info("free proxy source failed %s: %s",
+                                src[:60], e)
+                return []
+        merged, seen = [], set()
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for lst in ex.map(_one, _FREE_PROXY_SOURCES):
+                for proxy in lst:
+                    if proxy not in seen:
+                        seen.add(proxy)
+                        merged.append(proxy)
+        if merged:
+            with _free_proxy_lock:
+                _free_proxy_pool[:] = merged[:600]
+                globals()["_free_proxy_pool_at"] = time.time()
+            app.logger.info("free proxy pool refreshed: %d proxies",
+                            len(merged[:600]))
+    finally:
+        with _free_proxy_lock:
+            _free_proxy_fetching = False
+
+
+def _free_proxies(limit):
+    """Up to `limit` free proxies, winner first. Never blocks:
+    returns the cached pool and refreshes it in the background."""
+    if (os.environ.get("QGRAB_FREE_PROXY") or "").strip() == "0":
+        return []
+    global _free_proxy_fetching
+    with _free_proxy_lock:
+        stale = time.time() - _free_proxy_pool_at > 1800
+        if stale and not _free_proxy_fetching:
+            _free_proxy_fetching = True
+            threading.Thread(target=_fetch_free_proxy_pool,
+                             daemon=True,
+                             name="free-proxy-pool").start()
+        pool = list(_free_proxy_pool)
+        winner, expiry = _free_proxy_winner
+    if not pool:
+        return [winner] if winner and expiry > time.time() else []
+    # Rotate the starting point so repeated requests do not all
+    # hammer (and burn) the same first proxies.
+    start = int(time.time() // 60) % max(1, min(len(pool), 120))
+    rotated = pool[start:] + pool[:start]
+    out = []
+    if winner and expiry > time.time():
+        out.append(winner)
+    for proxy in rotated:
+        if proxy not in out:
+            out.append(proxy)
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
+def _remember_free_proxy(proxy):
+    global _free_proxy_winner
+    with _free_proxy_lock:
+        _free_proxy_winner = (proxy, time.time() + 600)
+
+
+# Warm the pool at startup so the first YouTube link already has
+# free-proxy routes in its race.
+threading.Thread(target=lambda: _free_proxies(1), daemon=True,
+                 name="free-proxy-warm").start()
+
+
 def _youtube_routes(url):
     """Every YouTube route, hedged-wave delays in seconds."""
     routes = []
@@ -2136,6 +2288,21 @@ def _youtube_routes(url):
         spec = {"client": client, "impersonate": False,
                 "socket_timeout": 6, "extractor_retries": 0}
         routes.append((f"yt:{client or 'default'}", delay,
+                       lambda s=spec: _extract_attempt(url, s)))
+    # Free proxy routes (anonymous, no cookies — see pool note):
+    # hedged waves behind the direct routes, fastest proxy wins.
+    try:
+        _fp_count = int(os.environ.get(
+            "QGRAB_FREE_PROXY_ROUTES") or 8)
+    except ValueError:
+        _fp_count = 8
+    for i, proxy in enumerate(_free_proxies(max(0, min(16, _fp_count)))):
+        client = ("mweb", "android_vr", "web_safari")[i % 3]
+        spec = {"client": client, "impersonate": False,
+                "socket_timeout": 8, "extractor_retries": 0,
+                "use_cookies": False, "proxy": proxy,
+                "free_proxy": True}
+        routes.append((f"freeproxy:{i}:{client}", 1.8 + i * 0.9,
                        lambda s=spec: _extract_attempt(url, s)))
     # Impersonated variants (TLS fingerprint of a real Chrome).
     if HAS_IMPERSONATION:
@@ -2216,6 +2383,8 @@ def _extract_info_uncached(url):
             "all %d routes failed for %s (%s); round 2 top routes",
             len(routes), url, last_error)
         top = [(n, 0.0, f) for n, d, f in routes if d <= 1.2]
+        top += [(n, 0.0, f) for n, d, f in routes
+                if n.startswith("freeproxy:")][:3]
         info, result = _race_routes(
             url, top, time.monotonic() + 5)
         if info is not None:
@@ -5277,7 +5446,7 @@ def api_video_details():
     return jsonify(payload)
 
 
-def _fetch_to_file(media_url, dest, timeout=120):
+def _fetch_to_file(media_url, dest, timeout=120, proxy=None):
     """Download media_url into dest, following redirects (the
     Invidious /videoplayback endpoint answers 307 to a companion
     proxy host). Impersonated curl_cffi goes first — the same
@@ -5287,7 +5456,9 @@ def _fetch_to_file(media_url, dest, timeout=120):
         try:
             resp = _cffi_requests.get(
                 media_url, headers=_INVIDIOUS_UA, impersonate="chrome",
-                stream=True, timeout=timeout)
+                stream=True, timeout=timeout,
+                proxies=({"http": proxy, "https": proxy}
+                         if proxy else None))
             try:
                 if resp.status_code >= 400:
                     raise _MediaFetchError(resp.status_code)
@@ -5305,7 +5476,10 @@ def _fetch_to_file(media_url, dest, timeout=120):
                 "invidious media fetch (impersonated) failed for %s: %s",
                 media_url, e)
     req = urllib.request.Request(media_url, headers=_INVIDIOUS_UA)
-    with urllib.request.urlopen(req, timeout=timeout) as upstream, \
+    opener = (urllib.request.build_opener(
+        urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        if proxy else urllib.request)
+    with opener.urlopen(req, timeout=timeout) as upstream, \
             open(dest, "wb") as out:
         shutil.copyfileobj(upstream, out, 256 * 1024)
     if os.path.getsize(dest) == 0:
@@ -5441,11 +5615,13 @@ def _download_merged_from_info(info, height):
     tmpdir = tempfile.mkdtemp(prefix="qgrab-merge-")
     try:
         vpath = os.path.join(tmpdir, "video." + (video.get("ext") or "mp4"))
-        _fetch_to_file(video["url"], vpath)
+        _fetch_to_file(video["url"], vpath,
+                       proxy=(info or {}).get("_qgrab_proxy"))
         final = vpath
         if audio is not None:
             apath = os.path.join(tmpdir, "audio." + (audio.get("ext") or "m4a"))
-            _fetch_to_file(audio["url"], apath)
+            _fetch_to_file(audio["url"], apath,
+                           proxy=(info or {}).get("_qgrab_proxy"))
             ffmpeg = shutil.which("ffmpeg")
             if not ffmpeg:
                 shutil.rmtree(tmpdir, ignore_errors=True)
@@ -7382,7 +7558,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.75"
+APP_VERSION = "2026-12-26.76"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -11013,7 +11189,7 @@ def _nonempty_chunks(iterable):
             yield chunk
 
 
-def _open_media_stream(media_url, headers):
+def _open_media_stream(media_url, headers, proxy=None):
     """Open a streaming GET of a media URL for the /download proxy.
 
     Returns (status, headers, chunk_iterator, close_callable); raises
@@ -11038,7 +11214,9 @@ def _open_media_stream(media_url, headers):
         try:
             resp = _cffi_requests.get(
                 media_url, headers=headers, impersonate="chrome",
-                stream=True, timeout=30)
+                stream=True, timeout=30,
+                proxies=({"http": proxy, "https": proxy}
+                         if proxy else None))
         except Exception as e:
             app.logger.info(
                 "impersonated media fetch failed for %s; "
@@ -11056,8 +11234,11 @@ def _open_media_stream(media_url, headers):
             resp.close()
 
     req = urllib.request.Request(media_url, headers=headers, method="GET")
+    opener = (urllib.request.build_opener(
+        urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        if proxy else urllib.request)
     try:
-        upstream = urllib.request.urlopen(req, timeout=30)
+        upstream = opener.urlopen(req, timeout=30)
     except urllib.error.HTTPError as e:
         raise _MediaFetchError(e.code)
     except Exception:
@@ -11276,7 +11457,7 @@ def _download_impl():
 
     try:
         status, up_headers, chunks, close_upstream = _open_media_stream(
-            media_url, headers)
+            media_url, headers, proxy=info.get("_qgrab_proxy"))
     except _MediaFetchError as e:
         # Both media-fetch paths failed (impersonated curl_cffi and
         # urllib). Before answering 502, let yt-dlp download the file
