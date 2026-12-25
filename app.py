@@ -154,7 +154,13 @@ def clean_url(raw):
     if not raw or not isinstance(raw, str):
         return None
     url = raw.strip()
-    if not (url.startswith("http://") or url.startswith("https://")):
+    # Share text aksar link ke sath text bhejta hai — pehla link nikalo
+    m = re.search(r"https?://[^\s<>\"']+", url)
+    if m:
+        url = m.group(0).rstrip(").,]")
+    elif re.match(r"^(www\.|youtu\.be/|youtube\.com/|tiktok\.com/|instagram\.com/|facebook\.com/|fb\.watch/)", url, re.I):
+        url = "https://" + url.split()[0]
+    else:
         return None
     if len(url) > 2048:
         return None
