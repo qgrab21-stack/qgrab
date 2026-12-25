@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <a class="nav-link js-invite" href="#invite">Invite</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
-        <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app">⬇ Window/APK Download</a>
+        <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app">⬇ Window/Mac/APK Download</a>
       </div>
     </nav>
   </div>
@@ -807,7 +807,7 @@ async function qgPromptInstall() {
   return true;
 }
 installBtn.addEventListener('click', qgPromptInstall);
-/* Window/APK Download (owner order 2026-12-25): auto-detect device.
+/* Window/Mac/APK Download (owner order 2026-12-25): auto-detect device.
    Android phone -> app install prompt; Windows Chrome/Edge -> Windows
    app install prompt; iPhone/other (no prompt available) -> scroll to
    the install guide. There is no separate .apk/.exe file; QGrab
