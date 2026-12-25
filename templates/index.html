@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=18">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=20">
 </head>
 <body>
 
@@ -1135,7 +1135,7 @@ form.addEventListener('submit', async (e) => {
     spB.className = 'sp-result-btn';
     spB.textContent = I18N.sp_btn_result;
     spB.addEventListener('click', () => {
-      if (window.qgrabSpPrefill) window.qgrabSpPrefill(url);
+      if (window.qgrabSpPrefill) window.qgrabSpPrefill(url, true);
     });
     spRow.appendChild(spB);
     box.appendChild(spRow);
@@ -2592,6 +2592,11 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!btn||!wrap.contains(btn))return;
     e.preventDefault();e.stopPropagation();
     select(btn,true);
+    /* Bring the one search + Generate into view so the click
+       visibly does something (video complaint 2026-12-26). */
+    setTimeout(function(){
+      form.scrollIntoView({behavior:'smooth',block:'center'});
+    },60);
   },true);
   input.addEventListener('input',syncInputs);
 
@@ -2640,7 +2645,13 @@ document.addEventListener('DOMContentLoaded',function(){
       bypass=true;chosen.click();bypass=false;syncInputs();
       aiForm.dispatchEvent(new Event('submit',{cancelable:true}));
       waitUntilDone(aiBtn,token,chosen,function(){
-        setStatus(label+' is ready. Select another option and tap Generate to create that instead.',false);
+        var aiMsg=document.getElementById('aiMsg');
+        if(aiMsg&&aiMsg.classList.contains('err')&&aiMsg.style.display!=='none'){
+          setStatus(aiMsg.textContent||('Could not generate '+label+'.'),true);
+        }else{
+          setStatus(label+' is ready. Select another option and tap Generate to create that instead.',false);
+        }
+        aiPanel.scrollIntoView({behavior:'smooth',block:'center'});
       });
     }else{
       tkForm.dispatchEvent(new Event('submit',{cancelable:true}));
@@ -2659,7 +2670,11 @@ document.addEventListener('DOMContentLoaded',function(){
     var btn=options.filter(function(option){
       return kindOf(option)===kind&&option.dataset.tool===tool;
     })[0];
-    if(btn)select(btn,true);
+    if(btn){
+      select(btn,true);
+      form.scrollIntoView({behavior:'smooth',block:'center'});
+      input.focus({preventScroll:true});
+    }
     return !!btn;
   };
   select(options[0],false);

@@ -38,13 +38,36 @@
      link in sessionStorage before sending the visitor to the
      homepage section. Consume it once — fill the box only; the
      visitor still presses a button themselves. */
+  let spAutoStart = false;
   try {
     const pre = sessionStorage.getItem('qgrab_sp_prefill');
     if (pre) {
       sessionStorage.removeItem('qgrab_sp_prefill');
       if (!spUrl.value) spUrl.value = pre;
+      if (sessionStorage.getItem('qgrab_sp_auto') === '1') {
+        sessionStorage.removeItem('qgrab_sp_auto');
+        spAutoStart = true;
+      }
     }
   } catch (e) {}
+  function spCleanUrl(raw){
+    raw = (raw || '').trim();
+    const m = raw.match(/https?:\/\/[^\s<>"']+/);
+    if (m) return m[0].replace(/[).,]+$/, '');
+    if (/^(www\.|youtu\.be\/|youtube\.com\/|tiktok\.com\/|instagram\.com\/|facebook\.com\/|fb\.watch\/)/i.test(raw))
+      return 'https://' + raw.split(/\s+/)[0];
+    return raw;
+  }
+  function spReadUrl(){
+    const url = spCleanUrl(spUrl.value);
+    if (url && url !== spUrl.value.trim()) spUrl.value = url;
+    if (!url) {
+      spShowError(I18N.err_link || 'Paste a video link first.');
+      spUrl.focus();
+      return '';
+    }
+    return url;
+  }
 
   function spShowError(msg){
     spErr.textContent = msg;
@@ -222,7 +245,7 @@
     }
   }
   async function qgrabScriptPrompt(url, mode, btn){
-    if (spBusy || !url) return;
+    if (spBusy || !url) return false;
     const t0 = Date.now();
     const ui = spStartWaitUI(btn);
     try {
@@ -247,6 +270,7 @@
         const finalData = await spPollJob(data.job_id, t0);
         spRenderResult(finalData, mode);
         spFireGa(mode);
+        return true;
       } else if (!r.ok) {
         throw new Error(spErrorText(data.error));
       } else {
@@ -254,9 +278,11 @@
            treat its payload as the finished result. */
         spRenderResult(data, mode);
         spFireGa(mode);
+        return true;
       }
     } catch (err) {
       spShowError(err.message || I18N.err_generic);
+      return false;
     } finally {
       spClearStoredJob();
       ui.stop();
@@ -348,33 +374,57 @@
   /* The ONLY generation triggers: the tool's own two buttons.
      (Pressing Enter in the link box runs the Script job.) */
   spBtnScript.addEventListener('click', function(){
-    const url = spUrl.value.trim();
+    const url = spReadUrl();
     if (url) qgrabScriptPrompt(url, 'script', spBtnScript);
   });
   spBtnPrompts.addEventListener('click', function(){
-    const url = spUrl.value.trim();
+    const url = spReadUrl();
     if (url) qgrabScriptPrompt(url, 'prompts', spBtnPrompts);
   });
   /* Regenerate: a fresh Prompts run for the same link (from the
      edited script when the box has content, like Create Prompts;
      it counts against the same daily limit — no special case). */
   spRegen.addEventListener('click', function(){
-    const url = spUrl.value.trim();
+    const url = spReadUrl();
     if (url) qgrabScriptPrompt(url, 'prompts', spRegen);
   });
   spForm.addEventListener('submit', function(e){
     e.preventDefault();
-    const url = spUrl.value.trim();
+    const url = spReadUrl();
     if (url) qgrabScriptPrompt(url, 'script', spBtnScript);
   });
-  /* The download-result area's button: scroll + prefill ONLY.
-     Generation still waits for the visitor to press a button. */
-  window.qgrabSpPrefill = function(url){
+  /* Download-result "Script + Prompts" button: scroll, fill the
+     link AND start generating script, then prompts from it —
+     one click does the whole job (owner order 2026-12-26). */
+  window.qgrabSpGenerateBoth = async function(url){
+    url = spCleanUrl(url || spUrl.value);
+    if (!url) { spReadUrl(); return false; }
     spUrl.value = url;
+    let waited = 0;
+    while (spBusy && waited < 120000) {
+      await spSleep(1000); waited += 1000;
+    }
+    const okScript = await qgrabScriptPrompt(url, 'script', spBtnScript);
+    if (!okScript) return false;
+    return qgrabScriptPrompt(url, 'prompts', spBtnPrompts);
+  };
+  window.qgrabSpPrefill = function(url, auto){
+    spUrl.value = spCleanUrl(url);
     const sec = document.getElementById('script-prompt');
     if (sec) sec.scrollIntoView({behavior: 'smooth'});
-    spBtnScript.focus({preventScroll: true});
+    if (auto) {
+      window.qgrabSpGenerateBoth(spUrl.value);
+    } else {
+      spBtnScript.focus({preventScroll: true});
+    }
   };
+  if (spAutoStart && spUrl.value) {
+    setTimeout(function(){
+      const sec = document.getElementById('script-prompt');
+      if (sec) sec.scrollIntoView({behavior: 'smooth'});
+      window.qgrabSpGenerateBoth(spUrl.value);
+    }, 600);
+  }
   function spCopy(btn, text){
     const done = function(){
       const old = btn.textContent;

@@ -77,6 +77,8 @@
   }
   function activateAI(tool) {
     setTimeout(function () {
+      if (window.qgrabStudioSelect &&
+          window.qgrabStudioSelect('ai', tool)) return;
       var b = document.querySelector(
         '.ai-grid .ai-tool[data-tool="' + tool + '"]');
       if (b) b.click();
@@ -84,6 +86,8 @@
   }
   function activateTK(tool) {
     setTimeout(function () {
+      if (window.qgrabStudioSelect &&
+          window.qgrabStudioSelect('video', tool)) return;
       var b = document.querySelector(
         '.tk-tool[data-tool="' + tool + '"]');
       if (b) b.click();
@@ -112,6 +116,15 @@
       function (card) {
         card.addEventListener('click', function () {
           activateAI(card.getAttribute('data-ai-tool'));
+        });
+      });
+    /* Video Toolkit hub cards: select that exact option in the
+       merged Studio (Thumbnail/Hashtags/Tags/Details), not just
+       scroll to the section. */
+    document.querySelectorAll('.hub-card[data-tk-tool]').forEach(
+      function (card) {
+        card.addEventListener('click', function () {
+          activateTK(card.getAttribute('data-tk-tool'));
         });
       });
 
