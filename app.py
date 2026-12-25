@@ -337,6 +337,44 @@ def _load_yt_cookies():
 
 _load_yt_cookies()
 
+# Cookie clients: browser session cookies only make sense for the
+# web-family player clients. Sending them to android/ios/tv clients
+# can poison those routes and rotates/invalidates the session.
+_YT_COOKIE_CLIENTS = {None, "mweb", "web", "web_safari",
+                      "web_embedded", "web_creator", "web_music"}
+_cookie_copies = []  # (path, created) per-attempt copies, pruned hourly
+_cookie_copies_lock = threading.Lock()
+
+
+def _cookiefile_copy():
+    """Private copy of the session cookiefile for ONE attempt.
+    yt-dlp writes the jar back on close; racing routes sharing one
+    file corrupt/rotate each other's cookies (2026-12-26 live:
+    cookies configured yet every route failed)."""
+    if not YT_COOKIEFILE:
+        return None
+    try:
+        fd, path = tempfile.mkstemp(prefix="qgrab-yt-cookies-",
+                                    suffix=".txt")
+        with os.fdopen(fd, "wb") as out, \
+                open(YT_COOKIEFILE, "rb") as src:
+            out.write(src.read())
+        os.chmod(path, 0o600)
+    except Exception:
+        return YT_COOKIEFILE
+    now = time.time()
+    with _cookie_copies_lock:
+        _cookie_copies.append((path, now))
+        stale = [q for q, t in _cookie_copies if now - t > 3600]
+        _cookie_copies[:] = [(q, t) for q, t in _cookie_copies
+                             if now - t <= 3600]
+    for q in stale:
+        try:
+            os.unlink(q)
+        except OSError:
+            pass
+    return path
+
 # YouTube player clients in cascade order: mweb first (2026-12-26:
 # with the bundled bgutil PO-token provider below it is the client
 # yt-dlp's PO-token guide recommends — its GVS formats need the
@@ -683,10 +721,11 @@ def _build_opts(spec, extra=None, url=None):
     if spec.get("extractor_retries") is not None:
         opts["extractor_retries"] = spec["extractor_retries"]
     if url and YT_COOKIEFILE and _is_youtube_url(url) \
-            and spec.get("use_cookies", True):
-        # The optional session cookies are for YouTube only — they
-        # must never ride along on another platform's requests.
-        opts["cookiefile"] = YT_COOKIEFILE
+            and spec.get("use_cookies", True) \
+            and spec.get("client") in _YT_COOKIE_CLIENTS:
+        # YouTube web-family clients only, private copy per attempt
+        # (see _cookiefile_copy). Non-web clients stay anonymous.
+        opts["cookiefile"] = _cookiefile_copy()
     if url and _is_youtube_url(url):
         _proxy = (os.environ.get("QGRAB_YT_PROXY") or "").strip()
         if _proxy and spec.get("use_proxy", True):
@@ -697,6 +736,13 @@ def _build_opts(spec, extra=None, url=None):
         _args = dict(opts.get("extractor_args") or {})
         _args["youtubepot-bgutilhttp"] = {
             "base_url": [_bgutil_base_url()]}
+        # fetch_pot=always: under yt-dlp's default "auto" the web
+        # clients' policy does not request a player PO token, so
+        # bgutil sat healthy but was never asked and the player
+        # request went out tokenless into the bot wall.
+        _yt = dict(_args.get("youtube") or {})
+        _yt["fetch_pot"] = ["always"]
+        _args["youtube"] = _yt
         opts["extractor_args"] = _args
     return opts
 
@@ -2050,7 +2096,10 @@ def _youtube_routes(url):
     clients = _youtube_client_cascade()
     # Wave 0 — likeliest + fastest, all together: mweb (PO token),
     # android_vr, and both public resolver families.
-    wave0 = {"mweb", "android_vr"}
+    # With session cookies the authenticated web clients are the
+    # likeliest winners — start them at t=0, not android_vr.
+    wave0 = ({"mweb", "web_safari", "web"} if YT_COOKIEFILE
+             else {"mweb", "android_vr"})
     for client in clients:
         if client in wave0:
             spec = {"client": client, "impersonate": False,
@@ -2073,7 +2122,8 @@ def _youtube_routes(url):
     # proxy must not poison every route), and vice versa the
     # configured form is already wave 0 above.
     if YT_COOKIEFILE or (os.environ.get("QGRAB_YT_PROXY") or "").strip():
-        for client in ("mweb", "android_vr", "tv_downgraded"):
+        for client in ("mweb", "web_safari", "android_vr",
+                       "tv_downgraded"):
             spec = {"client": client, "impersonate": False,
                     "socket_timeout": 6, "extractor_retries": 0,
                     "use_cookies": False, "use_proxy": False}
@@ -7332,7 +7382,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.74"
+APP_VERSION = "2026-12-26.75"
 
 
 @app.route("/api/version", methods=["GET"])
