@@ -194,7 +194,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=8">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=9">
 </head>
 <body class="qg-subpage">
 
@@ -234,7 +234,7 @@
     {% else %}
     <div class="grab" id="download">
       <form class="grab-row" id="grabForm">
-        <input id="urlInput" type="url" inputmode="url" autocomplete="off"
+        <input id="urlInput" type="text" inputmode="url" autocomplete="off"
                placeholder="{{ page.placeholder }}" required>
         <button class="btn" id="goBtn" type="submit">{{ t.btn_download }}</button>
       </form>

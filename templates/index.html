@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=8">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=9">
 </head>
 <body>
 <div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#212121;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
@@ -596,7 +596,8 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <div class="grab-title">Online Video Downloader — YouTube, TikTok, Instagram, Facebook</div>
       <form class="grab-row" id="grabForm">
         <div class="qg-input-wrap">
-          <input id="urlInput" type="url" inputmode="url" autocomplete="off"
+          <span class="qg-plat-badge" id="qgPlatBadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span id="qgPlatName">YouTube</span></span>
+          <input id="urlInput" type="text" inputmode="url" autocomplete="off"
                  placeholder="{{ t.ph_home }}" required>
         </div>
         <button type="button" class="qg-paste-btn" id="qgPasteBtn">Paste</button>
@@ -1041,9 +1042,11 @@ input.addEventListener('input', () => {
   }, 700);
 });
 
+function qgCleanUrl(raw){ raw=(raw||'').trim(); var m=raw.match(/https?:\/\/[^\s<>"']+/); if(m) return m[0].replace(/[).,]+$/,''); if(/^(www\.|youtu\.be\/|youtube\.com\/|tiktok\.com\/|instagram\.com\/|facebook\.com\/|fb\.watch\/)/i.test(raw)) return 'https://'+raw.split(/\s+/)[0]; return raw; }
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const url = input.value.trim();
+  const url = qgCleanUrl(input.value);
+  if (url && url !== input.value.trim()) input.value = url;
   if (!url) return;
   errBox.style.display = 'none';
   result.style.display = 'none';
@@ -2032,7 +2035,7 @@ form.addEventListener('submit', async (e) => {
         <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
           <button type="button" id="toggleTrimBtn" style="background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">✂️ Clip Trimmer</button>
           <button type="button" id="toggleBatchBtn" style="background:rgba(139,92,246,0.15);color:#d8b4fe;border:1px solid rgba(139,92,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">📚 Batch Multi-Link</button>
-          <a href="#qgrab-merged-tools" class="qg-more-tools">▦ More Tools →</a>
+          <a href="#tools-hub" class="qg-more-tools" id="qgMoreToolsBtn">▦ More Tools →</a>
         </div>
         <div id="clipTrimBox" style="display:none;background:rgba(15,19,28,0.9);border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:16px;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
           <span style="font-size:13px;color:#cbd5e1;">Cut Clip:</span>
@@ -2051,11 +2054,11 @@ form.addEventListener('submit', async (e) => {
       grabForm.parentNode.insertBefore(proPanel, grabForm.nextSibling);
       document.getElementById('toggleTrimBtn').addEventListener('click', () => {
         const box = document.getElementById('clipTrimBox');
-        box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+        box.style.display = box.style.display === 'none' ? 'flex' : 'none'; if(box.style.display==='flex') box.scrollIntoView({behavior:'smooth',block:'nearest'});
       });
       document.getElementById('toggleBatchBtn').addEventListener('click', () => {
         const box = document.getElementById('batchBox');
-        box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+        box.style.display = box.style.display === 'none' ? 'flex' : 'none'; if(box.style.display==='flex') box.scrollIntoView({behavior:'smooth',block:'nearest'});
       });
       document.getElementById('downloadClipBtn').addEventListener('click', () => {
         const link = urlInput ? urlInput.value.trim() : '';
@@ -2564,6 +2567,13 @@ document.addEventListener('DOMContentLoaded',function(){
     }
   }
 })();
+</script>
+<script>
+(function(){var inp=document.getElementById('urlInput'),badge=document.getElementById('qgPlatBadge'),name=document.getElementById('qgPlatName');if(!inp||!badge)return;
+var P=[[/youtube|youtu\.be/i,'YouTube','#FF0000'],[/tiktok/i,'TikTok','#000000'],[/instagram/i,'Instagram','#E1306C'],[/facebook|fb\.watch/i,'Facebook','#1877F2'],[/pinterest|pin\.it/i,'Pinterest','#E60023'],[/soundcloud/i,'SoundCloud','#FF5500'],[/twitch/i,'Twitch','#9146FF'],[/telegram|t\.me/i,'Telegram','#229ED9'],[/vk\.com|vkvideo/i,'VK','#0077FF']];
+function upd(){var v=inp.value||'';for(var i=0;i<P.length;i++){if(P[i][0].test(v)){name.textContent=P[i][1];badge.querySelector('svg').setAttribute('fill',P[i][2]);return;}}name.textContent='YouTube';badge.querySelector('svg').setAttribute('fill','#FF0000');}
+inp.addEventListener('input',upd);upd();
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.qg-more-tools');if(!a)return;var t=document.getElementById('tools-hub')||document.getElementById('qgrabMegaStrip');if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}});})();
 </script>
 </body>
 </html>
