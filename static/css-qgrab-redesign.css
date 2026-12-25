@@ -573,3 +573,44 @@ html:root:root body .hero-h{margin-top:26px!important;font-size:clamp(1.9rem,3.4
   :root:root body .grab #qProToolsBar > div:first-child{gap:4px!important;justify-content:center!important}
   :root:root body .grab #qProToolsBar button:not(#downloadClipBtn):not(#startBatchBtn),:root:root body .grab .qg-more-tools{min-height:38px!important;padding:0 7px!important;font-size:.68rem!important}
 }
+
+/* ===== 2026-12-25 evening fixes: header spacing, ONE badge, popup ===== */
+/* Header options apas mein mile hue thay — saaf spacing, ek row */
+@media (min-width:1101px){
+  :root:root body header .nav.wrap{gap:16px!important;padding:10px 20px!important;flex-wrap:nowrap!important}
+  :root:root header .logo{gap:11px!important;flex:none!important}
+  :root:root header .logo img{width:54px!important;height:54px!important}
+  :root:root header .logo .wm{font-size:1.62rem!important}
+  :root:root header .logo .tagline{font-size:.58rem!important}
+  :root:root header .hnav{flex:1!important;gap:4px!important;padding-left:16px!important;flex-wrap:nowrap!important;justify-content:space-evenly!important}
+  :root:root header .hnav .nav-link,:root:root header .hnav .tmenu-btn{padding:10px 13px!important;font-size:.92rem!important;letter-spacing:.01em!important}
+  :root:root header .nav-right{gap:10px!important;margin-left:10px!important;flex:none!important;flex-wrap:nowrap!important}
+  :root:root header .theme-toggle{width:44px!important;height:44px!important;flex:none!important}
+  :root:root header .qg-nav-cta{min-height:48px!important;padding:0 19px!important;font-size:.92rem!important}
+}
+@media (min-width:1101px) and (max-width:1400px){
+  :root:root body header .nav.wrap{gap:10px!important;padding:9px 14px!important}
+  :root:root header .logo img{width:46px!important;height:46px!important}
+  :root:root header .logo .wm{font-size:1.38rem!important}
+  :root:root header .logo .tagline{font-size:.5rem!important}
+  :root:root header .hnav{gap:1px!important;padding-left:8px!important}
+  :root:root header .hnav .nav-link,:root:root header .hnav .tmenu-btn{padding:9px 9px!important;font-size:.84rem!important}
+  :root:root header .nav-right{gap:7px!important;margin-left:4px!important}
+  :root:root header .qg-nav-cta{padding:0 14px!important;font-size:.84rem!important}
+}
+/* Supported label asal element hai (language ke sath badalta hai) */
+:root:root .qg-strip .pchip-row::before{display:none!important}
+:root:root .qg-supported-label{flex:0 0 auto!important;align-self:stretch!important;display:flex!important;align-items:center!important;max-width:118px!important;padding-right:18px!important;margin-right:4px!important;border-right:1px solid var(--qg-line)!important;color:var(--qg-ink)!important;font-weight:800!important;font-size:.98rem!important;line-height:1.3!important}
+@media (max-width:1100px){
+  :root:root .qg-supported-label{grid-column:1/-1!important;max-width:none!important;border:0!important;padding:0!important}
+}
+/* Popup sab se upar, hamesha dikhe */
+:root:root .qg-corner-toast{z-index:2147483000!important}
+
+/* Popup asal wajah: light theme ki div-transparent rule background kha
+   rahi thi (safed par safed text). ID selector se kaala pill pakka. */
+html[data-theme] body #qgCornerToast.qg-corner-toast{background-color:#1f1f1f!important;color:#fff!important}
+:root:root header .qg-nav-cta span{color:#fff!important}
+:root:root body .grab .grab-row #urlInput{border:0!important;outline:none!important;box-shadow:none!important}
+:root:root body .grab .grab-row:focus-within{box-shadow:0 0 0 5px rgba(130,110,255,.22),0 18px 36px rgba(70,60,200,.2)!important}
+html[data-theme] body header #mainNav a.qg-nav-cta,html[data-theme] body header #mainNav a.qg-nav-cta span{color:#fff!important}
