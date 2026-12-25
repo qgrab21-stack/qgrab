@@ -29,7 +29,7 @@ YOUTUBE-FALLBACK-REPORT.md.
 
 import base64
 import binascii
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import gzip
 import hashlib
 import hmac
@@ -164,6 +164,19 @@ def clean_url(raw):
         return None
     if len(url) > 2048:
         return None
+    # YouTube share links carry si/feature/pp tracking junk; some
+    # clients choke on it and it splits the extraction cache.
+    # Keep only content-identifying params (v/list/t/start).
+    try:
+        _p = urlparse(url)
+        _h = (_p.hostname or "").lower()
+        if _h == "youtu.be" or _h.endswith(".youtube.com") or _h == "youtube.com":
+            _keep = [(k, v) for k, v in parse_qsl(_p.query)
+                     if k in ("v", "list", "t", "start")]
+            url = urlunparse((_p.scheme, _p.netloc, _p.path, "",
+                              urlencode(_keep), ""))
+    except Exception:
+        pass
     return url
 
 
@@ -320,7 +333,7 @@ _load_yt_cookies()
 # change via QGRAB_YT_PLAYER_CLIENTS (comma list; "default" =
 # yt-dlp's own client set), e.g. "default,mweb" once a PO-token
 # provider is running.
-YOUTUBE_CLIENT_CASCADE = (None, "android_vr", "ios", "mweb", "android", "tv_downgraded")
+YOUTUBE_CLIENT_CASCADE = (None, "tv_downgraded", "android_vr", "tv_simply", "mweb", "web_embedded")
 
 
 def _youtube_client_cascade():
@@ -617,33 +630,238 @@ def _http_get_json(url, timeout=20):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _invidious_raw(video_id):
-    """Ask each configured Invidious instance for a video's formats
-    (locally-proxied stream URLs). Returns (instance_base, raw_json);
-    raises the last error when no instance answers usefully."""
-    last_error = None
-    for base in INVIDIOUS_INSTANCES:
-        api_url = f"{base}/api/v1/videos/{video_id}?local=true"
+_inv_discovery_cache = {"at": 0, "instances": []}
+_inv_discovery_lock = threading.Lock()
+
+
+def _invidious_instances():
+    """Configured instances first, then any other API-open public
+    instance from the official list (cached 1 h). The single
+    hard-coded instance was a single point of failure: when it
+    403s/down, every YouTube link failed with it."""
+    out = list(INVIDIOUS_INSTANCES)
+    now = time.time()
+    with _inv_discovery_lock:
+        fresh = now - _inv_discovery_cache["at"] < 3600
+        cached = list(_inv_discovery_cache["instances"])
+    if not fresh:
         try:
-            # 8 s (was the 20 s default): Invidious is the last
-            # resort after the cascade already spent its budget;
-            # a healthy instance answers in 1-3 s.
-            data = _http_get_json(api_url, timeout=8)
+            data = _http_get_json(
+                "https://api.invidious.io/instances.json?sort_by=health",
+                timeout=6)
+            found = []
+            for entry in data or []:
+                if not (isinstance(entry, list) and len(entry) == 2):
+                    continue
+                meta = entry[1] or {}
+                uri = (meta.get("uri") or "").rstrip("/")
+                mon = meta.get("monitor") or {}
+                if (meta.get("type") == "https" and meta.get("api")
+                        and uri.startswith("https://")
+                        and not mon.get("down")):
+                    found.append(uri)
+            with _inv_discovery_lock:
+                _inv_discovery_cache.update(at=now, instances=found)
+            cached = found
         except Exception as e:
-            last_error = e
-            app.logger.info("invidious info failed via %s: %s", base, e)
-            continue
-        if data.get("error"):
-            last_error = yt_dlp.utils.DownloadError(
-                f"Invidious error via {base}: {data.get('error')}")
-            continue
-        if data.get("formatStreams") or data.get("adaptiveFormats"):
-            return base, data
-        last_error = yt_dlp.utils.DownloadError(
+            app.logger.info("invidious discovery failed: %s", e)
+            with _inv_discovery_lock:
+                _inv_discovery_cache["at"] = now  # retry in 1 h, not per request
+    for uri in cached:
+        if uri not in out:
+            out.append(uri)
+    return out[:6]
+
+
+def _invidious_one(base, video_id):
+    data = _http_get_json(
+        f"{base}/api/v1/videos/{video_id}?local=true", timeout=8)
+    if data.get("error"):
+        raise yt_dlp.utils.DownloadError(
+            f"Invidious error via {base}: {data.get('error')}")
+    if not (data.get("formatStreams") or data.get("adaptiveFormats")):
+        raise yt_dlp.utils.DownloadError(
             f"Invidious returned no formats via {base}")
-    if last_error is not None:
-        raise last_error
-    raise yt_dlp.utils.DownloadError("No Invidious instance configured.")
+    return base, data
+
+
+def _invidious_raw(video_id):
+    """Ask Invidious instances in parallel; first useful answer
+    wins. Raises the last error when none answers usefully."""
+    instances = _invidious_instances()
+    if not instances:
+        raise yt_dlp.utils.DownloadError("No Invidious instance configured.")
+    last_error = None
+    with ThreadPoolExecutor(max_workers=min(4, len(instances))) as ex:
+        futs = {ex.submit(_invidious_one, b, video_id): b
+                for b in instances}
+        try:
+            for fut in as_completed(futs, timeout=12):
+                try:
+                    return fut.result()
+                except Exception as e:
+                    last_error = e
+                    app.logger.info("invidious info failed via %s: %s",
+                                    futs[fut], e)
+        except Exception as e:
+            last_error = last_error or e
+    raise last_error or yt_dlp.utils.DownloadError("Invidious failed.")
+
+
+# --- Piped fallback (YouTube) ---------------------------------------
+# Second public resolver family: /streams/<id> returns proxied
+# videoStreams/audioStreams + metadata. Instances flap, so several
+# are raced in parallel; env QGRAB_PIPED_INSTANCES overrides.
+PIPED_INSTANCES = tuple(
+    u.strip().rstrip("/") for u in
+    (os.environ.get("QGRAB_PIPED_INSTANCES") or
+     "https://api.piped.private.coffee,https://pipedapi.kavin.rocks,"
+     "https://pipedapi.leptons.xyz,https://pipedapi.adminforge.de,"
+     "https://api.piped.yt,https://pipedapi.orangenet.cc").split(",")
+    if u.strip())
+
+
+def _piped_one(base, video_id):
+    data = _http_get_json(f"{base}/streams/{video_id}", timeout=8)
+    if data.get("error"):
+        raise yt_dlp.utils.DownloadError(
+            f"Piped error via {base}: {data.get('error')}")
+    if not (data.get("videoStreams") or data.get("audioStreams")):
+        raise yt_dlp.utils.DownloadError(
+            f"Piped returned no streams via {base}")
+    return base, data
+
+
+def _shape_piped_info(base, data, url, video_id):
+    formats = {}
+    def _add(entry):
+        old = formats.get(entry["format_id"])
+        if old is None or (entry.get("filesize") or 0) >= (old.get("filesize") or 0):
+            formats[entry["format_id"]] = entry
+    for f in data.get("videoStreams") or []:
+        if not f.get("url"):
+            continue
+        height = f.get("height") or _parse_height(
+            {"qualityLabel": f.get("quality") or ""})
+        codec = (f.get("codec") or "").lower()
+        mime = (f.get("mimeType") or "").lower()
+        vcodec = "avc1" if ("avc" in codec or "mp4" in mime) else (codec or "vp9")
+        only = f.get("videoOnly")
+        _add({
+            "format_id": f"piped:v{height}:{vcodec}",
+            "url": f["url"],
+            "ext": "mp4" if "mp4" in mime else "webm",
+            "protocol": "https",
+            "vcodec": vcodec,
+            "acodec": "none" if only else "mp4a",
+            "height": height,
+            "filesize": f.get("contentLength") or None,
+            "tbr": (f.get("bitrate") or 0) / 1000 or None,
+            "format_note": f.get("quality") or "",
+        })
+    for f in data.get("audioStreams") or []:
+        if not f.get("url"):
+            continue
+        abr = int((f.get("bitrate") or 0) / 1000)
+        mime = (f.get("mimeType") or "").lower()
+        _add({
+            "format_id": f"piped:a{abr}",
+            "url": f["url"],
+            "ext": "m4a" if "mp4" in mime else "webm",
+            "protocol": "https",
+            "vcodec": "none",
+            "acodec": "mp4a" if "mp4" in mime else "opus",
+            "height": 0,
+            "filesize": f.get("contentLength") or None,
+            "abr": abr or None,
+            "format_note": f.get("quality") or "",
+        })
+    uploaded = data.get("uploaded")
+    shaped = {
+        "id": video_id,
+        "title": data.get("title") or "Untitled",
+        "description": data.get("description") or None,
+        "thumbnail": data.get("thumbnailUrl"),
+        "duration": data.get("duration"),
+        "uploader": data.get("uploader"),
+        "uploader_url": data.get("uploaderUrl"),
+        "webpage_url": url,
+        "extractor_key": "Youtube",
+        "view_count": data.get("views"),
+        "like_count": data.get("likes"),
+        "timestamp": int(uploaded / 1000) if uploaded else None,
+        "formats": list(formats.values()),
+        "_qgrab_source": "piped",
+        "_qgrab_instance": base,
+    }
+    captions = {}
+    for c in data.get("subtitles") or []:
+        code = c.get("code")
+        if code:
+            captions[code] = [{"ext": "vtt", "url": c.get("url"),
+                               "name": c.get("name") or code}]
+    if captions:
+        shaped["subtitles"] = captions
+    return shaped
+
+
+def _extract_info_piped(url):
+    video_id = _youtube_video_id(url)
+    if not video_id:
+        raise yt_dlp.utils.DownloadError("No video id in that YouTube URL.")
+    last_error = None
+    with ThreadPoolExecutor(max_workers=min(4, len(PIPED_INSTANCES))) as ex:
+        futs = {ex.submit(_piped_one, b, video_id): b
+                for b in PIPED_INSTANCES}
+        try:
+            for fut in as_completed(futs, timeout=12):
+                try:
+                    base, data = fut.result()
+                    info = _shape_piped_info(base, data, url, video_id)
+                    if _has_formats(info):
+                        app.logger.info(
+                            "piped fallback succeeded via %s for %s",
+                            base, url)
+                        return info
+                except Exception as e:
+                    last_error = e
+                    app.logger.info("piped info failed via %s: %s",
+                                    futs[fut], e)
+        except Exception as e:
+            last_error = last_error or e
+    raise last_error or yt_dlp.utils.DownloadError("Piped failed.")
+
+
+def _youtube_oembed_info(url):
+    """Metadata-only last resort for Video Details: title/channel/
+    thumbnail from YouTube's public oEmbed (no key). No formats —
+    details must not die just because downloads are bot-walled."""
+    video_id = _youtube_video_id(url)
+    if not video_id:
+        return None
+    try:
+        data = _http_get_json(
+            "https://www.youtube.com/oembed?url="
+            + quote(f"https://www.youtube.com/watch?v={video_id}",
+                    safe="")
+            + "&format=json", timeout=8)
+    except Exception as e:
+        app.logger.info("youtube oembed failed for %s: %s", url, e)
+        return None
+    if not data.get("title"):
+        return None
+    return {
+        "id": video_id,
+        "title": data.get("title"),
+        "thumbnail": data.get("thumbnail_url"),
+        "uploader": data.get("author_name"),
+        "uploader_url": data.get("author_url"),
+        "webpage_url": url,
+        "extractor_key": "Youtube",
+        "formats": [],
+        "_qgrab_source": "oembed",
+        "_qgrab_partial": True,
+    }
 
 
 def _parse_height(fmt):
@@ -823,6 +1041,12 @@ def _extract_attempt(url, spec):
     return info
 
 
+def _is_bot_wall(error):
+    msg = str(error or "").lower()
+    return ("sign in to confirm" in msg or "not a bot" in msg
+            or "confirm you" in msg and "bot" in msg)
+
+
 def _extract_info_cascade(url, deadline=None):
     """One pass over the attempt cascade. Returns (info, None,
     no_formats_seen) on success and (None, last_error,
@@ -834,6 +1058,7 @@ def _extract_info_cascade(url, deadline=None):
     doomed link fails in seconds (speed pass 2026-12-12)."""
     last_error = None
     no_formats_seen = False
+    bot_hits = 0
     for index, spec in enumerate(_ordered_attempts(url)):
         if index and deadline is not None \
                 and time.monotonic() > deadline:
@@ -852,6 +1077,17 @@ def _extract_info_cascade(url, deadline=None):
                 "extract attempt failed (client=%s impersonate=%s) "
                 "for %s: %s",
                 spec.get("client"), spec.get("impersonate"), url, e)
+            # Bot wall is IP-level: every further client from this
+            # server gets the same refusal. Two families tried is
+            # enough — go straight to Invidious/Piped fallbacks
+            # instead of burning the whole budget client by client.
+            if site_of(url) == "youtube" and _is_bot_wall(e):
+                bot_hits += 1
+                if bot_hits >= 2:
+                    app.logger.info(
+                        "youtube bot wall x%d for %s; skipping "
+                        "remaining clients", bot_hits, url)
+                    break
     return None, last_error, no_formats_seen
 
 
@@ -1416,13 +1652,23 @@ def _extract_info_uncached(url):
         return info
     if site_of(url) == "youtube":
         # Every yt-dlp attempt failed (on a cloud IP this is the bot
-        # wall) — one last, cookie-free resort: a public Invidious
-        # instance. Only its failure surfaces the original error.
-        try:
-            return _extract_info_invidious(url)
-        except Exception as inv_error:
-            app.logger.info("invidious fallback failed for %s: %s",
-                            url, inv_error)
+        # wall) — cookie-free resorts, raced in parallel so one
+        # dead instance family cannot stall the other: public
+        # Invidious instances and public Piped instances.
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            futs = {ex.submit(fn, url): fn.__name__ for fn in
+                    (_extract_info_invidious, _extract_info_piped)}
+            try:
+                for fut in as_completed(futs, timeout=16):
+                    try:
+                        return fut.result()
+                    except Exception as fb_error:
+                        app.logger.info(
+                            "%s failed for %s: %s",
+                            futs[fut], url, fb_error)
+            except Exception as e:
+                app.logger.info("youtube fallbacks timed out %s: %s",
+                                url, e)
     else:
         if site_of(url) == "tiktok" and no_formats_seen:
             # A standard attempt met the "No video formats found"
@@ -4506,17 +4752,22 @@ def api_video_details():
     try:
         info = extract_info(url)
     except Exception as e:
-        # Same contract as /api/info: raw extractor errors stay
-        # in the server log; visitors get one friendly message.
-        app.logger.warning("video-details failed for %s: %s", url, e)
-        return jsonify({"error": i18n.get_strings(
-            _current_lang())["api_friendly"]}), 422
+        # Details is metadata, not a download: if extraction is
+        # bot-walled, oEmbed still gives title/channel/thumbnail
+        # instead of a dead-end error (partial, honestly marked).
+        info = _youtube_oembed_info(url) if _is_youtube_url(url) else None
+        if info is None:
+            app.logger.warning("video-details failed for %s: %s", url, e)
+            return jsonify({"error": i18n.get_strings(
+                _current_lang())["api_friendly"]}), 422
     if info.get("_type") == "playlist":
         entries = [e for e in info.get("entries") or [] if e]
         if entries:
             info = entries[0]
     payload = {"ok": True}
     payload.update(_shape_video_details(info, url))
+    if info.get("_qgrab_partial"):
+        payload["partial"] = True
     return jsonify(payload)
 
 
@@ -4654,6 +4905,71 @@ def _download_merged_invidious(url, height):
     return resp
 
 
+def _download_merged_from_info(info, height):
+    """Merge best split video+audio from an already-extracted info
+    dict (Invidious/Piped formats are direct proxied URLs). Avoids
+    re-walking the bot-walled yt-dlp cascade for a merge row that
+    /api/info already resolved. Returns response or None."""
+    fmts = [f for f in (info or {}).get("formats") or [] if f.get("url")]
+    videos = [f for f in fmts if f.get("vcodec") != "none"
+              and f.get("acodec") == "none" and (f.get("height") or 0)]
+    audios = [f for f in fmts if f.get("vcodec") == "none"
+              and f.get("acodec") != "none"]
+    muxed = [f for f in fmts if f.get("vcodec") != "none"
+             and f.get("acodec") != "none" and (f.get("height") or 0)]
+    def _vkey(f):
+        return (1 if "avc" in str(f.get("vcodec")) else 0,
+                f.get("height") or 0, f.get("tbr") or 0,
+                f.get("filesize") or 0)
+    fit = [f for f in videos if f["height"] <= height]
+    video = max(fit or videos, key=_vkey) if videos else None
+    audio = max(audios, key=lambda f: (
+        1 if "mp4" in str(f.get("acodec")) else 0,
+        f.get("abr") or 0, f.get("filesize") or 0)) if audios else None
+    if video is None or audio is None:
+        fitm = [f for f in muxed if f["height"] <= height]
+        pick = max(fitm or muxed, key=_vkey) if muxed else None
+        if pick is None:
+            return None
+        video, audio = pick, None
+    tmpdir = tempfile.mkdtemp(prefix="qgrab-merge-")
+    try:
+        vpath = os.path.join(tmpdir, "video." + (video.get("ext") or "mp4"))
+        _fetch_to_file(video["url"], vpath)
+        final = vpath
+        if audio is not None:
+            apath = os.path.join(tmpdir, "audio." + (audio.get("ext") or "m4a"))
+            _fetch_to_file(audio["url"], apath)
+            ffmpeg = shutil.which("ffmpeg")
+            if not ffmpeg:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+                return None
+            final = os.path.join(tmpdir, "merged.mp4")
+            for cmd in ([ffmpeg, "-y", "-i", vpath, "-i", apath,
+                         "-c", "copy", final],
+                        [ffmpeg, "-y", "-i", vpath, "-i", apath,
+                         "-c:v", "copy", "-c:a", "aac", final]):
+                if subprocess.run(cmd, capture_output=True,
+                                  timeout=300).returncode == 0 \
+                        and os.path.exists(final) \
+                        and os.path.getsize(final) > 0:
+                    break
+            else:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+                return None
+    except Exception as e:
+        app.logger.info("merged-from-info failed: %s", e)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        return None
+    filename = safe_filename(info.get("title"), "mp4")
+    resp = send_file(final, as_attachment=True, download_name=filename,
+                     mimetype="video/mp4")
+    @resp.call_on_close
+    def _cleanup(tmpdir=tmpdir):
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return resp
+
+
 def download_merged(url, height):
     """Download best video (<= height) + best audio and merge with ffmpeg.
 
@@ -4666,6 +4982,14 @@ def download_merged(url, height):
         f"/bestvideo[height<={height}]+bestaudio"
         f"/best[height<={height}]"
     )
+    # /api/info already resolved this link (often via Invidious/
+    # Piped because yt-dlp is bot-walled): merge from those exact
+    # format URLs instead of re-walking the cascade.
+    cached = _info_cache_get(_info_cache_key(url))
+    if cached is not None:
+        resp = _download_merged_from_info(cached, height)
+        if resp is not None:
+            return resp
     info = path = tmpdir = None
     last_error = None
     for spec in _ordered_attempts(url):
@@ -4709,6 +5033,13 @@ def download_merged(url, height):
             inv_resp = _download_merged_invidious(url, height)
             if inv_resp is not None:
                 return inv_resp
+            try:
+                resp = _download_merged_from_info(
+                    _extract_info_piped(url), height)
+                if resp is not None:
+                    return resp
+            except Exception as e:
+                app.logger.info("piped merged failed for %s: %s", url, e)
         if last_error is not None:
             app.logger.warning("merged download failed for %s: %s",
                                url, last_error)
@@ -6545,7 +6876,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.65"
+APP_VERSION = "2026-12-26.66"
 
 
 @app.route("/api/version", methods=["GET"])
