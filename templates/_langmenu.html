@@ -1,10 +1,10 @@
 <a class="nav-link qg-how-link" href="/#how">{{ t.nav_how }}</a>
 <div class="langmenu">
-  <button type="button" class="langmenu-btn" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-label="{{ t.menu_language }}" title="{{ t.menu_language }}"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span class="lang-label">{{ t.menu_language }}</span><svg class="lang-dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button type="button" class="langmenu-btn" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-label="{{ t.menu_language }}" title="{{ t.menu_language }}"><svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span class="lang-label" data-i18n="menu_language">{{ t.menu_language }}</span><svg class="lang-dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><svg class="lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="langmenu-panel" id="langPanel" role="menu" hidden>
-    <div class="langmenu-sec">{{ t.menu_language }}</div>
+    <div class="langmenu-sec" data-i18n="menu_language">{{ t.menu_language }}</div>
     <div class="langmenu-langs">
-      {% for l in languages %}<a href="{{ lang_url(l.code) }}"{% if l.code == lang %} class="on" aria-current="true"{% endif %}>{{ l.name }}</a>
+      {% for l in languages %}<a href="{{ lang_url(l.code) }}" data-lang="{{ l.code }}"{% if l.code == lang %} class="on" aria-current="true"{% endif %}>{{ l.name }}</a>
       {% endfor %}
     </div>
   </div>
@@ -37,3 +37,58 @@
   });
 })();
 </script>
+<script type="application/json" id="qgLangStrings">{{ lang_strings|tojson }}</script>
+<script>
+/* Instant language switch (2026-12-25 owner order): click = language
+   foran badal jaye, NO page reload, NO loading screen. Header/hero/
+   download-box strings browser mein hi swap hoti hain; cookie + URL
+   update ho jata hai taake agli navigation poori page usi language
+   mein server se aaye. */
+(function () {
+  var el = document.getElementById('qgLangStrings');
+  if (!el) return;
+  var ALL;
+  try { ALL = JSON.parse(el.textContent || '{}'); } catch (e) { return; }
+  var RTL = {ur:1, ar:1, sd:1, ps:1, fa:1};
+  function apply(code) {
+    var d = ALL[code];
+    if (!d) return false;
+    document.querySelectorAll('[data-i18n]').forEach(function (n) {
+      var k = n.getAttribute('data-i18n');
+      if (d[k]) n.textContent = d[k];
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function (n) {
+      var k = n.getAttribute('data-i18n-ph');
+      if (d[k]) n.placeholder = d[k];
+    });
+    document.documentElement.lang = code;
+    document.documentElement.dir = RTL[code] ? 'rtl' : 'ltr';
+    document.querySelectorAll('.langmenu-langs a[data-lang]').forEach(function (a) {
+      var on = a.getAttribute('data-lang') === code;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    try {
+      document.cookie = 'qgrab_lang=' + code + ';max-age=31536000;path=/;samesite=Lax';
+      var u = new URL(window.location.href);
+      u.searchParams.set('lang', code);
+      window.history.replaceState(null, '', u.toString());
+    } catch (e) {}
+    return true;
+  }
+  document.querySelectorAll('.langmenu-langs a[data-lang]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var code = a.getAttribute('data-lang');
+      if (apply(code)) {
+        e.preventDefault();
+        var panel = document.getElementById('langPanel');
+        var btn = document.getElementById('langBtn');
+        if (panel) panel.hidden = true;
+        if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('open'); }
+        if (window.qgToast) window.qgToast(a.textContent.trim());
+      }
+    });
+  });
+})();
+</script>
+

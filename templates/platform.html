@@ -194,7 +194,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=14">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=15">
 </head>
 <body class="qg-subpage">
 
@@ -205,12 +205,12 @@
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
-      <a class="nav-link" href="/">Home</a>
+      <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
-      <a class="nav-link" href="/download-history">Download History</a>
+      <a class="nav-link" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
       <a class="nav-link" href="/#faq">FAQ</a>
       <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
-      <a class="nav-link js-invite" href="#invite">Invite</a>
+      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
       </div>
@@ -236,7 +236,7 @@
       <form class="grab-row" id="grabForm">
         <input id="urlInput" type="text" inputmode="url" autocomplete="off"
                placeholder="{{ page.placeholder }}" required>
-        <button class="btn" id="goBtn" type="submit">{{ t.btn_download }}</button>
+        <button class="btn" id="goBtn" type="submit" data-i18n="btn_download">{{ t.btn_download }}</button>
       </form>
       <div class="hint">{{ page_hint }}</div>
       <p class="works-line">YouTube · TikTok · Facebook · Instagram · Pinterest and more</p>
