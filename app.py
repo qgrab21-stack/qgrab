@@ -139,7 +139,7 @@ YDL_OPTS = {
     # EJS challenge solver, or formats/clients silently vanish.
     # Node 22 ships in the Docker image (deploy/Dockerfile) and
     # yt-dlp[default] ships the solver scripts.
-    "js_runtimes": {"node": {}},
+    "js_runtimes": {"deno": {}, "node": {}},
     # -N 4: parallel fragment downloads for HLS/DASH merges.
     # 4 is the research ceiling for 512 MB / ~0.1 CPU; more
     # parallelism just thrashes the free instance.
@@ -348,7 +348,7 @@ _load_yt_cookies()
 # change via QGRAB_YT_PLAYER_CLIENTS (comma list; "default" =
 # yt-dlp's own client set), e.g. "default,mweb" once a PO-token
 # provider is running.
-YOUTUBE_CLIENT_CASCADE = (None, "tv_downgraded", "android_vr", "tv_simply", "mweb", "web_embedded")
+YOUTUBE_CLIENT_CASCADE = ("android_vr", "tv_downgraded", None, "tv_simply", "mweb", "web_embedded")
 
 
 def _youtube_client_cascade():
@@ -529,6 +529,15 @@ def _build_opts(spec, extra=None, url=None):
         # The optional session cookies are for YouTube only — they
         # must never ride along on another platform's requests.
         opts["cookiefile"] = YT_COOKIEFILE
+    if url and _is_youtube_url(url):
+        _proxy = (os.environ.get("QGRAB_YT_PROXY") or "").strip()
+        if _proxy:
+            opts["proxy"] = _proxy
+        _pot = (os.environ.get("QGRAB_POT_PROVIDER_URL") or "").strip()
+        if _pot:
+            _args = dict(opts.get("extractor_args") or {})
+            _args["youtubepot-bgutilhttp"] = {"base_url": [_pot]}
+            opts["extractor_args"] = _args
     return opts
 
 
@@ -6912,7 +6921,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.69"
+APP_VERSION = "2026-12-26.70"
 
 
 @app.route("/api/version", methods=["GET"])
