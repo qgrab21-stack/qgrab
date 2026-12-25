@@ -2641,6 +2641,7 @@ def _i18n_context():
         "lang_url": lang_url,
         "hreflangs": _hreflangs(path),
         "js_strings": _js_strings(t),
+        "lang_strings": i18n.instant_strings(),
         "ga_id": (os.environ.get("QGRAB_GA_ID") or "").strip(),
         "clarity_id": (os.environ.get("QGRAB_CLARITY_ID") or "").strip(),
     }
@@ -2652,7 +2653,7 @@ def _persist_lang(resp):
     if i18n.is_valid(lang):
         resp.set_cookie(i18n.COOKIE_NAME, lang, max_age=31536000,
                         path="/", samesite="Lax", secure=True,
-                        httponly=True)
+                        httponly=False)  # JS instant switch bhi update kare
     return resp
 
 
