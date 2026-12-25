@@ -151,7 +151,7 @@ YDL_OPTS = {
 # budget are skipped, so a doomed link errors in seconds instead
 # of minutes; the first attempt always runs. Success paths
 # measured live finish in 2-15 s, well inside this.
-_EXTRACT_BUDGET_SECONDS = 45
+_EXTRACT_BUDGET_SECONDS = 18
 
 MAX_FORMATS = 14
 
@@ -1946,7 +1946,7 @@ def _race_routes(url, routes, deadline):
     best = None          # (info, name) low-quality win on grace hold
     grace_until = None
     last_error = None
-    ex = ThreadPoolExecutor(max_workers=min(10, len(routes) or 1))
+    ex = ThreadPoolExecutor(max_workers=min(4, len(routes) or 1))
     try:
         while True:
             now = time.monotonic()
@@ -2137,7 +2137,7 @@ def _extract_info_uncached(url):
         time.sleep(2)
         top = [(n, 0.0, f) for n, d, f in routes if d <= 1.2]
         info, result = _race_routes(
-            url, top, time.monotonic() + 25)
+            url, top, time.monotonic() + 6)
         if info is not None:
             return info
         last_error = result or last_error
@@ -4730,6 +4730,15 @@ def robots_txt():
     return Response(body, mimetype="text/plain")
 
 
+@app.errorhandler(500)
+@app.errorhandler(502)
+@app.errorhandler(503)
+@app.errorhandler(504)
+def _api_json_error(e):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Server busy hai, dobara try karo."}), 503
+    return e
+
 @app.route("/api/info", methods=["POST"])
 def api_info():
     data = request.get_json(silent=True) or {}
@@ -7293,7 +7302,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.72"
+APP_VERSION = "2026-12-26.73"
 
 
 @app.route("/api/version", methods=["GET"])
