@@ -1,14 +1,14 @@
 /* QGrab service worker — caches the app shell so the installed app
    opens instantly and the homepage works offline. API calls and media
    downloads are NEVER cached; they always go to the network. */
-const CACHE = "qgrab-shell-v20";
+const CACHE = "qgrab-shell-v21-20261225";
 const SHELL = [
   "/",
-  "/static/manifest.webmanifest",
-  "/static/icons/qgrab-logo.webp",
-  "/static/icons/icon-192.png",
-  "/static/icons/icon-512.png",
-  "/static/icons/apple-touch-icon.png"
+  "/static/manifest.webmanifest?v=20261225d",
+  "/static/icons/qgrab-icon-192-20261225.png",
+  "/static/icons/qgrab-icon-512-20261225.png",
+  "/static/icons/qgrab-icon-maskable-512-20261225.png",
+  "/static/icons/qgrab-apple-touch-20261225.png"
 ];
 
 self.addEventListener("install", (event) => {

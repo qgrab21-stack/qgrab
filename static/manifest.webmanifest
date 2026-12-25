@@ -1,1 +1,67 @@
-{"background_color":"#0e1013","categories":["utilities"],"description":"Download videos from YouTube, TikTok, Instagram, Facebook and 1000+ sites. Free and fast.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/static/icons/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/static/icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"/static/icons/icon-maskable-512.png","type":"image/png"}],"id":"/","name":"QGrab \u2014 Video Downloader","orientation":"portrait","scope":"/","screenshots":[{"form_factor":"narrow","sizes":"1080x1920","src":"/static/screenshots/screenshot-narrow.png","type":"image/png"},{"form_factor":"wide","sizes":"1920x1080","src":"/static/screenshots/screenshot-wide.png","type":"image/png"}],"share_target":{"action":"/share","enctype":"application/x-www-form-urlencoded","method":"GET","params":{"text":"text","title":"title","url":"url"}},"short_name":"QGrab","start_url":"/","theme_color":"#0e1013"}
+{
+  "name": "QGrab — Video Downloader",
+  "short_name": "QGrab",
+  "description": "Download videos from YouTube, TikTok, Instagram, Facebook and 1000+ sites. Free and fast.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef4ff",
+  "theme_color": "#2563eb",
+  "categories": [
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/static/icons/qgrab-icon-192-20261225.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/qgrab-icon-512-20261225.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/qgrab-icon-1024-20261225.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/qgrab-icon-maskable-512-20261225.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/static/screenshots/qgrab-screenshot-narrow-20261225.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "QGrab home"
+    },
+    {
+      "src": "/static/screenshots/qgrab-screenshot-wide-20261225.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "QGrab home"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
