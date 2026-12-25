@@ -756,3 +756,18 @@ html[data-theme="eyecare"] body #script-prompt,html[data-theme="eyecare"] body #
 :root:root body footer .qg-crafted{margin-top:10px!important;font-size:13.5px!important;font-weight:600!important;color:var(--qg-text)!important;text-align:center!important}
 :root:root body footer .qg-crafted strong{font-weight:800!important;color:#6d28d9!important;-webkit-text-fill-color:#6d28d9!important;background:none!important}
 html[data-theme="dark"]:root body footer .qg-crafted strong{color:#c4b5fd!important;-webkit-text-fill-color:#c4b5fd!important}
+
+/* qg-error-readable 2026-12-26: red error text was pale pink on light pink (unreadable) */
+#error,#searchMsg.err,#tkMsg.err,#aiMsg.err{font-weight:700!important;line-height:1.5!important}
+html[data-theme="light"] #error,html:not([data-theme]) #error{background:#fef2f2!important;border:1.5px solid #f87171!important;color:#991b1b!important}
+html[data-theme="eyecare"] #error{background:#fdf0e9!important;border:1.5px solid #d97706!important;color:#7c2d12!important}
+html[data-theme="dark"] #error{background:#3a1620!important;border:1.5px solid #e11d48!important;color:#fecdd3!important}
+
+/* qg-audit68 2026-12-26: active pill + buttons + studio error + SP columns */
+html[data-theme="light"] body .qm-pill.active,html[data-theme="eyecare"] body .qm-pill.active{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899)!important;color:#fff!important;border-color:transparent!important}
+html[data-theme="light"] body .qm-btn,html[data-theme="eyecare"] body .qm-btn{background:linear-gradient(135deg,#3b82f6,#8b5cf6)!important;color:#fff!important;border-color:transparent!important}
+:root:root body #video-ai-tools .qg-studio-status.err{color:#dc2626!important}
+html[data-theme="dark"] body #video-ai-tools .qg-studio-status.err{color:#fda4af!important}
+#searchMsg.err,#tkMsg.err,#aiMsg.err{color:#991b1b!important}
+html[data-theme="dark"] #searchMsg.err,html[data-theme="dark"] #tkMsg.err,html[data-theme="dark"] #aiMsg.err{color:#fecdd3!important}
+@media (min-width:761px){#spResult[style*="block"]{display:grid!important;grid-template-columns:1fr 1fr;gap:18px;align-items:start}#spResult .sp-pane{margin-top:0;min-width:0}}
