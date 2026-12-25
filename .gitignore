@@ -6,13 +6,7 @@ __pycache__/
 *.pyc
 .venv/
 
-# Secrets / local config — never commit
-.env
-.env.*
-
-# Design scratch (signed CDN URLs in the JSON sidecars)
-logo-ideas/
-
-# Local backup archives (the site-served extension zip stays tracked)
-*Backup*.zip
-*-backup*.zip
+# bgutil sidecar runtime install (not committed)
+bgutil-server/node_modules/
+bgutil-server/.deno-cache/
+bgutil-server/deno.lock

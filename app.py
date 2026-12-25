@@ -337,7 +337,11 @@ def _load_yt_cookies():
 
 _load_yt_cookies()
 
-# YouTube player clients in cascade order: the default first, then
+# YouTube player clients in cascade order: mweb first (2026-12-26:
+# with the bundled bgutil PO-token provider below it is the client
+# yt-dlp's PO-token guide recommends — its GVS formats need the
+# token, and the token also makes the request look legitimate on a
+# flagged datacenter IP), then
 # android_vr (the full quality range with no PO token needed, but
 # intermittent), then tv_downgraded (the most reliable of the TV
 # family). Final pass 2026-12-13: "web" dropped — SABR-era,
@@ -348,7 +352,7 @@ _load_yt_cookies()
 # change via QGRAB_YT_PLAYER_CLIENTS (comma list; "default" =
 # yt-dlp's own client set), e.g. "default,mweb" once a PO-token
 # provider is running.
-YOUTUBE_CLIENT_CASCADE = ("android_vr", "tv_downgraded", None, "tv_simply", "mweb", "web_embedded")
+YOUTUBE_CLIENT_CASCADE = ("mweb", "android_vr", "tv_downgraded", None, "tv_simply", "web_embedded")
 
 
 def _youtube_client_cascade():
@@ -362,6 +366,144 @@ def _youtube_client_cascade():
             continue
         clients.append(None if part == "default" else part)
     return clients or list(YOUTUBE_CLIENT_CASCADE)
+
+# ---------------------------------------------------------------------------
+# bgutil PO-token provider — mweb route (2026-12-26)
+#
+# YouTube kept bot-walling the Render IP for every client that needs
+# no token (android_vr / tv_* / default all answered "Sign in to
+# confirm you're not a bot" live, APP_VERSION .70). The yt-dlp
+# PO-token guide's recommended route is the mweb client WITH a PO
+# token minted per video by a provider plugin. QGrab therefore
+# bundles the bgutil provider server (bgutil-server/, v2.0.2,
+# GPL-3.0) and runs it as a localhost-only sidecar inside this same
+# Render service — no second service, no Docker. The matching
+# plugin (bgutil-ytdlp-pot-provider==2.0.2 in requirements.txt) asks
+# it for tokens; _build_opts points the plugin at it explicitly.
+#
+# Lifecycle: a background thread at import installs the server's JS
+# dependencies with Deno (yt-dlp[deno] ships the binary; ~70 MB,
+# ~20 s, once per deploy — node_modules is not committed) and spawns
+# the server on 127.0.0.1:4416. A YouTube extraction that arrives
+# before it is ready waits briefly for it (see
+# _extract_info_cascade). Every failure here is non-fatal: the
+# cascade simply runs without tokens, exactly as before.
+# QGRAB_POT_PROVIDER_URL overrides with an external provider (the
+# bundled server then never starts); QGRAB_BGUTIL=0 disables.
+# ---------------------------------------------------------------------------
+
+_BGUTIL_PORT = 4416
+_BGUTIL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "bgutil-server")
+_bgutil_ready = threading.Event()
+_bgutil_state = {"status": "idle", "failed_at": 0.0, "proc": None}
+_bgutil_lock = threading.Lock()
+
+
+def _bgutil_base_url():
+    return (os.environ.get("QGRAB_POT_PROVIDER_URL") or "").strip() \
+        or "http://127.0.0.1:%d" % _BGUTIL_PORT
+
+
+def _find_deno():
+    try:
+        from deno import find_deno_bin
+        path = find_deno_bin()
+        if path and os.path.exists(path):
+            return path
+    except Exception:
+        pass
+    return shutil.which("deno")
+
+
+def _bgutil_ping(timeout=2):
+    try:
+        with urllib.request.urlopen(
+                _bgutil_base_url() + "/ping", timeout=timeout) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def _bgutil_worker():
+    try:
+        if (os.environ.get("QGRAB_POT_PROVIDER_URL") or "").strip():
+            # External provider configured — nothing to spawn.
+            if _bgutil_ping(timeout=5):
+                _bgutil_state["status"] = "external"
+                _bgutil_ready.set()
+            else:
+                _bgutil_state["status"] = "external-unreachable"
+                app.logger.info("bgutil: external POT provider %s "
+                                "did not answer /ping",
+                                _bgutil_base_url())
+            return
+        if _bgutil_ping():
+            _bgutil_state["status"] = "ready"
+            _bgutil_ready.set()
+            return
+        deno = _find_deno()
+        if not deno or not os.path.isdir(_BGUTIL_DIR):
+            raise RuntimeError("deno or bgutil-server/ missing")
+        env = dict(os.environ)
+        env["DENO_DIR"] = os.path.join(_BGUTIL_DIR, ".deno-cache")
+        node_modules = os.path.join(_BGUTIL_DIR, "node_modules")
+        if not os.path.isdir(os.path.join(node_modules, "bgutils-js")):
+            app.logger.info("bgutil: installing provider deps "
+                            "(first start after deploy)")
+            subprocess.run(
+                [deno, "install", "--allow-scripts=npm:canvas"],
+                cwd=_BGUTIL_DIR, env=env, timeout=300,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                check=True)
+        proc = subprocess.Popen(
+            [deno, "run", "--allow-env", "--allow-net",
+             "--allow-ffi=.", "--allow-read=.",
+             os.path.join("..", "src", "main.ts"),
+             "--port", str(_BGUTIL_PORT)],
+            cwd=node_modules, env=env,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _bgutil_state["proc"] = proc
+        for _ in range(60):
+            if proc.poll() is not None:
+                raise RuntimeError(
+                    "provider exited rc=%s" % proc.returncode)
+            if _bgutil_ping():
+                _bgutil_state["status"] = "ready"
+                _bgutil_ready.set()
+                app.logger.info("bgutil: POT provider ready on %s",
+                                _bgutil_base_url())
+                return
+            time.sleep(1)
+        raise RuntimeError("provider did not answer /ping in 60s")
+    except Exception as e:
+        _bgutil_state["status"] = "failed"
+        _bgutil_state["failed_at"] = time.time()
+        app.logger.info("bgutil: provider unavailable (%s); "
+                        "cascade continues without PO tokens", e)
+
+
+def _ensure_bgutil(wait_seconds=0):
+    """Start the provider once (background); optionally wait for it.
+    A failed start is retried at most every 5 minutes."""
+    if (os.environ.get("QGRAB_BGUTIL") or "").strip() == "0":
+        return False
+    if _bgutil_ready.is_set():
+        return True
+    with _bgutil_lock:
+        status = _bgutil_state["status"]
+        retry = status == "failed" and \
+            time.time() - _bgutil_state["failed_at"] > 300
+        if status == "idle" or retry:
+            _bgutil_state["status"] = "starting"
+            threading.Thread(target=_bgutil_worker, daemon=True,
+                             name="bgutil-pot").start()
+    if wait_seconds:
+        return _bgutil_ready.wait(wait_seconds)
+    return _bgutil_ready.is_set()
+
+
+_ensure_bgutil()
 
 # The only extraction error a visitor ever sees; raw yt-dlp errors are
 # logged server-side instead of leaked to the page.
@@ -533,11 +675,13 @@ def _build_opts(spec, extra=None, url=None):
         _proxy = (os.environ.get("QGRAB_YT_PROXY") or "").strip()
         if _proxy:
             opts["proxy"] = _proxy
-        _pot = (os.environ.get("QGRAB_POT_PROVIDER_URL") or "").strip()
-        if _pot:
-            _args = dict(opts.get("extractor_args") or {})
-            _args["youtubepot-bgutilhttp"] = {"base_url": [_pot]}
-            opts["extractor_args"] = _args
+        # bgutil PO tokens for the mweb route (see _ensure_bgutil).
+        # Harmless for clients that need no token: the plugin is
+        # only asked when yt-dlp wants one.
+        _args = dict(opts.get("extractor_args") or {})
+        _args["youtubepot-bgutilhttp"] = {
+            "base_url": [_bgutil_base_url()]}
+        opts["extractor_args"] = _args
     return opts
 
 
@@ -1083,6 +1227,11 @@ def _extract_info_cascade(url, deadline=None):
     last_error = None
     no_formats_seen = False
     bot_hits = 0
+    if site_of(url) == "youtube":
+        # mweb goes first and needs the bgutil provider; on the
+        # first request after a deploy it may still be installing.
+        # Wait briefly — a tokenless mweb attempt is wasted anyway.
+        _ensure_bgutil(wait_seconds=20)
     for index, spec in enumerate(_ordered_attempts(url)):
         if index and deadline is not None \
                 and time.monotonic() > deadline:
@@ -6921,7 +7070,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.70"
+APP_VERSION = "2026-12-26.71"
 
 
 @app.route("/api/version", methods=["GET"])
