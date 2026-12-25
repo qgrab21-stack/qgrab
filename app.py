@@ -8031,6 +8031,106 @@ def _owner_key_ok():
     return True, None
 
 
+# ---------------------------------------------------------------------------
+# Owner notifications (2026-12-25, owner's order): a new rating or
+# problem report must REACH the owner, not just sit in storage.
+# Every channel is optional and configured ONLY through environment
+# variables on the server (never in code, never in chat):
+#   QGRAB_NOTIFY_WEBHOOK_URL   POST JSON (ntfy / Discord / Slack /
+#                              any webhook) {title, body, content}
+#   QGRAB_TELEGRAM_BOT_TOKEN + QGRAB_TELEGRAM_CHAT_ID
+#   QGRAB_NOTIFY_EMAIL + SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS
+#                              (+ optional SMTP_FROM)
+# Sending runs in a background thread with short timeouts; a failed
+# or unconfigured channel never blocks or breaks the visitor.
+# The owner page (/owner) + unseen counts below work even with no
+# channel configured, so nothing is ever silently lost.
+# ---------------------------------------------------------------------------
+
+def _notify_channels():
+    return {
+        "webhook": bool((os.environ.get(
+            "QGRAB_NOTIFY_WEBHOOK_URL") or "").strip()),
+        "telegram": bool((os.environ.get(
+            "QGRAB_TELEGRAM_BOT_TOKEN") or "").strip()
+            and (os.environ.get(
+                "QGRAB_TELEGRAM_CHAT_ID") or "").strip()),
+        "email": bool((os.environ.get(
+            "QGRAB_NOTIFY_EMAIL") or "").strip()
+            and (os.environ.get("SMTP_HOST") or "").strip()),
+    }
+
+
+def _notify_send(kind, title, body):
+    text = title + "\n" + body
+    webhook = (os.environ.get("QGRAB_NOTIFY_WEBHOOK_URL")
+               or "").strip()
+    if webhook:
+        try:
+            payload = json.dumps({
+                "site": "QGrab", "kind": kind, "title": title,
+                "body": body, "content": text, "text": text,
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                webhook, data=payload, method="POST",
+                headers={"Content-Type": "application/json",
+                         "Title": title})
+            with urllib.request.urlopen(req, timeout=8):
+                pass
+        except Exception as exc:  # noqa: BLE001
+            app.logger.warning("owner notify webhook failed: %r", exc)
+    tg_token = (os.environ.get("QGRAB_TELEGRAM_BOT_TOKEN")
+                or "").strip()
+    tg_chat = (os.environ.get("QGRAB_TELEGRAM_CHAT_ID") or "").strip()
+    if tg_token and tg_chat:
+        try:
+            payload = json.dumps({
+                "chat_id": tg_chat, "text": text}).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.telegram.org/bot" + tg_token
+                + "/sendMessage", data=payload, method="POST",
+                headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=8):
+                pass
+        except Exception as exc:  # noqa: BLE001
+            app.logger.warning("owner notify telegram failed: %r", exc)
+    to_addr = (os.environ.get("QGRAB_NOTIFY_EMAIL") or "").strip()
+    smtp_host = (os.environ.get("SMTP_HOST") or "").strip()
+    if to_addr and smtp_host:
+        try:
+            import smtplib
+            from email.message import EmailMessage
+            msg = EmailMessage()
+            msg["Subject"] = title
+            msg["From"] = (os.environ.get("SMTP_FROM") or "").strip() \
+                or (os.environ.get("SMTP_USER") or "").strip() \
+                or to_addr
+            msg["To"] = to_addr
+            msg.set_content(body + "\n\nOwner page: /owner")
+            port = int(os.environ.get("SMTP_PORT") or 587)
+            with smtplib.SMTP(smtp_host, port, timeout=10) as smtp:
+                smtp.starttls()
+                user = (os.environ.get("SMTP_USER") or "").strip()
+                pw = os.environ.get("SMTP_PASS") or ""
+                if user and pw:
+                    smtp.login(user, pw)
+                smtp.send_message(msg)
+        except Exception as exc:  # noqa: BLE001
+            app.logger.warning("owner notify email failed: %r", exc)
+
+
+def _owner_notify(kind, title, body):
+    """Fire-and-forget owner notification (background thread)."""
+    if not any(_notify_channels().values()):
+        app.logger.info(
+            "owner notify (%s): no channel configured; entry is "
+            "saved and shows as unseen on /owner", kind)
+        return
+    threading.Thread(
+        target=_notify_send, args=(kind, title, body),
+        daemon=True).start()
+
+
 
 # ---------------------------------------------------------------------------
 # Problem reports (2026-11-16) — Dahot's reports idea, QGrab
@@ -8080,6 +8180,8 @@ def api_report():
     if not _support_rate_try_take(ip):
         return jsonify({"error": "rate_limited"}), 429
     entry = {
+        "id": uuid.uuid4().hex,
+        "seen": False,
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "category": category,
         "categories": categories,
@@ -8096,6 +8198,12 @@ def api_report():
             _support_rate_give_back(ip)
             return jsonify({"error": "save_failed"}), 500
     _stats_bump("report_submitted")
+    _owner_notify(
+        "report", "QGrab: New problem report",
+        "Type: " + ", ".join(categories)
+        + "\nMessage: " + message[:500]
+        + ("\nPage: " + page if page else "")
+        + "\nOwner page par dekho: /owner")
     return jsonify({"ok": True})
 
 
@@ -8138,7 +8246,14 @@ def _needs_attention():
         (r for r in reversed(ratings)
          if (r.get("stars") or 5) <= 2),
         key=lambda r: r.get("ts") or 0, reverse=True)
+    unseen_reports = sum(
+        1 for r in reports if not r.get("seen"))
+    unseen_ratings = sum(
+        1 for r in ratings if not r.get("seen"))
     return {
+        "unseen_reports": unseen_reports,
+        "unseen_ratings": unseen_ratings,
+        "unseen_total": unseen_reports + unseen_ratings,
         "new_reports_7d": sum(
             1 for r in reports if (r.get("ts") or "") >= cutoff),
         "reports_total": len(reports),
@@ -8162,6 +8277,82 @@ def api_attention():
     if not ok:
         return err
     return jsonify(dict({"ok": True}, **_needs_attention()))
+
+
+@app.route("/owner")
+def owner_page():
+    """Owner page: new ratings + reports with unseen badges.
+    The page itself holds no data; every API below stays behind
+    the owner key (SUPPORT_INBOX_KEY), typed on the page."""
+    return render_template("owner.html")
+
+
+@app.route("/api/owner/inbox", methods=["GET"])
+def api_owner_inbox():
+    """Owner-only: all ratings + reports, newest first, with
+    unseen counts and which notify channels are configured
+    (booleans only — never a secret value)."""
+    ok, err = _owner_key_ok()
+    if not ok:
+        return err
+    with _reports_lock:
+        reports = list(reversed(_load_reports()))
+    with _ratings_lock:
+        ratings = list(reversed(_load_ratings()))
+    return jsonify({
+        "ok": True,
+        "ratings": ratings[:100],
+        "reports": reports[:100],
+        "ratings_total": len(ratings),
+        "reports_total": len(reports),
+        "unseen_ratings": sum(
+            1 for r in ratings if not r.get("seen")),
+        "unseen_reports": sum(
+            1 for r in reports if not r.get("seen")),
+        "notify_channels": _notify_channels(),
+        "needs_attention": _needs_attention(),
+    })
+
+
+@app.route("/api/owner/mark-seen", methods=["POST"])
+def api_owner_mark_seen():
+    """Owner-only: mark ratings/reports seen. Body:
+    {"kind": "all" | "ratings" | "reports"}."""
+    ok, err = _owner_key_ok()
+    if not ok:
+        return err
+    kind = str((request.get_json(silent=True) or {})
+               .get("kind") or "all").strip().lower()
+    if kind not in ("all", "ratings", "reports"):
+        return jsonify({"error": "invalid_request"}), 400
+    if kind in ("all", "ratings"):
+        with _ratings_lock:
+            ratings = _load_ratings()
+            for r in ratings:
+                r["seen"] = True
+            _save_ratings(ratings)
+    if kind in ("all", "reports"):
+        with _reports_lock:
+            reports = _load_reports()
+            for r in reports:
+                r["seen"] = True
+            _save_reports(reports)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/owner/test-notify", methods=["POST"])
+def api_owner_test_notify():
+    """Owner-only: send one test notification on every
+    configured channel, so setup can be checked end to end."""
+    ok, err = _owner_key_ok()
+    if not ok:
+        return err
+    channels = _notify_channels()
+    if any(channels.values()):
+        _owner_notify(
+            "test", "QGrab: Test notification",
+            "Ye test hai dear — notification setup kaam kar raha hai.")
+    return jsonify({"ok": True, "notify_channels": channels})
 
 
 # ---------------------------------------------------------------------------
@@ -9512,6 +9703,8 @@ def api_rate():
     name = str(data.get("name") or "").strip()[:MAX_REVIEW_NAME]
     text = str(data.get("text") or "").strip()[:MAX_REVIEW_TEXT]
     entry = {
+        "id": uuid.uuid4().hex,
+        "seen": False,
         "name": name,
         "stars": stars,
         "text": text,
@@ -9534,6 +9727,12 @@ def api_rate():
             return jsonify({"error": t["rate_err_save"]}), 500
     if stars <= 2:
         _stats_bump("rating_low")
+    _owner_notify(
+        "rating", "QGrab: New rating " + str(stars) + "/5",
+        "Stars: " + str(stars) + "/5"
+        + ("\nName: " + name if name else "")
+        + ("\nReview: " + text[:500] if text else "")
+        + "\nOwner page par dekho: /owner")
     resp = jsonify({"ok": True, **ratings_summary()})
     resp.set_cookie(RATINGS_COOKIE, "1", max_age=31536000, path="/",
                     samesite="Lax", secure=True, httponly=True)
