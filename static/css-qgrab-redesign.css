@@ -219,3 +219,40 @@ html[data-theme="eyecare"] .ai-tool, html[data-theme="eyecare"] .tk-tool,
 html[data-theme="eyecare"] .stab { background:#fffaf0; border-color:#e3d0ab; color:#2f2a24; }
 html[data-theme="eyecare"] footer { border-color:#e3d0ab; }
 html[data-theme="eyecare"] .foot-col h3 { color:#2f2a24; }
+
+
+/* Animated hero logo 2026-12-25: right bara logo ab zinda hai —
+   float + halka tilt + glow pulse, orbit ghoomta hai, dots/sparks
+   upar-neeche, pedestal glow. Teeno themes mein chalta hai. */
+:root:root .hero-stage .hero-art{
+  animation:qgLogoFloat 5s ease-in-out infinite!important;
+  will-change:transform,filter;
+}
+@keyframes qgLogoFloat{
+  0%,100%{transform:translateY(0) rotate(-4deg) scale(1);
+    filter:drop-shadow(0 26px 30px rgba(60,50,220,.35)) drop-shadow(0 0 0 rgba(120,60,245,0));}
+  50%{transform:translateY(-16px) rotate(-1deg) scale(1.03);
+    filter:drop-shadow(0 34px 38px rgba(60,50,220,.42)) drop-shadow(0 0 26px rgba(140,60,245,.45));}
+}
+:root:root .hero-orbit{animation:qgOrbitSpin 9s ease-in-out infinite!important;will-change:transform;}
+@keyframes qgOrbitSpin{
+  0%,100%{transform:rotate(-17deg) translateY(0);}
+  50%{transform:rotate(-11deg) translateY(-8px);}
+}
+:root:root .hero-dot-a{animation:qgDotFloat 4s ease-in-out infinite!important;}
+:root:root .hero-dot-b{animation:qgDotFloat 5.2s ease-in-out -1.6s infinite!important;}
+:root:root .hero-spark-a{animation:qgSparkFloat 4.6s ease-in-out -0.8s infinite!important;}
+:root:root .hero-spark-b{animation:qgSparkFloat 5.6s ease-in-out -2.2s infinite!important;}
+@keyframes qgDotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes qgSparkFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-12px) rotate(10deg)}}
+:root:root .hero-pedestal-top{animation:qgPedGlow 5s ease-in-out infinite!important;}
+@keyframes qgPedGlow{
+  0%,100%{box-shadow:inset 0 0 0 5px rgba(255,255,255,.75),0 12px 24px rgba(60,60,230,.35);}
+  50%{box-shadow:inset 0 0 0 5px rgba(255,255,255,.9),0 16px 34px rgba(120,60,240,.5);}
+}
+@media (prefers-reduced-motion:reduce){
+  :root:root .hero-stage .hero-art,:root:root .hero-orbit,
+  :root:root .hero-dot-a,:root:root .hero-dot-b,
+  :root:root .hero-spark-a,:root:root .hero-spark-b,
+  :root:root .hero-pedestal-top{animation:none!important;}
+}
