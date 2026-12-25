@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=7">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=8">
 </head>
 <body>
 <div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#212121;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
@@ -1050,9 +1050,17 @@ form.addEventListener('submit', async (e) => {
   spinner.style.display = 'block';
   btn.disabled = true; btn.textContent = I18N.working;
   try {
-    const data = (prefetch && prefetch.url === url)
-      ? await prefetch.promise
-      : await fetchInfo(url);
+    let data;
+    try {
+      data = (prefetch && prefetch.url === url)
+        ? await prefetch.promise
+        : await fetchInfo(url);
+    } catch (firstErr) {
+      /* Ek dafa khud dobara try — platform limit aksar lamha-bhar ki hoti hai */
+      prefetch = null;
+      await new Promise(r => setTimeout(r, 1500));
+      data = await fetchInfo(url);
+    }
     document.getElementById('rTitle').textContent = data.title;
     const bits = [];
     if (data.site) bits.push(data.site);
@@ -2125,7 +2133,7 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="passGen">🔐 Password Maker</button>'
 +'<button type="button" class="qm-pill" data-tool="podcast">🎙 Podcast Noise Filter</button>'
 +'<button type="button" class="qm-pill" data-tool="ringtone">🎵 Ringtone &amp; Audio Cutter</button>'
-+'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault (<span id="qmVaultCount">0</span>)</button>'
++'<button type="button" class="qm-pill" data-tool="vault">⭐ Saved Prompts Vault&nbsp;(<span id="qmVaultCount">0</span>)</button>'
 +'<button type="button" class="qm-pill" data-tool="silence">⚡ Silence Cut Finder</button>'
 +'<button type="button" class="qm-pill" data-tool="slowed">🎵 Slowed + Reverb</button>'
 +'<button type="button" class="qm-pill" data-tool="srtMaker">📝 SRT Subtitle Maker</button>'
@@ -2154,7 +2162,7 @@ document.querySelectorAll('#qmPills .qm-pill').forEach(function(btn){btn.addEven
 var tool=btn.dataset.tool;
 if(active===tool&&ws.style.display==='flex'){ws.style.display='none';btn.classList.remove('active');active=null;return;}
 document.querySelectorAll('#qmPills .qm-pill').forEach(function(b){b.classList.remove('active');});
-btn.classList.add('active');active=tool;ws.style.display='flex';render(tool);});});
+btn.classList.add('active');active=tool;ws.style.display='flex';render(tool);setTimeout(function(){ws.scrollIntoView({behavior:'smooth',block:'start'});},60);});});
 function render(tool){
 if(tool==='ytPreview'){
 ws.innerHTML='<strong style="font-size:15px;">👁 Live YouTube Home Feed Previewer</strong><p style="font-size:12.5px;color:#94a3b8;">Upload your thumbnail &amp; type your title to see how it looks next to top videos on YouTube.</p>'
