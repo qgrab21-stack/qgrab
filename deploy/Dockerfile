@@ -81,3 +81,5 @@ USER appuser
 CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --worker-class gthread --threads 8 --timeout 600 --graceful-timeout 30 --worker-tmp-dir /dev/shm --max-requests 250 --max-requests-jitter 50 --access-logfile - app:app"]
 
 COPY bgutil-server ./bgutil-server
+
+COPY --from=denoland/deno:bin-2.5.6 /deno /usr/local/bin/deno
