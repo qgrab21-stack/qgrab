@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=9">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=10">
 </head>
 <body>
 <div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#212121;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
@@ -596,7 +596,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <div class="grab-title">Online Video Downloader — YouTube, TikTok, Instagram, Facebook</div>
       <form class="grab-row" id="grabForm">
         <div class="qg-input-wrap">
-          <span class="qg-plat-badge" id="qgPlatBadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span id="qgPlatName">YouTube</span></span>
+          <span class="qg-plat-badge qg-badge-hide" id="qgPlatBadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span id="qgPlatName"></span></span>
           <input id="urlInput" type="text" inputmode="url" autocomplete="off"
                  placeholder="{{ t.ph_home }}" required>
         </div>
@@ -2526,11 +2526,11 @@ document.addEventListener('DOMContentLoaded',function(){
   if (paste) paste.addEventListener('click', async function () {
     try {
       var text = await navigator.clipboard.readText();
-      if (!text) { if (status) status.textContent = 'Clipboard is empty.'; return; }
+      if (!text) { if (status) status.textContent = 'Clipboard is empty.'; if (window.qgToast) window.qgToast('Clipboard is empty'); return; }
       input.value = text.trim();
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.focus();
-      if (status) status.textContent = 'Link pasted.';
+      if (status) status.textContent = 'Link pasted.'; if (window.qgToast) window.qgToast('Link pasted');
     } catch (e) {
       if (status) status.textContent = 'Clipboard permission was not available. Paste directly into the link field.';
       input.focus();
@@ -2569,11 +2569,60 @@ document.addEventListener('DOMContentLoaded',function(){
 })();
 </script>
 <script>
-(function(){var inp=document.getElementById('urlInput'),badge=document.getElementById('qgPlatBadge'),name=document.getElementById('qgPlatName');if(!inp||!badge)return;
-var P=[[/youtube|youtu\.be/i,'YouTube','#FF0000'],[/tiktok/i,'TikTok','#000000'],[/instagram/i,'Instagram','#E1306C'],[/facebook|fb\.watch/i,'Facebook','#1877F2'],[/pinterest|pin\.it/i,'Pinterest','#E60023'],[/soundcloud/i,'SoundCloud','#FF5500'],[/twitch/i,'Twitch','#9146FF'],[/telegram|t\.me/i,'Telegram','#229ED9'],[/vk\.com|vkvideo/i,'VK','#0077FF']];
-function upd(){var v=inp.value||'';for(var i=0;i<P.length;i++){if(P[i][0].test(v)){name.textContent=P[i][1];badge.querySelector('svg').setAttribute('fill',P[i][2]);return;}}name.textContent='YouTube';badge.querySelector('svg').setAttribute('fill','#FF0000');}
-inp.addEventListener('input',upd);upd();
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.qg-more-tools');if(!a)return;var t=document.getElementById('tools-hub')||document.getElementById('qgrabMegaStrip');if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}});})();
+(function(){
+/* Bottom-left corner popup, YouTube "Link copied" style */
+var toastEl=null,toastTimer=null;
+window.qgToast=function(msg){
+  if(!toastEl){toastEl=document.createElement('div');toastEl.className='qg-corner-toast';toastEl.setAttribute('role','status');document.body.appendChild(toastEl);}
+  toastEl.textContent=msg;
+  requestAnimationFrame(function(){toastEl.classList.add('show');});
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toastEl.classList.remove('show');},2600);
+};
+document.addEventListener('copy',function(){window.qgToast('Link copied to clipboard');});
+
+/* Auto-detect platform from pasted/typed link: real logo + name */
+var inp=document.getElementById('urlInput'),badge=document.getElementById('qgPlatBadge'),name=document.getElementById('qgPlatName');
+if(!inp||!badge||!name)return;
+var SVG={
+ youtube:'<svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
+ tiktok:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
+ instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="#E1306C" stroke-width="2"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#E1306C" stroke="none"/></svg>',
+ facebook:'<svg viewBox="0 0 24 24" fill="#1877F2"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>',
+ pinterest:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#E60023"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Georgia,serif">P</text></svg>',
+ soundcloud:'<svg viewBox="0 0 24 24" fill="#FF5500"><rect x="1.2" y="11" width="1.7" height="6" rx=".85"/><rect x="3.9" y="9.5" width="1.7" height="7.5" rx=".85"/><rect x="6.6" y="10.5" width="1.7" height="6.5" rx=".85"/><path d="M10.4 17V7.6c.6-.2 1.3-.3 2-.3 2.6 0 4.8 1.7 5.6 4 .3-.1.6-.1.9-.1 2 0 3.6 1.6 3.6 3.6S21 17 19 17h-8.6z"/></svg>',
+ twitch:'<svg viewBox="0 0 24 24" fill="#9146FF"><path fill-rule="evenodd" d="M5.6 2 3 6.4V21h5.2v2.6h2.9L13.7 21h4.4L22 16.9V2H5.6zm14.6 13.9-2.9 2.9h-4.6l-2.3 2.3v-2.3H7.2V4.3h13v11.6z"/><path d="M15.9 7.5h1.9v5.2h-1.9zM11.2 7.5h1.9v5.2h-1.9z"/></svg>',
+ telegram:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.9 6.2 5.6 10.9c-.85.32-.83 1.53.03 1.82l3 .99 1.15 3.6c.24.72 1.14.92 1.72.41l2.35-2.07 2.9 2.14c.64.47 1.6.13 1.77-.64l1.63-9.4c.16-.9-.72-1.6-1.6-1.28Z" fill="#fff" transform="scale(0.92) translate(1,1)"/></svg>',
+ vk:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#0077FF"/><text x="12" y="15.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="#fff" font-family="Arial,sans-serif">VK</text></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.4 5.5"/><path d="M14 10a5 5 0 0 0-7.07 0L4.1 12.83a5 5 0 0 0 7.07 7.07l1.43-1.4"/></svg>'
+};
+var P=[
+ [/youtube\.com|youtu\.be|youtube-nocookie/i,'youtube','YouTube'],
+ [/tiktok\.com|vm\.tiktok|vt\.tiktok/i,'tiktok','TikTok'],
+ [/instagram\.com|instagr\.am/i,'instagram','Instagram'],
+ [/facebook\.com|fb\.watch|fb\.com/i,'facebook','Facebook'],
+ [/pinterest\.|pin\.it/i,'pinterest','Pinterest'],
+ [/soundcloud\.com/i,'soundcloud','SoundCloud'],
+ [/twitch\.tv/i,'twitch','Twitch'],
+ [/t\.me\/|telegram\./i,'telegram','Telegram'],
+ [/vk\.com|vkvideo/i,'vk','VK']
+];
+var cur='';
+function upd(){
+  var v=(inp.value||'').trim(),key='',label='';
+  if(v){key='link';label='Link';
+    for(var i=0;i<P.length;i++){if(P[i][0].test(v)){key=P[i][1];label=P[i][2];break;}}}
+  if(key===cur)return; cur=key;
+  if(!key){badge.classList.add('qg-badge-hide');name.textContent='';return;}
+  badge.querySelector('svg').outerHTML=SVG[key];
+  name.textContent=label;
+  badge.classList.remove('qg-badge-hide');
+}
+inp.addEventListener('input',upd);
+inp.addEventListener('paste',function(){setTimeout(upd,0);window.qgToast('Link pasted');});
+upd();
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.qg-more-tools');if(!a)return;var t=document.getElementById('tools-hub')||document.getElementById('qgrabMegaStrip');if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}});
+})();
 </script>
 </body>
 </html>
