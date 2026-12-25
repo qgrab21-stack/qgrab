@@ -6948,11 +6948,149 @@ def _ai_parse_items(raw, tool):
     return out[:AI_TOOL_MAX_ITEMS[tool]]
 
 
+
+# ---------------------------------------------------------------------------
+# Built-in AI fallback (2026-12-26 live failure: AI Title Generator and
+# every other AI tool + Script/Prompt showed "The AI is busy" when the
+# Ant Ling / Gemini routes were down — dead keys or quota). Same rule as
+# the Assistant fallback: a visitor NEVER hits a dead end. When every AI
+# route fails, these local generators build a usable result from the
+# topic / video title / captions themselves. No fake claims: titles and
+# tags are templates around the visitor's own topic words.
+# ---------------------------------------------------------------------------
+
+_AI_STOPWORDS = {
+    "the", "a", "an", "and", "or", "of", "to", "in", "on", "for",
+    "with", "how", "what", "why", "this", "that", "is", "are", "my",
+    "your", "you", "video", "videos", "watch", "http", "https",
+    "www", "com", "net", "org", "youtube", "tiktok", "instagram",
+    "facebook", "pinterest", "shorts", "reel", "reels",
+}
+
+
+def _ai_topic_clean(topic):
+    """Visitor input -> a human topic. A pasted link becomes the
+    video title when it is already in the info cache (the visitor
+    usually downloaded/searched it first — no network call here),
+    else the creator name from the link, else the platform name."""
+    topic = (topic or "").strip()
+    if "://" in topic or topic.lower().startswith("www."):
+        url = clean_url(topic)
+        try:
+            info = _info_cache_get(_info_cache_key(url)) if url else None
+        except Exception:
+            info = None
+        title = (info or {}).get("title") if isinstance(info, dict) else None
+        if title and str(title).strip():
+            return str(title).strip()[:160]
+        m = re.search(r"@([A-Za-z0-9_.]+)", topic)
+        if m:
+            name = re.sub(r"[._]+", " ", m.group(1)).strip()
+            name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)
+            # calgarypoliceofficial -> Calgary Police Official
+            for w in ("official", "police", "news", "tv", "music",
+                      "sports", "food", "travel", "fitness",
+                      "comedy", "gaming", "daily", "world",
+                      "channel", "videos", "creator", "studio"):
+                name = re.sub(r"(?i)(?<=[a-z])(" + w + r")(?=$| )",
+                              r" \1", name)
+            if name:
+                return name.title()
+        site = site_of(url) if url else ""
+        return (site.title() + " video") if site else "this video"
+    return topic[:160]
+
+
+def _ai_keywords(topic, limit=8):
+    words = re.findall(r"[A-Za-z0-9\u0600-\u06FF]+", topic.lower())
+    out = []
+    for w in words:
+        if len(w) < 3 or w in _AI_STOPWORDS or w.isdigit():
+            continue
+        if w not in out:
+            out.append(w)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _ai_fallback_items(tool, topic):
+    """Local result for one AI tool when every AI route is down."""
+    topic = _ai_topic_clean(topic)
+    short = topic if len(topic) <= 60 else topic[:57].rstrip() + "..."
+    keys = _ai_keywords(topic)
+    phrase = " ".join(keys[:4]) or short.lower()
+    if tool == "titles":
+        items = [
+            short,
+            f"{short} — Watch Till The End!",
+            f"You Won't Believe This: {short}",
+            f"{short} | Full Video",
+            f"Best Moment: {short}",
+            f"{short} Explained Simply",
+            f"Why Everyone Is Watching {short}",
+            f"{short} — The Part Nobody Expected",
+            f"Don't Miss This: {short}",
+            f"{short} (Must Watch)",
+        ]
+    elif tool == "tags":
+        base = [phrase] + keys
+        extra = [f"{phrase} video", f"{phrase} viral",
+                 f"best {phrase}", f"{phrase} shorts",
+                 "viral video", "trending now", "must watch",
+                 "video of the day", "for you", "fyp"]
+        items = []
+        for t in base + extra:
+            t = " ".join(str(t).lower().split())
+            if t and t not in items:
+                items.append(t)
+    elif tool == "hashtags":
+        tags = ["#" + re.sub(r"[^A-Za-z0-9]", "", k) for k in keys]
+        tags += ["#viral", "#trending", "#fyp", "#foryou",
+                 "#mustwatch", "#videooftheday", "#reels",
+                 "#shorts", "#explore", "#viralvideo"]
+        items = []
+        for t in tags:
+            if len(t) > 1 and t.lower() not in [x.lower() for x in items]:
+                items.append(t)
+    elif tool == "channel_names":
+        core = " ".join(w.title() for w in keys[:2]) or "QGrab"
+        items = [f"{core} TV", f"{core} Hub", f"The {core} Show",
+                 f"{core} Daily", f"{core} World", f"{core} Clips",
+                 f"{core} Official", f"Watch {core}",
+                 f"{core} Studio", f"{core} Zone",
+                 f"{core} Central", f"{core} Vibes"]
+    elif tool == "keywords":
+        items = [phrase, f"{phrase} video", f"best {phrase}",
+                 f"{phrase} viral", f"{phrase} shorts",
+                 f"how to {phrase}", f"{phrase} explained",
+                 f"{phrase} tips", f"{phrase} moments",
+                 f"watch {phrase}", f"{phrase} trending",
+                 f"{phrase} full video", f"new {phrase}",
+                 f"{phrase} highlights", f"{phrase} 2026"]
+    else:  # thumbnail_ideas
+        big = " ".join(keys[:3]).upper() or "MUST WATCH"
+        items = [
+            f"Text: {big}\nColors: bright yellow background, black text\nLayout: big shocked face on the right, arrow pointing left",
+            f"Text: WATCH THIS!\nColors: red background, white text\nLayout: main subject huge in the centre",
+            f"Text: {big}\nColors: blue to purple gradient, white text\nLayout: split screen, before and after",
+            f"Text: ENDING SHOCK\nColors: dark background, neon yellow text\nLayout: close-up face, red circle on the key detail",
+            f"Text: {big}\nColors: white background, bold black and red text\nLayout: one huge subject, clean empty space around it",
+        ]
+    out, seen = [], set()
+    for item in items:
+        item = _ai_clean_item(item, tool) if tool != "thumbnail_ideas" else str(item).strip()
+        if item and item.lower() not in seen:
+            seen.add(item.lower())
+            out.append(item)
+    return out[:AI_TOOL_MAX_ITEMS[tool]]
+
+
 def _ai_generate(tool, topic):
     """One AI Tools generation through the shared Gemini
     cascade. Returns the cleaned item list; raises
     _GeminiUnavailable when every (model, key) pair failed."""
-    parts = [{"text": f"Topic: {topic}"}]
+    parts = [{"text": f"Topic: {_ai_topic_clean(topic)}"}]
     raw, _model = _ai_text_call(
         parts, AI_TOOL_PROMPTS[tool], AI_GEMINI_TIMEOUT,
         slow_max_attempts=AI_SLOW_MAX_ATTEMPTS, thinking_budget=0)
@@ -6981,8 +7119,6 @@ def api_ai_tools_generate():
             or len(topic.strip()) > AI_INPUT_LIMIT:
         return jsonify({"error": "invalid_request"}), 400
     topic = topic.strip()
-    if not _gemini_api_keys() and not _antling_configured():
-        return jsonify({"error": "not_configured"}), 503
     cache_key = _ai_cache_key(tool, topic)
     cached = _ai_cache_get(cache_key)
     if cached is not None:
@@ -6991,25 +7127,25 @@ def api_ai_tools_generate():
                         "used": snap["used"], "unlimited": True,
                         "cached": True})
     _ai_quota_reserve()  # counting only — never blocks (round 3)
+    fallback = False
     try:
         items = _ai_generate(tool, topic)
-    except _GeminiUnavailable as e:
-        app.logger.warning("ai-tools gemini failed (%s): %s",
-                           tool, e)
-        _ai_quota_settle(False)
-        return jsonify({"error": "ai_unavailable"}), 502
     except Exception as e:
-        app.logger.warning("ai-tools crashed (%s): %s", tool, e)
-        _ai_quota_settle(False)
-        return jsonify({"error": "ai_unavailable"}), 502
+        # Every AI route down (2026-12-26: "The AI is busy" on all
+        # tools): built-in result instead of a dead end.
+        app.logger.warning("ai-tools AI failed (%s): %s — "
+                           "built-in fallback", tool, e)
+        items = []
     if not items:
-        app.logger.warning(
-            "ai-tools returned no usable items (%s)", tool)
+        items = _ai_fallback_items(tool, topic)
+        fallback = True
+    if not items:
         _ai_quota_settle(False)
         return jsonify({"error": "ai_unavailable"}), 502
     _ai_quota_settle(True)
     _stats_bump("ai_tool_" + tool)
-    _ai_cache_put(cache_key, items)
+    if not fallback:
+        _ai_cache_put(cache_key, items)
     snap = _ai_quota_snapshot()
     return jsonify({"ok": True, "tool": tool, "items": items,
                     "used": snap["used"], "unlimited": True})
@@ -7199,10 +7335,8 @@ def api_ai_tools_thumbnail_image():
             or len(topic.strip()) > AI_INPUT_LIMIT:
         return jsonify({"error": "invalid_request"}), 400
     topic = topic.strip()
-    if not _gemini_api_keys():
-        return jsonify({"error": "not_configured"}), 503
     _ai_quota_reserve()  # counting only — never blocks (round 3)
-    prompt = _ai_thumbnail_prompt(topic)
+    prompt = _ai_thumbnail_prompt(_ai_topic_clean(topic))
     image = None
     try:
         image = _gemini_thumbnail_image(prompt)
@@ -8919,8 +9053,6 @@ def api_script_prompt():
     url = clean_url(data.get("url", ""))
     if not url:
         return jsonify({"error": "invalid_url"}), 400
-    if not _gemini_api_key() and not _antling_configured():
-        return jsonify({"error": "not_configured"}), 503
     mode = str(data.get("mode") or "").strip().lower()
     if mode not in ("script", "prompts"):
         mode = "script"
@@ -9008,6 +9140,56 @@ def _sp_has_audio_track(info):
                for f in info.get("formats") or [])
 
 
+
+def _sp_local_fallback(text, title, mode):
+    """Built-in Script/Prompt result when every AI route is down
+    (2026-12-26 live failure). Script mode: the video's own words,
+    cleaned into a ready script. Prompts mode: scene prompts built
+    from the script/caption lines, one scene per chunk. With no
+    text at all, a template script/prompts from the title."""
+    clean = re.sub(r"\[\d+:\d{2}(?::\d{2})?-\d+:\d{2}(?::\d{2})?\]\s*",
+                   "", text or "")
+    lines = [ln.strip() for ln in clean.splitlines() if ln.strip()]
+    body = " ".join(lines).strip()
+    title = (title or "Untitled").strip() or "Untitled"
+    if mode == "prompts":
+        source = body or title
+        sentences = [x.strip() for x in
+                     re.split(r"(?<=[.!?])\s+", source) if x.strip()]
+        if len(sentences) < 4:
+            words = source.split()
+            step = max(1, len(words) // 6) if words else 1
+            sentences = [" ".join(words[i:i + step])
+                         for i in range(0, len(words), step)] or [title]
+        prompts = []
+        for i, sent in enumerate(sentences[:12], 1):
+            prompts.append(
+                f"Scene {i}: {sent[:220]} — photorealistic, "
+                "cinematic lighting, smooth camera movement, "
+                "vertical 9:16, characters look at each other, "
+                "never into the camera, background people move "
+                "naturally.")
+        return {"title": title, "lang": None, "mode": mode,
+                "route": "local", "script": "", "prompts": prompts,
+                "truncated": False, "partial": False,
+                "model": "built-in"}, 200
+    if body:
+        script = body
+    else:
+        script = (
+            f"[Hook] {title} — ye video aap ko aakhir tak rokay gi.\n\n"
+            f"[Main] Is video mein {title} ki sab se khaas baat "
+            "saamne aati hai. Pehle wo lamha dekhen jis ne sab ko "
+            "hairan kiya, phir us ke peeche ki asal wajah samjhen.\n\n"
+            "[Ending] Agar video pasand aayi to like karen, "
+            "channel ko subscribe karen aur comment mein apni "
+            "raaye zaroor likhen.")
+    return {"title": title, "lang": None, "mode": mode,
+            "route": "local", "script": script, "prompts": [],
+            "truncated": False, "partial": False,
+            "model": "built-in"}, 200
+
+
 def _sp_title_fallback(url, title, mode):
     """Last resort (2026-12-16): captions/audio route failed.
     Build an original script or scene prompts from the video
@@ -9023,6 +9205,8 @@ def _sp_title_fallback(url, title, mode):
                 title = json.loads(r.read().decode()).get("title")
         except Exception:
             title = None
+    if not title:
+        title = _ai_topic_clean(url)
     if not title:
         return None
     if mode == "prompts":
@@ -9040,11 +9224,12 @@ def _sp_title_fallback(url, title, mode):
             AI_GEMINI_TIMEOUT,
             slow_max_attempts=AI_SLOW_MAX_ATTEMPTS, thinking_budget=0)
     except Exception as e:
-        app.logger.warning("script-prompt title fallback failed: %s", e)
-        return None
+        app.logger.warning("script-prompt title fallback AI failed: "
+                           "%s — built-in fallback", e)
+        return _sp_local_fallback("", title, mode)
     text = (raw or "").strip()
     if not text:
-        return None
+        return _sp_local_fallback("", title, mode)
     if mode == "prompts":
         prompts = [ln.strip() for ln in text.splitlines() if ln.strip()]
         return {"title": title, "lang": None, "mode": mode,
@@ -9081,8 +9266,9 @@ def _sp_generate_payload(data, url, mode, requested):
             except _GeminiUnavailable as e:
                 app.logger.warning(
                     "script-prompt gemini (user script) failed for "
-                    "%s: %s", url, e)
-                return {"error": "ai_unavailable"}, 502
+                    "%s: %s — built-in fallback", url, e)
+                return _sp_local_fallback(provided.strip(),
+                                          "Untitled", mode)
             _s, prompts, partial, _ns = _sp_parse_output(raw)
             return {
                 "title": "Untitled",
@@ -9175,9 +9361,9 @@ def _sp_generate_payload(data, url, mode, requested):
                 timed, title, chosen, mode)
         except _GeminiUnavailable as e:
             app.logger.warning(
-                "script-prompt gemini failed for %s: %s", url, e)
-            fb = _sp_title_fallback(url, title, mode)
-            return fb if fb else ({"error": "ai_unavailable"}, 502)
+                "script-prompt gemini failed for %s: %s — "
+                "built-in fallback from captions", url, e)
+            return _sp_local_fallback(timed, title, mode)
         script, prompts, partial, _ns = _sp_parse_output(raw)
         if mode == "script":
             if not script:
@@ -9245,7 +9431,8 @@ def _sp_generate_payload(data, url, mode, requested):
         shutil.rmtree(tmpdir, ignore_errors=True)
     script, prompts, partial, no_speech = _sp_parse_output(raw)
     if no_speech or (not script and not prompts):
-        return {"error": "no_speech"}, 422
+        fb = _sp_title_fallback(url, title, mode)
+        return fb if fb else ({"error": "no_speech"}, 422)
     if mode == "script":
         prompts = []
     else:
