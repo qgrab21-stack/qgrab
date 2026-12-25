@@ -47,10 +47,10 @@
 }
 </script>
 <script type="application/ld+json">{{ home_faq_ld | tojson }}</script>
-<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="manifest" href="/static/manifest.webmanifest?v=20261225d">
 {% include "_themehead.html" %}
-<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=20261225b">
-<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png?v=20261225b">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/qgrab-icon-192-20261225.png">
+<link rel="apple-touch-icon" href="/static/icons/qgrab-apple-touch-20261225.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -561,7 +561,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
       <div class="nav-right">
         {% include "_langmenu.html" %}
         <span class="qg-dl-wrap">
-          <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app" aria-haspopup="menu" aria-expanded="false" aria-controls="qgDownloadMenu">⬇ Window/Mac/APK Download<span class="qg-dl-arrow" aria-hidden="true">▾</span></a>
+          <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app" aria-haspopup="menu" aria-expanded="false" aria-controls="qgDownloadMenu">⬇ Download App<span class="qg-dl-arrow" aria-hidden="true">▾</span></a>
           <span class="qg-dl-menu" id="qgDownloadMenu" role="menu" aria-label="Choose download">
             <span class="qg-dl-title">Konsa download karna hai?</span>
             <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="windows"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Windows logo"><path fill="#00adef" d="M4 7.2 21 4.9v16.4H4z"/><path fill="#00adef" d="M24 4.5 44 1.8v19.5H24z"/><path fill="#00adef" d="M4 24.3h17v16.4L4 38.4z"/><path fill="#00adef" d="M24 24.3h20v19.5l-20-2.7z"/></svg></span><span>Windows<small>Windows PC par install karein</small></span></button>
@@ -758,7 +758,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
 
   <section id="install">
     <div class="install">
-      <img src="/static/icons/icon-192.png?v=20261225b" alt="QGrab app icon">
+      <img src="/static/icons/qgrab-icon-192-20261225.png" alt="QGrab app icon">
       <h2>{{ t.install_h2 }}</h2>
       <p>{{ t.install_p }}</p>
       <button class="btn" id="installBtn" type="button" style="display:none">{{ t.install_btn }}</button>
@@ -840,7 +840,7 @@ async function qgPromptInstall() {
   return true;
 }
 installBtn.addEventListener('click', qgPromptInstall);
-/* Window/Mac/APK Download options (owner order 2026-12-25):
+/* Download App options (owner order 2026-12-25):
    Button click par pehle options aate hain - Windows, Mac ya APK.
    Jo option select ho, usi ke hisaab se install hota hai. QGrab ki
    alag .exe/.dmg/.apk file nahi hai; ye PWA app hai jo browser se
