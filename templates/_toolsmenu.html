@@ -56,11 +56,11 @@
     if (shift) panel.style.left = shift + 'px';
   }
   function open(pin) {
-    /* never leave the three-dot menu open underneath */
-    var hp = document.getElementById('hmenuPanel');
+    /* never leave the language menu open underneath */
+    var hp = document.getElementById('langPanel');
     if (hp && !hp.hidden) {
       hp.hidden = true;
-      var hb = document.getElementById('hmenuBtn');
+      var hb = document.getElementById('langBtn');
       if (hb) hb.setAttribute('aria-expanded', 'false');
     }
     panel.hidden = false;

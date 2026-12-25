@@ -11,7 +11,7 @@
 
   /* Header layout (2026-11-08.11 — the owner's order): brand
      group LEFT (logo + "QGrab" wordmark) and the day/night
-     toggle + three-dot menu together
+     toggle + language menu together
      as ONE cluster in the RIGHT corner. NO center slot and NO
      "Update App" button in the header at all — Update App
      lives only at the BOTTOM of the page (the footer copy).
@@ -21,9 +21,9 @@
      live here. */
   .brand-side{display:flex;align-items:center;gap:14px;min-width:0;flex:none}
   .nav-right{display:flex;align-items:center;gap:10px;flex:none}
-  .nav-right .hmenu{margin-left:0;margin-right:0}
+  .nav-right .langmenu{margin-left:0;margin-right:0}
 
-  /* header controls: day/night toggle + three-dot menu (header round) */
+  /* header controls: day/night toggle + language menu (header round) */
   .hnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .theme-toggle{display:inline-flex;align-items:center;justify-content:center;
     width:36px;height:36px;border-radius:999px;flex:none;padding:0;cursor:pointer;
@@ -32,39 +32,46 @@
   .theme-toggle svg{width:19px;height:19px;display:block}
   .theme-toggle .ic-moon{display:none}
   .theme-toggle .ic-eye{display:none}
-  html[data-theme="light"] .theme-toggle .ic-moon{display:block}
-  html[data-theme="light"] .theme-toggle .ic-sun{display:none}
+  /* Icon shows the CURRENT mode: light=sun, night=moon, eye care=eye */
+  html[data-theme="light"] .theme-toggle .ic-sun{display:block}
+  html[data-theme="light"] .theme-toggle .ic-moon{display:none}
+  html[data-theme="dark"] .theme-toggle .ic-moon{display:block}
+  html[data-theme="dark"] .theme-toggle .ic-sun{display:none}
   html[data-theme="eyecare"] .theme-toggle .ic-eye{display:block}
   html[data-theme="eyecare"] .theme-toggle .ic-sun{display:none}
   html[data-theme="eyecare"] .theme-toggle .ic-moon{display:none}
-  .hmenu{position:relative;display:inline-block;margin-left:10px}
-  .hmenu-btn{display:inline-flex;align-items:center;justify-content:center;
-    width:36px;height:36px;border-radius:999px;flex:none;padding:0;cursor:pointer;
-    background:var(--bg2);border:1.5px solid var(--line);color:var(--muted)}
-  .hmenu-btn:hover{border-color:var(--accent);color:var(--text)}
-  .hmenu-btn svg{width:19px;height:19px;display:block}
-  .hmenu-panel{position:absolute;top:calc(100% + 10px);right:0;width:232px;
+  .langmenu{position:relative;display:inline-block;margin-left:10px}
+  .langmenu-btn{display:inline-flex;align-items:center;gap:7px;justify-content:center;
+    min-height:36px;border-radius:999px;flex:none;padding:7px 14px;cursor:pointer;
+    background:var(--bg2);border:1.5px solid var(--line);color:var(--text);
+    font:inherit;font-weight:700;font-size:.92rem;white-space:nowrap}
+  .langmenu-btn:hover{border-color:var(--accent);color:var(--text)}
+  .langmenu-btn .lang-globe{width:17px;height:17px;display:block;flex:none}
+  .langmenu-btn .lang-chev{width:13px;height:13px;display:block;flex:none;
+    transition:transform .18s ease}
+  .langmenu-btn.open .lang-chev{transform:rotate(180deg)}
+  .langmenu-panel{position:absolute;top:calc(100% + 10px);right:0;width:232px;
     background:var(--card);border:1px solid var(--line);border-radius:14px;
     padding:8px;z-index:50;box-shadow:0 16px 34px var(--sh-strong);text-align:left}
-  .hmenu-panel[hidden]{display:none}
-  .hmenu-panel>a{display:block;color:var(--text);font-weight:600;font-size:.95rem;
+  .langmenu-panel[hidden]{display:none}
+  .langmenu-panel>a{display:block;color:var(--text);font-weight:600;font-size:.95rem;
     padding:9px 11px;border-radius:9px;margin:0;white-space:nowrap}
-  .hmenu-panel>a:hover{background:var(--bg2)}
-  .hmenu-sec{border-top:1px solid var(--line);margin-top:6px;padding:10px 11px 5px;
+  .langmenu-panel>a:hover{background:var(--bg2)}
+  .langmenu-sec{border-top:1px solid var(--line);margin-top:6px;padding:10px 11px 5px;
     color:var(--muted);font-size:.78rem;font-weight:800;letter-spacing:1.2px;
     text-transform:uppercase}
-  .hmenu-langs{max-height:264px;overflow:auto}
-  .hmenu-langs a{display:block;color:var(--muted);padding:7px 11px;border-radius:8px;
+  .langmenu-langs{max-height:264px;overflow:auto}
+  .langmenu-langs a{display:block;color:var(--muted);padding:7px 11px;border-radius:8px;
     font-size:.92rem;margin:0;white-space:nowrap}
-  .hmenu-langs a:hover{background:var(--bg2);color:var(--text)}
-  .hmenu-langs a.on{color:var(--text);font-weight:700}
-  [dir="rtl"] .hmenu{margin-left:0;margin-right:10px}
-  [dir="rtl"] .hmenu-panel{right:auto;left:0;text-align:right}
+  .langmenu-langs a:hover{background:var(--bg2);color:var(--text)}
+  .langmenu-langs a.on{color:var(--text);font-weight:700}
+  [dir="rtl"] .langmenu{margin-left:0;margin-right:10px}
+  [dir="rtl"] .langmenu-panel{right:auto;left:0;text-align:right}
 
   /* Tools dropdown (2026-11-16.26, the owner's order): the
      nav "Tools" item is a dropdown listing EVERY tool,
      grouped like the Tools Hub, so a visitor picks one tool
-     and lands on it directly. Styled after the three-dot
+     and lands on it directly. Styled after the language
      menu panel above so it feels native in all three
      themes (light / dark / eyecare all ride the same vars).
      Item rules are prefixed with .tmenu-panel so they beat
@@ -111,7 +118,7 @@
      same nav as a stacked panel, and inside that panel the
      Tools dropdown stops floating and expands INLINE
      (accordion-style) so a tool can still be picked and
-     opened. The theme / three-dot cluster rides at the
+     opened. The theme / language cluster rides at the
      panel's end when it is open. */
   .nav-burger{display:none;align-items:center;gap:7px;cursor:pointer;
     background:var(--bg2);border:1.5px solid var(--line);color:var(--text);
@@ -177,73 +184,28 @@
   [dir="rtl"] .tools{text-align:right}
   [dir="rtl"] .tool .arr{margin-left:0;margin-right:auto;transform:scaleX(-1)}
 
-  /* ratings & reviews — official feedback card (2026-12-25) */
-  .rate-eyebrow{text-align:center;color:var(--accent);font-size:.78rem;font-weight:800;
-    letter-spacing:.22em;text-transform:uppercase;margin-bottom:8px}
-  .rate-box{max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);
-    border-top:4px solid var(--accent);border-radius:20px;padding:28px;
-    box-shadow:0 18px 40px var(--sh-soft);text-align:left}
+  /* ratings & reviews (features round) */
+  .rate-box{max-width:660px;margin:0 auto;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:22px;box-shadow:0 10px 26px var(--sh-soft);text-align:left}
   [dir="rtl"] .rate-box{text-align:right}
-  .rate-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-    background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
-  .stars-view{position:relative;display:inline-block;font-size:1.7rem;line-height:1;
-    color:var(--star-off);letter-spacing:4px;white-space:nowrap}
+  .rate-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .stars-view{position:relative;display:inline-block;font-size:1.55rem;line-height:1;
+    color:var(--star-off);letter-spacing:3px;white-space:nowrap}
   .stars-fill{position:absolute;top:0;left:0;overflow:hidden;color:var(--star);white-space:nowrap}
   [dir="rtl"] .stars-fill{left:auto;right:0}
-  .rate-num{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
-  .rate-count{color:var(--muted);font-size:.95rem;font-weight:600}
-  .rate-form{margin-top:22px;display:flex;flex-direction:column;gap:12px}
-  .rate-label{font-weight:700;font-size:.92rem;color:var(--text)}
-  .star-input{display:flex;gap:6px}
-  .star-input button{background:transparent!important;border:0!important;box-shadow:none!important;
-    padding:2px;font-size:2.3rem;line-height:1;color:var(--star-off);cursor:pointer;
-    transition:transform .15s ease,color .15s ease}
-  .star-input button:hover{transform:translateY(-2px) scale(1.08);color:var(--star)}
-  .star-input button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+  .rate-num{font-size:1.35rem;font-weight:800}
+  .rate-count{color:var(--muted);font-size:.92rem}
+  .rate-form{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .rate-label{font-weight:700;font-size:.92rem}
+  .star-input{display:flex;gap:4px}
+  .star-input button{background:none;border:0;padding:0 2px;font-size:1.9rem;line-height:1;
+    color:var(--star-off);cursor:pointer}
   .star-input button.on{color:var(--star)}
   .rate-form input,.rate-form textarea{background:var(--bg);border:1.5px solid var(--line);
-    border-radius:12px;color:var(--text);font-size:.97rem;padding:13px 14px;outline:none;
-    font-family:inherit;width:100%;resize:vertical;box-sizing:border-box;
-    transition:border-color .15s ease,box-shadow .15s ease}
-  .rate-form input::placeholder,.rate-form textarea::placeholder{color:var(--muted)}
-  .rate-form input:focus,.rate-form textarea:focus{border-color:var(--accent);
-    box-shadow:0 0 0 4px var(--sh-soft)}
-  .rate-form .btn{align-self:flex-start;min-width:190px;padding:13px 26px;font-size:.98rem}
-  @media (max-width:560px){.rate-box{padding:20px}.rate-form .btn{width:100%}}
-  html[data-theme="light"] .stars-view,html[data-theme="eyecare"] .stars-view{color:var(--star-off)!important}
-  html[data-theme="light"] .stars-fill,html[data-theme="eyecare"] .stars-fill{color:var(--star)!important}
-  html[data-theme="light"] .star-input button,html[data-theme="eyecare"] .star-input button{color:var(--star-off)!important}
-  html[data-theme="light"] .star-input button.on,html[data-theme="light"] .star-input button:hover,
-  html[data-theme="eyecare"] .star-input button.on,html[data-theme="eyecare"] .star-input button:hover{color:var(--star)!important}
-  html[data-theme="light"] .rate-eyebrow,html[data-theme="eyecare"] .rate-eyebrow{color:var(--accent)!important}
-  html[data-theme="light"] .rate-count,html[data-theme="eyecare"] .rate-count{color:var(--muted)!important}
-  html[data-theme="light"] #reviews .stars-view,html[data-theme="eyecare"] #reviews .stars-view{color:var(--star-off)!important}
-  html[data-theme="light"] #reviews .stars-fill,html[data-theme="eyecare"] #reviews .stars-fill{color:var(--star)!important}
-  html[data-theme="light"] #reviews .star-input button,html[data-theme="eyecare"] #reviews .star-input button{background:transparent!important;border:0!important;color:var(--star-off)!important}
-  html[data-theme="light"] #reviews .star-input button.on,html[data-theme="light"] #reviews .star-input button:hover,
-  html[data-theme="eyecare"] #reviews .star-input button.on,html[data-theme="eyecare"] #reviews .star-input button:hover{color:var(--star)!important}
-  #reviews .rate-form .btn{background:linear-gradient(90deg,var(--accent),var(--accent2))!important;color:#fff!important;border:0!important}
-  .report-box{margin-top:0}
-  /* problem-type options always open on the page, never in a menu (2026-12-25) */
-  .report-hint{font-weight:500;opacity:.75;font-size:.9em}
-  .report-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .report-option{display:flex;align-items:center;gap:10px;background:var(--bg);
-    border:1.5px solid var(--line);border-radius:12px;color:var(--text);
-    font-size:.97rem;font-weight:600;padding:13px 14px;cursor:pointer;
-    transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
-  .report-option input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent);margin:0;cursor:pointer}
-  .report-option:hover{border-color:var(--accent)}
-  .report-option:has(input:checked){border-color:var(--accent);background:var(--bg2);
-    box-shadow:0 0 0 4px var(--sh-soft)}
-  .report-option:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
-  @media (max-width:560px){.report-options{grid-template-columns:1fr}}
-  .report-box .btn{background:linear-gradient(90deg,var(--accent),var(--accent2))!important;color:#fff!important;border:0!important;align-self:flex-start;min-width:190px;padding:13px 26px}
-  html[data-theme="light"] #reviews .stars-view>span:first-child,html[data-theme="eyecare"] #reviews .stars-view>span:first-child{color:var(--star-off)!important}
-  html[data-theme="light"] #report .btn,html[data-theme="eyecare"] #report .btn{background:linear-gradient(90deg,var(--accent),var(--accent2))!important;color:#fff!important;border:0!important}
-
-
-
-
+    border-radius:10px;color:var(--text);font-size:.95rem;padding:11px 12px;outline:none;
+    font-family:inherit;width:100%;resize:vertical}
+  .rate-form input:focus,.rate-form textarea:focus{border-color:var(--accent)}
+  .rate-form .btn{align-self:flex-start}
   .rate-msg{color:var(--muted);font-size:.92rem;margin-top:12px}
   .rate-msg.ok{color:var(--ok);font-weight:600}
   .rate-reviews-h{font-size:1.05rem;margin:20px 0 10px}
@@ -595,7 +557,7 @@
    shell classes. The subscribe-form rules (.sub-form, .sub-row,
    .sub-msg, .sub-note, .sub-pop-form/-msg/-note) were deleted
    with the forms. === */
-.sub-pop-overlay{position:fixed;inset:0;background:rgba(6,8,12,.30);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+.sub-pop-overlay{position:fixed;inset:0;background:rgba(6,8,12,.62);
   display:flex;align-items:center;justify-content:center;z-index:1200;padding:18px}
 .sub-pop{background:var(--card);border:1px solid var(--line);border-radius:18px;
   max-width:400px;width:100%;padding:22px;text-align:center;

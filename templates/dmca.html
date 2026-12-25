@@ -12,12 +12,14 @@
 <meta property="og:title" content="DMCA &amp; Copyright — QGrab">
 <meta property="og:description" content="Copyright and DMCA information for QGrab, the free online video downloader.">
 <meta property="og:url" content="https://qgrab-lrin.onrender.com/dmca">
-<meta property="og:image" content="https://qgrab-lrin.onrender.com/static/icons/icon-512.png">
+<meta property="og:image" content="https://qgrab-lrin.onrender.com/static/icons/qgrab-share-card.png?v=20261225">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="DMCA &amp; Copyright — QGrab">
 <meta name="twitter:description" content="Copyright and DMCA information for QGrab, the free online video downloader.">
-<meta name="twitter:image" content="https://qgrab-lrin.onrender.com/static/icons/icon-512.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=20261225c">
+<meta name="twitter:image" content="https://qgrab-lrin.onrender.com/static/icons/qgrab-share-card.png?v=20261225">
+<link rel="manifest" href="/static/manifest.webmanifest?v=20261225d">
+<link rel="apple-touch-icon" href="/static/icons/qgrab-apple-touch-20261225.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/qgrab-icon-192-20261225.png">
 {% include "_themehead.html" %}
 <style>
   :root{
@@ -59,8 +61,11 @@
     background:var(--bg2);border:1.5px solid var(--line);color:var(--accent2)}
   .theme-toggle svg{width:19px;height:19px;display:block}
   .theme-toggle .ic-moon{display:none}
-  html[data-theme="light"] .theme-toggle .ic-moon{display:block}
-  html[data-theme="light"] .theme-toggle .ic-sun{display:none}
+  /* Icon shows the CURRENT mode: light=sun, night=moon, eye care=eye */
+  html[data-theme="light"] .theme-toggle .ic-sun{display:block}
+  html[data-theme="light"] .theme-toggle .ic-moon{display:none}
+  html[data-theme="dark"] .theme-toggle .ic-moon{display:block}
+  html[data-theme="dark"] .theme-toggle .ic-sun{display:none}
   .theme-toggle .ic-eye{display:none}
   html[data-theme="eyecare"] .theme-toggle .ic-eye{display:block}
   html[data-theme="eyecare"] .theme-toggle .ic-sun{display:none}
@@ -79,7 +84,7 @@
          color:var(--muted);font-size:.85rem;text-align:center}
   footer a{margin:0 8px}
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=6">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=14">
 </head>
 <body class="qg-subpage">
 

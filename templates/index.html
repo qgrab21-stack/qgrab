@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=10">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=14">
 </head>
 <body>
 <div id="qgLoading" style="position:fixed;inset:0;z-index:99999;background:#212121;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;transition:opacity .4s">
@@ -563,10 +563,10 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
         <span class="qg-dl-wrap">
           <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app" aria-haspopup="menu" aria-expanded="false" aria-controls="qgDownloadMenu">⬇ Download App<span class="qg-dl-arrow" aria-hidden="true">▾</span></a>
           <span class="qg-dl-menu" id="qgDownloadMenu" role="menu" aria-label="Choose download">
-            <span class="qg-dl-title">Konsa download karna hai?</span>
-            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="windows"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Windows logo"><path fill="#00adef" d="M4 7.2 21 4.9v16.4H4z"/><path fill="#00adef" d="M24 4.5 44 1.8v19.5H24z"/><path fill="#00adef" d="M4 24.3h17v16.4L4 38.4z"/><path fill="#00adef" d="M24 24.3h20v19.5l-20-2.7z"/></svg></span><span>Windows<small>Windows PC par install karein</small></span></button>
-            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="mac"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Apple logo"><path fill="currentColor" d="M35.3 25.4c0-3.4 2.8-5 2.9-5.1-1.6-2.3-4-2.6-4.9-2.7-2.1-.2-4.1 1.2-5.1 1.2-1.1 0-2.7-1.2-4.5-1.2-2.3 0-4.4 1.3-5.6 3.4-2.4 4.1-.6 10.2 1.7 13.6 1.1 1.6 2.5 3.4 4.3 3.4 1.7-.1 2.4-1.1 4.5-1.1s2.7 1.1 4.5 1.1c1.9 0 3.1-1.7 4.2-3.4 1.3-1.9 1.9-3.8 1.9-3.9-.1 0-3.7-1.4-3.9-5.3ZM32.5 13.1c.9-1.1 1.6-2.7 1.4-4.3-1.4.1-3 .9-4 2-.9 1-1.6 2.6-1.4 4.1 1.5.1 3-.7 4-1.8Z"/></svg></span><span>Mac<small>Mac par install karein</small></span></button>
-            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="apk"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Android logo"><path d="M15.5 6.5 20 13M32.5 6.5 28 13" stroke="#3ddc84" stroke-width="3" stroke-linecap="round"/><path fill="#3ddc84" d="M9 26c0-8.3 6.7-15 15-15s15 6.7 15 15v1H9z"/><circle cx="17" cy="20.5" r="2.2" fill="#fff"/><circle cx="31" cy="20.5" r="2.2" fill="#fff"/><path fill="#3ddc84" d="M9 29h30v9a4 4 0 0 1-4 4h-2.5v-6h-3v6h-11v-6h-3v6H13a4 4 0 0 1-4-4zM4.5 29A2.5 2.5 0 0 1 7 31.5v8a2.5 2.5 0 0 1-5 0v-8A2.5 2.5 0 0 1 4.5 29Zm39 0a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-5 0v-8A2.5 2.5 0 0 1 43.5 29Z"/></svg></span><span>APK (Android)<small>Phone par install karein</small></span></button>
+            <span class="qg-dl-title">Choose your platform</span>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="windows"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Windows logo"><path fill="#00adef" d="M4 7.2 21 4.9v16.4H4z"/><path fill="#00adef" d="M24 4.5 44 1.8v19.5H24z"/><path fill="#00adef" d="M4 24.3h17v16.4L4 38.4z"/><path fill="#00adef" d="M24 24.3h20v19.5l-20-2.7z"/></svg></span><span>Windows<small>For Windows PC</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="mac"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Apple logo"><path fill="currentColor" d="M35.3 25.4c0-3.4 2.8-5 2.9-5.1-1.6-2.3-4-2.6-4.9-2.7-2.1-.2-4.1 1.2-5.1 1.2-1.1 0-2.7-1.2-4.5-1.2-2.3 0-4.4 1.3-5.6 3.4-2.4 4.1-.6 10.2 1.7 13.6 1.1 1.6 2.5 3.4 4.3 3.4 1.7-.1 2.4-1.1 4.5-1.1s2.7 1.1 4.5 1.1c1.9 0 3.1-1.7 4.2-3.4 1.3-1.9 1.9-3.8 1.9-3.9-.1 0-3.7-1.4-3.9-5.3ZM32.5 13.1c.9-1.1 1.6-2.7 1.4-4.3-1.4.1-3 .9-4 2-.9 1-1.6 2.6-1.4 4.1 1.5.1 3-.7 4-1.8Z"/></svg></span><span>macOS<small>For Mac</small></span></button>
+            <button type="button" class="qg-dl-opt" role="menuitem" data-qg-platform="apk"><span class="qg-platform-logo" aria-hidden="true"><svg viewBox="0 0 48 48" role="img" aria-label="Android logo"><path d="M15.5 6.5 20 13M32.5 6.5 28 13" stroke="#3ddc84" stroke-width="3" stroke-linecap="round"/><path fill="#3ddc84" d="M9 26c0-8.3 6.7-15 15-15s15 6.7 15 15v1H9z"/><circle cx="17" cy="20.5" r="2.2" fill="#fff"/><circle cx="31" cy="20.5" r="2.2" fill="#fff"/><path fill="#3ddc84" d="M9 29h30v9a4 4 0 0 1-4 4h-2.5v-6h-3v6h-11v-6h-3v6H13a4 4 0 0 1-4-4zM4.5 29A2.5 2.5 0 0 1 7 31.5v8a2.5 2.5 0 0 1-5 0v-8A2.5 2.5 0 0 1 4.5 29Zm39 0a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-5 0v-8A2.5 2.5 0 0 1 43.5 29Z"/></svg></span><span>Android (APK)<small>For Android phones</small></span></button>
           </span>
         </span>
       </div>
@@ -873,9 +873,9 @@ async function qgDlChoose(platform) {
   qgDlCloseMenu();
   if (deferredInstall) { await qgPromptInstall(); return; }
   const guides = {
-    windows: 'Windows: Chrome/Edge ke menu (⋯) mein jayein, phir Apps → Install QGrab select karein.',
-    mac: 'Mac: Chrome menu (⋮) → Save and share → Install QGrab, ya Safari mein Share → Add to Dock karein.',
-    apk: 'Android: Chrome menu (⋮) → Install app / Add to Home screen select karein.'
+    windows: 'Windows: Open the Chrome or Edge menu (⋯), then select Apps → Install QGrab.',
+    mac: 'macOS: Open the Chrome menu (⋮) → Save and share → Install QGrab, or in Safari use Share → Add to Dock.',
+    apk: 'Android: Open the Chrome menu (⋮) → Install app, or Add to Home screen.'
   };
   qgDlToast(guides[platform] || guides.windows);
   const sec = document.getElementById('install');

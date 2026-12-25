@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>QGrab Owner — Ratings &amp; Reports</title>
+<link rel="icon" href="/static/icons/qgrab-icon-192-20261225.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Sora,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#f4f7ff,#eef2ff 55%,#f7f0ff);color:#0b1b3a;min-height:100vh}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header img{width:52px;height:52px;border-radius:14px}
+  h1{font-size:26px;margin:0}
+  .sub{color:#4b5b7d;margin:4px 0 0;font-size:14px}
+  .card{background:#fff;border:1px solid #dfe7fb;border-radius:18px;box-shadow:0 10px 30px rgba(37,80,220,.08);padding:20px;margin-top:18px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=password]{flex:1;min-width:220px;padding:13px 16px;border:1.5px solid #c9d6f5;border-radius:12px;font-size:15px;outline:none}
+  input[type=password]:focus{border-color:#3b6cff}
+  button{border:0;cursor:pointer;font-weight:700;font-size:14px;border-radius:12px;padding:13px 18px;color:#fff;background:linear-gradient(90deg,#2563eb,#7c3aed)}
+  button.ghost{background:#eef2ff;color:#25407d}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+  .stat{background:#fff;border:1px solid #dfe7fb;border-radius:16px;padding:16px;text-align:center}
+  .stat b{font-size:30px;display:block}
+  .stat span{color:#4b5b7d;font-size:13px}
+  .stat.hot{border-color:#ffb3b3;background:#fff5f5}
+  .stat.hot b{color:#d92d20}
+  h2{font-size:19px;margin:26px 0 10px}
+  .item{border:1px solid #e3eafb;border-radius:14px;padding:14px 16px;margin-top:10px;background:#fbfcff}
+  .item.new{border-color:#3b6cff;background:#f2f6ff}
+  .badge{display:inline-block;background:#d92d20;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;vertical-align:2px;margin-left:8px}
+  .stars{color:#f5a623;font-size:18px;letter-spacing:2px}
+  .meta{color:#63749a;font-size:12.5px;margin-top:4px}
+  .msg{margin-top:6px;white-space:pre-wrap;word-break:break-word}
+  .empty{color:#63749a;padding:14px 4px}
+  .note{font-size:13.5px;color:#3d4f77;line-height:1.65}
+  .note code{background:#eef2ff;border-radius:6px;padding:1px 6px;font-size:12.5px}
+  #status{margin-top:12px;font-size:14px;font-weight:600}
+  .ok{color:#067647}.err{color:#d92d20}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/static/icons/qgrab-icon-192-20261225.png" alt="QGrab">
+    <div>
+      <h1>QGrab Owner</h1>
+      <p class="sub">New ratings &amp; problem reports — sab ek jagah, unseen badge ke sath.</p>
+    </div>
+  </header>
+  <div class="card">
+    <div class="row">
+      <input type="password" id="key" placeholder="Owner key likho" autocomplete="current-password">
+      <button id="loadBtn" type="button">Check karo</button>
+      <button id="seenBtn" type="button" class="ghost">Sab seen kar do</button>
+      <button id="testBtn" type="button" class="ghost">Test notification</button>
+    </div>
+    <div id="status"></div>
+    <p class="note" style="margin-top:14px">
+      Instant notification ke liye server (Render) par in mein se koi ek set karo —
+      <code>QGRAB_NOTIFY_WEBHOOK_URL</code> ya
+      <code>QGRAB_TELEGRAM_BOT_TOKEN</code> + <code>QGRAB_TELEGRAM_CHAT_ID</code> ya
+      <code>QGRAB_NOTIFY_EMAIL</code> + SMTP settings.
+      Jab tak set nahi, har naya rate/report yahan <b>NEW</b> badge ke sath dikhega — kuch gum nahi hoga.
+    </p>
+  </div>
+  <div class="stats">
+    <div class="stat hot"><b id="unseenTotal">–</b><span>New (unseen)</span></div>
+    <div class="stat"><b id="unseenRatings">–</b><span>New ratings</span></div>
+    <div class="stat"><b id="unseenReports">–</b><span>New reports</span></div>
+    <div class="stat"><b id="notifyState" style="font-size:17px">–</b><span>Instant notification</span></div>
+  </div>
+  <h2>Ratings</h2>
+  <div id="ratings"><div class="empty">Owner key likh kar “Check karo” dabao.</div></div>
+  <h2>Problem Reports</h2>
+  <div id="reports"><div class="empty">Owner key likh kar “Check karo” dabao.</div></div>
+</div>
+<script>
+(function () {
+  var keyEl = document.getElementById('key');
+  var statusEl = document.getElementById('status');
+  keyEl.value = sessionStorage.getItem('qgrabOwnerKey') || '';
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = cls || ''; }
+  function headers() { return {'X-Support-Key': keyEl.value.trim(), 'Content-Type': 'application/json'}; }
+  function render(data) {
+    var unseen = (data.unseen_ratings || 0) + (data.unseen_reports || 0);
+    document.getElementById('unseenTotal').textContent = unseen;
+    document.getElementById('unseenRatings').textContent = data.unseen_ratings || 0;
+    document.getElementById('unseenReports').textContent = data.unseen_reports || 0;
+    var ch = data.notify_channels || {};
+    var on = Object.keys(ch).filter(function (k) { return ch[k]; });
+    document.getElementById('notifyState').textContent = on.length ? ('ON: ' + on.join(', ')) : 'OFF';
+    var r = (data.ratings || []).map(function (x) {
+      var stars = '★★★★★'.slice(0, x.stars || 0) + '☆☆☆☆☆'.slice(0, 5 - (x.stars || 0));
+      return '<div class="item' + (x.seen ? '' : ' new') + '">' +
+        '<span class="stars">' + stars + '</span> <b>' + esc(x.stars) + '/5</b>' +
+        (x.seen ? '' : '<span class="badge">NEW</span>') +
+        (x.text ? '<div class="msg">' + esc(x.text) + '</div>' : '') +
+        '<div class="meta">' + esc(x.name || 'No name') + ' · ' + esc(x.date || '') + '</div></div>';
+    }).join('');
+    document.getElementById('ratings').innerHTML = r || '<div class="empty">Abhi koi rating nahi aayi.</div>';
+    var p = (data.reports || []).map(function (x) {
+      var cats = (x.categories && x.categories.length ? x.categories : [x.category]).join(', ');
+      return '<div class="item' + (x.seen ? '' : ' new') + '">' +
+        '<b>' + esc(cats) + '</b>' + (x.seen ? '' : '<span class="badge">NEW</span>') +
+        '<div class="msg">' + esc(x.message || '') + '</div>' +
+        '<div class="meta">' + esc(x.ts || '') + (x.page ? ' · ' + esc(x.page) : '') + '</div></div>';
+    }).join('');
+    document.getElementById('reports').innerHTML = p || '<div class="empty">Abhi koi report nahi aayi.</div>';
+  }
+  function load() {
+    if (!keyEl.value.trim()) { setStatus('Pehle owner key likho dear.', 'err'); return; }
+    sessionStorage.setItem('qgrabOwnerKey', keyEl.value.trim());
+    setStatus('Check ho raha hai…', '');
+    fetch('/api/owner/inbox', {headers: headers()})
+      .then(function (res) {
+        if (res.status === 404) throw new Error('Owner key server par set nahi hai (SUPPORT_INBOX_KEY).');
+        if (res.status === 401) throw new Error('Owner key galat hai.');
+        if (!res.ok) throw new Error('Server error: ' + res.status);
+        return res.json();
+      })
+      .then(function (data) { render(data); setStatus('Ho gaya — neeche sab latest hai.', 'ok'); })
+      .catch(function (e) { setStatus(e.message, 'err'); });
+  }
+  document.getElementById('loadBtn').addEventListener('click', load);
+  keyEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
+  document.getElementById('seenBtn').addEventListener('click', function () {
+    fetch('/api/owner/mark-seen', {method: 'POST', headers: headers(), body: JSON.stringify({kind: 'all'})})
+      .then(function (res) { if (!res.ok) throw new Error('Seen nahi hua: ' + res.status); load(); })
+      .catch(function (e) { setStatus(e.message, 'err'); });
+  });
+  document.getElementById('testBtn').addEventListener('click', function () {
+    fetch('/api/owner/test-notify', {method: 'POST', headers: headers(), body: '{}'})
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        var ch = data.notify_channels || {};
+        var on = Object.keys(ch).filter(function (k) { return ch[k]; });
+        setStatus(on.length ? ('Test bhej diya: ' + on.join(', '))
+                            : 'Koi notification channel set nahi hai — upar wali note dekho.',
+                  on.length ? 'ok' : 'err');
+      })
+      .catch(function (e) { setStatus(e.message, 'err'); });
+  });
+  if (keyEl.value) load();
+})();
+</script>
+</body>
+</html>
