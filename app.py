@@ -5648,7 +5648,10 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
              for api_key in _gemini_api_keys()]
     attempts = 0
     failures_fast = True  # until an attempt proves slow (see policy)
+    bad_keys = set()  # keys that answered 401/403 (dead/revoked)
     for model, api_key in pairs:
+        if api_key in bad_keys:
+            continue  # dead key: skip, other keys may still work
         attempts += 1
         started = time.monotonic()
         req = urllib.request.Request(
@@ -5668,11 +5671,18 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
             # 400 is per-model too (a parameter one model rejects
             # and the next accepts — see _body_for): walk on, never
             # let one model's bad-request kill the whole chain.
-            # Only auth-style errors (401/403) are fatal at once.
-            if e.code in (400, 404, 429) or 500 <= e.code < 600:
+            # 401/403 = that KEY is dead/revoked (2026-12-25 live
+            # failure: first key dead -> cascade raised at once ->
+            # Assistant showed "AI is busy" for every question,
+            # even though other keys/models were configured).
+            # Mark the key bad and walk on to the next key/model.
+            if e.code in (401, 403):
+                bad_keys.add(api_key)
+                failed = True
+            elif e.code in (400, 404, 429) or 500 <= e.code < 600:
                 failed = True
             else:
-                raise _GeminiUnavailable(last_error)
+                failed = True
         except Exception as e:  # network error / timeout — try next model
             last_error = type(e).__name__
             app.logger.warning("gemini attempt failed: %s (model %s)",
@@ -7708,6 +7718,92 @@ def _assistant_ask(message, history, image=None):
     return _assistant_parse_reply(raw)
 
 
+def _assistant_local_fallback(message):
+    """Built-in answers when every AI route is down (dead keys /
+    quota). 2026-12-25: visitors only saw "The AI is busy" —
+    never again for common QGrab questions. Keyword-matched,
+    English + Roman Urdu, with a goto where one fits."""
+    m = (message or "").lower()
+    urdu = any(w in m for w in (
+        "kaise", "kese", "kyun", "kiyun", "nahi", "nhi", "karna",
+        "chahiye", "mujhe", "mera", "hai kya", "karo"))
+    rules = [
+        (("telegram", "proxy", "proxies"),
+         "Open the Telegram Proxies page from the menu, tap "
+         "'Connect in Telegram' on any proxy, and Telegram will "
+         "add it — no VPN needed. If one proxy does not connect, "
+         "try the next one in the list.",
+         "Telegram Proxies page menu se kholen, kisi proxy par "
+         "'Connect in Telegram' dabayen — VPN ki zaroorat nahi. "
+         "Ek proxy na chale to list mein agla try karen.",
+         None),
+        (("install", "app download", "apk", "windows", "mac"),
+         "Tap the 'Download App' button at the top right and pick "
+         "Windows, Mac or APK. QGrab installs like a real app — "
+         "its icon appears on your home screen / desktop.",
+         "Upar right side 'Download App' button dabayen aur "
+         "Windows, Mac ya APK choose karen. QGrab asal app ki "
+         "tarah install ho jata hai.",
+         "install"),
+        (("watermark",),
+         "QGrab downloads videos without any watermark, and every "
+         "tool is 100% free — no sign-up needed.",
+         "QGrab bina watermark ke download karta hai, aur sab "
+         "tools bilkul free hain — sign-up bhi nahi chahiye.",
+         "download"),
+        (("free", "price", "cost", "paid", "plan", "paisa", "paise"),
+         "Everything on QGrab is 100% free — downloads and all "
+         "creator tools, with no plans and no sign-up.",
+         "QGrab par sab kuch 100% free hai — downloads aur saare "
+         "tools, koi plan nahi, sign-up bhi nahi.",
+         "download"),
+        (("youtube", "tiktok", "instagram", "facebook", "pinterest",
+          "link", "url", "download", "video"),
+         "Paste your video link in the box at the top of the page "
+         "and press Download. QGrab supports YouTube, TikTok, "
+         "Instagram, Facebook, Pinterest and 1000+ sites. If a "
+         "link fails, check it opens in your browser first, then "
+         "paste it again.",
+         "Page ke upar wale box mein video ka link paste karke "
+         "Download dabayen. YouTube, TikTok, Instagram, Facebook, "
+         "Pinterest aur 1000+ sites support hain. Link fail ho to "
+         "pehle browser mein khol kar check karen, phir dobara "
+         "paste karen.",
+         "download"),
+        (("tool", "thumbnail", "trim", "compress", "convert"),
+         "Scroll to the 'Professional Tools for Content Creators' "
+         "section — thumbnail maker, clip trimmer, batch "
+         "multi-link and many more, all free.",
+         "'Professional Tools for Content Creators' section tak "
+         "scroll karen — thumbnail maker, clip trimmer, batch "
+         "multi-link aur bohat se tools, sab free.",
+         "tools"),
+        (("history", "previous", "purana"),
+         "Your past downloads are on the Download History page "
+         "(menu at the top).",
+         "Aap ke purane downloads Download History page par hain "
+         "(upar wale menu mein).",
+         "download-history"),
+    ]
+    for keys, en, ur, goto in rules:
+        if any(k in m for k in keys):
+            return {"answer": ur if urdu else en, "goto": goto,
+                    "support": False}
+    return {"answer": (
+        "Main abhi aap ki madad kar sakta hun: video download ke "
+        "liye link upar wale box mein paste karen, tools ke liye "
+        "neeche 'Professional Tools' section dekhen, aur app ke "
+        "liye upar 'Download App' button hai. Apna sawal thora "
+        "detail mein likhen, main step-by-step bata dun ga."
+        if urdu else
+        "I can help right away: paste a video link in the box at "
+        "the top to download, scroll to 'Professional Tools' for "
+        "creator tools, or tap 'Download App' to install QGrab. "
+        "Tell me a bit more about what you need and I will walk "
+        "you through it step by step."),
+        "goto": "download", "support": False}
+
+
 @app.route("/api/assistant", methods=["POST"])
 def api_assistant():
     """One Support Assistant question (synchronous). Called
@@ -7740,7 +7836,11 @@ def api_assistant():
         return jsonify({"error": "invalid_request"}), 400
     history = _assistant_clean_history(data.get("history"))
     if not _gemini_api_keys() and not _antling_configured():
-        return jsonify({"error": "not_configured"}), 503
+        # No AI key at all: built-in answers, never a dead end.
+        reply = _assistant_local_fallback(message)
+        return jsonify({"ok": True, "answer": reply["answer"],
+                        "goto": reply["goto"],
+                        "support": reply["support"]})
     _asst_quota_reserve()  # counting only — never blocks (round 3)
     try:
         if image is None and _assistant_is_greeting(message):
@@ -7749,17 +7849,16 @@ def api_assistant():
         else:
             reply = _assistant_ask(message, history, image)
     except _GeminiUnavailable as e:
+        # Every AI route down (dead keys/quota): built-in answer
+        # instead of "The AI is busy" (2026-12-25 live failure).
         app.logger.warning("assistant gemini failed: %s", e)
-        _asst_quota_settle(False)
-        return jsonify({"error": "ai_unavailable"}), 502
+        reply = _assistant_local_fallback(message)
     except Exception as e:
         app.logger.warning("assistant crashed: %s", e)
-        _asst_quota_settle(False)
-        return jsonify({"error": "ai_unavailable"}), 502
+        reply = _assistant_local_fallback(message)
     if not reply["answer"]:
         app.logger.warning("assistant returned an empty answer")
-        _asst_quota_settle(False)
-        return jsonify({"error": "ai_unavailable"}), 502
+        reply = _assistant_local_fallback(message)
     _asst_quota_settle(True)
     _stats_bump("assistant_question")
     return jsonify({"ok": True, "answer": reply["answer"],
