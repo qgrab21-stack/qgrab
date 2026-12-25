@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=30">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=32">
 </head>
 <body>
 
@@ -1140,7 +1140,7 @@ form.addEventListener('submit', async (e) => {
     result.style.display = 'block';
     result.scrollIntoView({behavior:'smooth', block:'nearest'});
   } catch (err) {
-    showError(err.message || I18N.err_generic);
+    showError(/failed to fetch|networkerror|load failed/i.test(err.message||'') ? 'Connection problem \u2014 please check your internet and try again.' : (err.message || I18N.err_generic));
   } finally {
     spinner.style.display = 'none';
     btn.disabled = false; btn.textContent = I18N.download;
@@ -1714,7 +1714,7 @@ form.addEventListener('submit', async (e) => {
       renderDetails(data);
       tkCard.scrollIntoView({behavior:'smooth', block:'start'});
     } catch (err) {
-      tkNote(err.message || 'Could not load that video. Check the link and try again.', true);
+      tkNote(/failed to fetch|networkerror|load failed/i.test(err.message||'') ? 'Connection problem \u2014 please check your internet and try again.' : (err.message || 'Could not load that video. Check the link and try again.'), true);
     } finally {
       tkBtn.disabled = false;
     }
@@ -1805,7 +1805,7 @@ form.addEventListener('submit', async (e) => {
       const r = await fetch('/api/ai-tools/thumbnail-images', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({input: input}),
+        body: JSON.stringify({input: input, lang: (document.getElementById('qgStudioLang')||{}).value || ''}),
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.ok || !data.images || !data.images.length) {
@@ -1923,6 +1923,8 @@ form.addEventListener('submit', async (e) => {
 
   const AI_ERRORS = {
     invalid_request: 'Please type a topic first.',
+    rate_limited: 'Too many requests \u2014 please wait a minute and try again.',
+    topic_needed: 'This link\u2019s topic could not be read \u2014 please type the topic instead, e.g. motivation or lofi songs.',
     not_configured: 'This feature is being set up — please try again later.',
     ai_unavailable: 'The AI is busy right now — please try again in a few minutes.',
   };
@@ -1952,7 +1954,7 @@ form.addEventListener('submit', async (e) => {
       aiRender(data.items || []);
       aiSetLeft();
     } catch (err) {
-      aiShowMsg(err.message || 'Generation failed. Please try again.', true);
+      aiShowMsg(/failed to fetch|networkerror|load failed/i.test(err.message||'') ? 'Connection problem \u2014 please check your internet and try again.' : (err.message || 'Generation failed. Please try again.'), true);
     } finally {
       aiBtn.disabled = false;
     }
@@ -2180,8 +2182,8 @@ else if(tool==='qrGen'){
 ws.innerHTML='<strong style="font-size:15px;">📱 Instant QR Code Generator</strong><p style="font-size:12.5px;color:#94a3b8;">Turn any video link, WhatsApp number, or website URL into a high-resolution QR code.</p>'
 +'<div class="qm-row"><input type="text" id="qmQrText" placeholder="Enter URL or text..." class="qm-input"><button type="button" class="qm-btn" id="qmQrMakeBtn">Generate QR</button></div>'
 +'<div class="qm-row"><input type="text" id="qmQrWifiSsid" placeholder="Wi-Fi name" class="qm-input"><input type="text" id="qmQrWifiPass" placeholder="Wi-Fi password" class="qm-input"><button type="button" class="qm-btn" id="qmQrWifiBtn">Wi-Fi QR</button></div>'
-+'<div id="qmQrResult" style="display:none;align-items:center;gap:16px;flex-wrap:wrap;"><img id="qmQrImg" style="width:150px;height:150px;border-radius:12px;border:2px solid #8b5cf6;background:#fff;padding:6px;" alt="QR Code"><a id="qmQrDownload" class="qm-btn" style="text-decoration:none;" download="QGrab-QR.png" target="_blank" rel="noopener">Download PNG</a></div>';
-function qmShowQr(v){var api='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(v);document.getElementById('qmQrImg').src=api;document.getElementById('qmQrDownload').href=api;document.getElementById('qmQrResult').style.display='flex';}
++'<div id="qmQrResult" style="display:none;align-items:center;gap:16px;flex-wrap:wrap;"><img id="qmQrImg" style="width:150px;height:150px;border-radius:12px;border:2px solid #8b5cf6;background:#fff;padding:6px;" alt="QR Code"><a id="qmQrDownload" class="qm-btn" style="text-decoration:none;" download="QGrab-QR.png" target="_blank" rel="noopener">Download PNG</a></div><p id="qmQrWarn" style="font-size:12px;color:#b45309;font-weight:700;"></p>';
+function qmShowQr(v){var _w=document.getElementById('qmQrWarn');if(_w)_w.textContent='Note: QR image is made by an online QR service \u2014 do not put secret passwords in it.';var api='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(v);document.getElementById('qmQrImg').src=api;document.getElementById('qmQrDownload').href=api;document.getElementById('qmQrResult').style.display='flex';}
 document.getElementById('qmQrMakeBtn').onclick=function(){var v=document.getElementById('qmQrText').value.trim();if(!v)return alert('Koi link ya text likhein!');qmShowQr(v);};
 document.getElementById('qmQrWifiBtn').onclick=function(){var ssid=document.getElementById('qmQrWifiSsid').value.trim();var pass=document.getElementById('qmQrWifiPass').value.trim();if(!ssid)return alert('Wi-Fi naam likho!');qmShowQr(pass?('WIFI:T:WPA;S:'+ssid+';P:'+pass+';;'):ssid);};
 }
@@ -2222,7 +2224,7 @@ else if(tool==='converter'){
 ws.innerHTML='<strong style="font-size:15px;">🎧 MP4 to Audio Converter (Browser Mein)</strong><p style="font-size:12.5px;color:#94a3b8;">Mobile ki video select karo — audio yahin browser mein niklega, upload nahi hoga. Output WAV file hogi jo har player mein chalti hai.</p>'
 +'<div class="qm-row"><input type="file" id="qmConvFile" accept="video/*,audio/*" class="qm-input"><button type="button" class="qm-btn" id="qmConvBtn">Convert to Audio</button></div><div id="qmConvOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmConvBtn').onclick=async function(){var f=document.getElementById('qmConvFile').files[0];if(!f)return alert('Pehle video select karo!');var out=document.getElementById('qmConvOut');out.style.display='block';out.textContent='Converting... barri file par thora time lagega.';
-try{var buf=await f.arrayBuffer();var ctx=new (window.AudioContext||window.webkitAudioContext)();var audio=await ctx.decodeAudioData(buf);
+try{var buf=await f.arrayBuffer();var ctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var audio=await ctx.decodeAudioData(buf);
 var ch=Math.min(2,audio.numberOfChannels),len=audio.length,sr=audio.sampleRate;var wav=new DataView(new ArrayBuffer(44+len*ch*2));
 function ws2(o,s){for(var i=0;i<s.length;i++)wav.setUint8(o+i,s.charCodeAt(i));}
 ws2(0,'RIFF');wav.setUint32(4,36+len*ch*2,true);ws2(8,'WAVEfmt ');wav.setUint32(16,16,true);wav.setUint16(20,1,true);wav.setUint16(22,ch,true);wav.setUint32(24,sr,true);wav.setUint32(28,sr*ch*2,true);wav.setUint16(32,ch*2,true);wav.setUint16(34,16,true);ws2(36,'data');wav.setUint32(40,len*ch*2,true);
@@ -2239,7 +2241,7 @@ ws.innerHTML='<strong style="font-size:15px;">🎵 Slowed + Reverb Maker</strong
 var slowCtx=null,slowSrc=null,slowBuf=null;
 document.getElementById('qmSlowRate').oninput=function(e){document.getElementById('qmSlowVal').textContent=(e.target.value/100).toFixed(2)+'x';};
 async function slowLoad(){var f=document.getElementById('qmSlowFile').files[0];if(!f){alert('Pehle gaana select karo!');return false;}
-if(!slowCtx)slowCtx=new (window.AudioContext||window.webkitAudioContext)();
+if(!slowCtx)slowCtx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();
 slowBuf=await slowCtx.decodeAudioData(await f.arrayBuffer());return true;}
 function slowGraph(dest){var src=slowCtx.createBufferSource();src.buffer=slowBuf;src.playbackRate.value=document.getElementById('qmSlowRate').value/100;
 var conv=slowCtx.createConvolver();var len=slowCtx.sampleRate*2;var imp=slowCtx.createBuffer(2,len,slowCtx.sampleRate);
@@ -2300,7 +2302,7 @@ ws.innerHTML='<strong style="font-size:15px;">🔊 Bass Booster &amp; EQ Studio<
 +'<audio id="qmBassPlayer" controls style="width:100%;display:none;"></audio>';
 var bplayer=document.getElementById('qmBassPlayer');var bctx=null,bf=null,tf=null,bconn=false;
 document.getElementById('qmBassFile').onchange=function(e){var f=e.target.files[0];if(!f)return;bplayer.src=URL.createObjectURL(f);bplayer.style.display='block';
-if(!bconn){bctx=new (window.AudioContext||window.webkitAudioContext)();var src=bctx.createMediaElementSource(bplayer);
+if(!bconn){bctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var src=bctx.createMediaElementSource(bplayer);
 bf=bctx.createBiquadFilter();bf.type='lowshelf';bf.frequency.value=120;bf.gain.value=6;
 tf=bctx.createBiquadFilter();tf.type='highshelf';tf.frequency.value=3500;tf.gain.value=3;
 src.connect(bf);bf.connect(tf);tf.connect(bctx.destination);bconn=true;}
@@ -2334,7 +2336,7 @@ ws.innerHTML='<strong style="font-size:15px;">🎙 Voiceover Recorder</strong><p
 var mr=null,chunks=[];
 document.getElementById('qmRecStart').onclick=async function(){try{var stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];
 mr.ondataavailable=function(e){chunks.push(e.data);};
-mr.onstop=function(){var blob=new Blob(chunks,{type:'audio/webm'});var url=URL.createObjectURL(blob);var pl=document.getElementById('qmRecPlayer');pl.src=url;pl.style.display='block';
+mr.onstop=function(){var blob=new Blob(chunks,{type:(mr.mimeType||'audio/webm')});var url=URL.createObjectURL(blob);var pl=document.getElementById('qmRecPlayer');pl.src=url;pl.style.display='block';
 var a=document.createElement('a');a.href=url;a.download='QGrab-Voiceover.webm';a.click();stream.getTracks().forEach(function(t){t.stop();});};
 mr.start();document.getElementById('qmRecStart').style.display='none';document.getElementById('qmRecStop').style.display='inline-block';document.getElementById('qmRecStatus').textContent='Recording...';
 }catch(e){alert('Microphone permission allow karo!');}};
@@ -2350,7 +2352,7 @@ out.textContent=(lang==='ur'||lang==='hi')?('🎬 VIRAL STORYBOARD: "'+topic+'"\
 else if(tool==='silence'){
 ws.innerHTML='<strong style="font-size:15px;">⚡ Silence / Cut Finder</strong><p style="font-size:12.5px;color:#94a3b8;">Video/audio select karo — khamoshi wale seconds mil jayenge jahan cut karna hai.</p><div class="qm-row"><input type="file" id="qmSilFile" accept="audio/*,video/*" class="qm-input"><button type="button" class="qm-btn" id="qmSilBtn">Scan Pauses</button></div><div id="qmSilOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmSilBtn').onclick=async function(){var f=document.getElementById('qmSilFile').files[0];if(!f)return alert('File select karo!');var out=document.getElementById('qmSilOut');out.style.display='block';out.textContent='Scanning...';
-try{var ctx=new (window.AudioContext||window.webkitAudioContext)();var buf=await ctx.decodeAudioData(await f.arrayBuffer());var ch=buf.getChannelData(0),sr=buf.sampleRate,step=Math.floor(sr*0.5),sils=[],start=null;
+try{var ctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var buf=await ctx.decodeAudioData(await f.arrayBuffer());var ch=buf.getChannelData(0),sr=buf.sampleRate,step=Math.floor(sr*0.5),sils=[],start=null;
 for(var i=0;i<ch.length;i+=step){var sum=0,end=Math.min(i+step,ch.length);for(var j=i;j<end;j++)sum+=Math.abs(ch[j]);var avg=sum/(end-i),sec=i/sr;
 if(avg<0.012){if(start===null)start=sec;}else if(start!==null){if(sec-start>=1.2)sils.push(start.toFixed(1)+'s → '+sec.toFixed(1)+'s ('+(sec-start).toFixed(1)+'s pause)');start=null;}}
 out.textContent=sils.length?('✂️ '+sils.length+' silent gaps mile:\n• '+sils.slice(0,20).join('\n• ')):'✅ Koi lambi khamoshi nahi mili, pacing theek hai!';
@@ -2360,7 +2362,7 @@ else if(tool==='podcast'){
 ws.innerHTML='<strong style="font-size:15px;">🎙 Podcast Noise Filter</strong><p style="font-size:12.5px;color:#94a3b8;">Pankhe/hawa ka shor kam, aawaz saaf studio jaisi.</p><div class="qm-row"><input type="file" id="qmPodFile" accept="audio/*,video/*" class="qm-input"><label style="font-size:12.5px;color:#6ee7b7;"><input type="checkbox" id="qmPodOn" checked> Noise Reduction</label></div><audio id="qmPodPlayer" controls style="width:100%;display:none;"></audio>';
 var pplayer=document.getElementById('qmPodPlayer'),hp=null,lp=null,wired=false;
 document.getElementById('qmPodFile').onchange=function(e){var f=e.target.files[0];if(!f)return;pplayer.src=URL.createObjectURL(f);pplayer.style.display='block';
-if(!wired){var ctx=new (window.AudioContext||window.webkitAudioContext)();var src=ctx.createMediaElementSource(pplayer);
+if(!wired){var ctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var src=ctx.createMediaElementSource(pplayer);
 hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;
 lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7500;
 var comp=ctx.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=6;
@@ -2421,7 +2423,7 @@ else if(tool==='passGen'){
 ws.innerHTML='<strong style="font-size:15px;">🔐 Strong Password Maker</strong><div class="qm-row"><input type="text" id="qmPassOut" readonly class="qm-input" style="font-family:monospace;"><button type="button" class="qm-btn" id="qmPassNew">Generate</button><button type="button" class="qm-btn" id="qmPassCopy">Copy</button></div>';
 function qmMakePass(){var chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';var p='';var arr=new Uint32Array(16);crypto.getRandomValues(arr);for(var i=0;i<16;i++)p+=chars[arr[i]%chars.length];document.getElementById('qmPassOut').value=p;}
 qmMakePass();document.getElementById('qmPassNew').onclick=qmMakePass;
-document.getElementById('qmPassCopy').onclick=function(){navigator.clipboard.writeText(document.getElementById('qmPassOut').value);};
+document.getElementById('qmPassCopy').onclick=function(){var v=document.getElementById('qmPassOut');v.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v.value).then(function(){alert('Copied!');}).catch(function(){document.execCommand('copy');alert('Copied!');});}else{document.execCommand('copy');alert('Copied!');}};
 }
 else if(tool==='wordCount'){
 ws.innerHTML='<strong style="font-size:15px;">📊 Word Counter</strong><textarea id="qmWcText" class="qm-textarea" placeholder="Text likho ya paste karo..."></textarea><div class="qm-row"><span id="qmWcStats" style="font-size:13px;color:#6ee7b7;font-weight:700;">Words: 0 • Characters: 0</span><button type="button" class="qm-btn" id="qmWcUpper">UPPERCASE</button><button type="button" class="qm-btn" id="qmWcLower">lowercase</button></div>';
@@ -2734,7 +2736,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <script id="qgrab-repurpose">
-(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return a.textContent.replace(/^[^A-Za-z0-9]+/,'').localeCompare(c.textContent.replace(/^[^A-Za-z0-9]+/,''));}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmPanel');if(!panel)return;panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.json();out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
+(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill';b.textContent='📱 Script to Post / Hooks';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return a.textContent.replace(/^[^A-Za-z0-9]+/,'').localeCompare(c.textContent.replace(/^[^A-Za-z0-9]+/,''));}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmWorkspace');if(!panel)return;document.querySelectorAll('#qmPills .qm-pill').forEach(function(x){x.classList.remove('active')});b.classList.add('active');panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.json();out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
 </script>
 <script>
 (function () {

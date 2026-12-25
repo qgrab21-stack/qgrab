@@ -118,6 +118,8 @@ window.qgAiText=function(tool,topic,lang,out,fallback){
   .then(function(r){return r.json();})
   .then(function(d){
     if(d&&d.ok&&d.items&&d.items.length)out.textContent=d.items.join('\n\n');
+    else if(d&&d.error==='topic_needed')out.textContent='This link\u2019s topic could not be read \u2014 please type the topic instead, e.g. motivation or lofi songs.';
+    else if(d&&d.error==='rate_limited')out.textContent='Too many requests \u2014 please wait a minute and try again.';
     else out.textContent=fallback;
   }).catch(function(){out.textContent=fallback;});
 };

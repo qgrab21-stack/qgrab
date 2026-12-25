@@ -98,6 +98,7 @@
   var ERRORS = {
     invalid_request: 'Please type a question first.',
     ai_unavailable: 'The AI is busy right now — please try again in a few minutes.',
+    rate_limited: 'Too many requests — please wait a minute and try again.',
     not_configured: 'The assistant is not available right now. Please try Talk to Support.',
   };
   var SUP_ERRORS = {
@@ -201,7 +202,7 @@
     input.value = '';
     busy = true;
     if (sendBtn) sendBtn.disabled = true;
-    status.innerHTML = '<span class="qg-typing"><span></span><span></span><span></span></span>';
+    status.textContent = 'Please wait';
     try {
       var payload = { message: text, history: history.slice(-6) };
       if (sentImage) payload.image = sentImage;
@@ -277,7 +278,7 @@
     }
     busy = true;
     if (supSend) supSend.disabled = true;
-    supStatus.innerHTML = '<span class="qg-typing"><span></span><span></span><span></span></span>';
+    supStatus.textContent = 'Please wait';
     try {
       var r = await fetch('/api/support', {
         method: 'POST',
