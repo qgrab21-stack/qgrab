@@ -85,7 +85,7 @@ app = Flask(__name__)
 # what Render captures; keep it.
 app.logger.setLevel(logging.INFO)
 
-# Anti-spam rate limit (2026-12-16): max 30 API/download requests
+# Anti-spam rate limit: max 120 API/download requests
 # per IP per minute, in-memory, no extra dependency. Normal visitors
 # never hit this; bots hammering the free AI quota get a friendly 429.
 import time as _time
@@ -94,6 +94,10 @@ _rl_hits = _dd(_dq)
 @app.before_request
 def _qgrab_rate_limit():
     path = request.path or ""
+    if path in ("/api/version", "/api/ai-tools/quota",
+                "/api/script-prompt/quota", "/api/stats",
+                "/healthz"):
+        return None
     if not (path.startswith("/api/") or path == "/download"):
         return None
     ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
@@ -102,8 +106,11 @@ def _qgrab_rate_limit():
     q = _rl_hits[ip]
     while q and q[0] < now - 60:
         q.popleft()
-    if len(q) >= 30:
-        return jsonify({"error": "Too many requests — please wait a minute and try again."}), 429
+    if len(q) >= 120:
+        return jsonify({"error": "rate_limited",
+                        "message": "Too many requests — please "
+                                   "wait a minute and try "
+                                   "again."}), 429
     q.append(now)
     return None
 
@@ -158,11 +165,19 @@ def clean_url(raw):
     m = re.search(r"https?://[^\s<>\"']+", url)
     if m:
         url = m.group(0).rstrip(").,]")
-    elif re.match(r"^(www\.|youtu\.be/|youtube\.com/|tiktok\.com/|instagram\.com/|facebook\.com/|fb\.watch/)", url, re.I):
+    elif re.match(r"^(www\.|youtu\.be/|youtube\.com/|tiktok\.com/|instagram\.com/|facebook\.com/|fb\.watch/|pinterest\.[a-z.]+/|pin\.it/|twitter\.com/|x\.com/|reddit\.com/|vimeo\.com/|twitch\.tv/|soundcloud\.com/|dailymotion\.com/|t\.me/|vk\.com/)", url, re.I):
         url = "https://" + url.split()[0]
     else:
         return None
     if len(url) > 2048:
+        return None
+    try:
+        _host = (urlparse(url).hostname or "").lower()
+    except Exception:
+        return None
+    if _host in ("localhost",) or _host.endswith(".local") \
+            or re.match(r"^(127\.|10\.|192\.168\.|169\.254\.|"
+                        r"172\.(1[6-9]|2\d|3[01])\.|0\.)", _host):
         return None
     # YouTube share links carry si/feature/pp tracking junk; some
     # clients choke on it and it splits the extraction cache.
@@ -1943,7 +1958,10 @@ def pick_formats(info):
     combined = [rows_by_height[h]
                 for h in sorted(rows_by_height, reverse=True)]
     combined += unheighted
-    audio_only.sort(key=lambda x: x["label"], reverse=True)
+    def _abr(x):
+        m = re.search(r"(\d+)", x.get("label") or "")
+        return int(m.group(1)) if m else 0
+    audio_only.sort(key=_abr, reverse=True)
 
     # Video rows (every one downloads with sound) first, then audio.
     return (combined + audio_only[:3])[:MAX_FORMATS]
@@ -4343,7 +4361,23 @@ def api_info():
         # Raw yt-dlp errors (bot walls, extractor internals) stay in the
         # server log; visitors get one short, friendly message.
         app.logger.warning("info failed for %s: %s", url, e)
-        return jsonify({"error": i18n.get_strings(_current_lang())["api_friendly"]}), 422
+        _e = str(e).lower()
+        if any(k in _e for k in ("private video", "video unavailable",
+                                 "removed", "deleted", "not available",
+                                 "age", "sign in to confirm your age",
+                                 "members-only", "join this channel")):
+            _msg = ("This video is not public (private, removed, "
+                    "age-restricted or members-only), so it cannot "
+                    "be downloaded. Please use a public video link.")
+        elif any(k in _e for k in ("not a bot", "bot", "429",
+                                   "too many requests", "captcha")):
+            _msg = ("YouTube is limiting our server right now. "
+                    "Please try again after a few minutes, or try "
+                    "another link. TikTok / Facebook / Instagram "
+                    "links usually work right away.")
+        else:
+            _msg = i18n.get_strings(_current_lang())["api_friendly"]
+        return jsonify({"error": _msg}), 422
 
     if info.get("_type") == "playlist":
         entries = [e for e in info.get("entries") or [] if e]
@@ -4403,10 +4437,12 @@ def api_search():
             payload = dict(stale)
             payload["cached"] = True
             return jsonify(payload)
-        # Nothing cached either — a structured 'unavailable',
-        # never fabricated results.
+        # Nothing cached either — structured, never fabricated.
+        # Empty-but-answered is NOT "unavailable".
         return jsonify({"ok": False, "platform": platform,
-                        "reason": "unavailable", "results": []})
+                        "reason": ("unavailable" if results is None
+                                   else "no_results"),
+                        "results": []})
     payload = {"ok": True, "platform": platform, "q": q,
                "results": results[:SEARCH_MAX_RESULTS]}
     _search_cache_put(key, payload)
@@ -4838,7 +4874,7 @@ def _download_merged_invidious(url, height):
 
         fit = [f for f in videos
                if _parse_height(f) and _parse_height(f) <= height]
-        video_pick = max(fit or videos, key=_vkey)
+        video_pick = (max(fit, key=_vkey) if fit else min(videos, key=_vkey))
 
         def _akey(f):
             mime = f.get("type") or ""
@@ -4849,7 +4885,7 @@ def _download_merged_invidious(url, height):
     elif muxed:
         fit = [f for f in muxed
                if _parse_height(f) and _parse_height(f) <= height]
-        video_pick = max(fit or muxed, key=_parse_height)
+        video_pick = (max(fit, key=_parse_height) if fit else min(muxed, key=_parse_height))
     if video_pick is None:
         app.logger.info("invidious merged: no usable formats for %s",
                         url)
@@ -4922,13 +4958,13 @@ def _download_merged_from_info(info, height):
                 f.get("height") or 0, f.get("tbr") or 0,
                 f.get("filesize") or 0)
     fit = [f for f in videos if f["height"] <= height]
-    video = max(fit or videos, key=_vkey) if videos else None
+    video = (max(fit, key=_vkey) if fit else min(videos, key=_vkey)) if videos else None
     audio = max(audios, key=lambda f: (
         1 if "mp4" in str(f.get("acodec")) else 0,
         f.get("abr") or 0, f.get("filesize") or 0)) if audios else None
     if video is None or audio is None:
         fitm = [f for f in muxed if f["height"] <= height]
-        pick = max(fitm or muxed, key=_vkey) if muxed else None
+        pick = (max(fitm, key=_vkey) if fitm else min(muxed, key=_vkey)) if muxed else None
         if pick is None:
             return None
         video, audio = pick, None
@@ -6876,7 +6912,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.66"
+APP_VERSION = "2026-12-26.69"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -7342,13 +7378,25 @@ _AI_STOPWORDS = {
 }
 
 
+_ai_oembed_cache = {}
+
+
 def _ai_topic_clean(topic):
     """Visitor input -> a human topic. A pasted link becomes the
-    video title when it is already in the info cache (the visitor
-    usually downloaded/searched it first — no network call here),
-    else the creator name from the link, else the platform name."""
+    video title: info cache first, then YouTube oEmbed (title +
+    channel — works even when downloads are bot-walled), then the
+    creator name from the link. A link whose topic cannot be read
+    returns "" — NEVER a made-up topic. (2026-12-26 bug: a YouTube
+    link became "Youtube video", keywords came out empty and the
+    Channel Name fallback invented "QGrab TV / QGrab Hub...".)"""
     topic = (topic or "").strip()
-    if "://" in topic or topic.lower().startswith("www."):
+    if "://" in topic or re.match(
+            r"^(www\.|youtu\.be/|youtube\.com/|tiktok\.com/|"
+            r"instagram\.com/|facebook\.com/|fb\.watch/|"
+            r"pinterest\.[a-z.]+/|pin\.it/|twitter\.com/|x\.com/|"
+            r"reddit\.com/|vimeo\.com/|twitch\.tv/|"
+            r"soundcloud\.com/|dailymotion\.com/|t\.me/|vk\.com/)",
+            topic, re.I):
         url = clean_url(topic)
         try:
             info = _info_cache_get(_info_cache_key(url)) if url else None
@@ -7357,6 +7405,19 @@ def _ai_topic_clean(topic):
         title = (info or {}).get("title") if isinstance(info, dict) else None
         if title and str(title).strip():
             return str(title).strip()[:160]
+        if url and _is_youtube_url(url):
+            vid = _youtube_video_id(url)
+            if vid and vid in _ai_oembed_cache:
+                return _ai_oembed_cache[vid]
+            oe = _youtube_oembed_info(url)
+            if oe and str(oe.get("title") or "").strip():
+                clean = re.sub(r"#[A-Za-z0-9_]+", " ",
+                               str(oe["title"]))
+                clean = " ".join(clean.split()).strip(" |,-")[:160]
+                if clean:
+                    if vid:
+                        _ai_oembed_cache[vid] = clean
+                    return clean
         m = re.search(r"@([A-Za-z0-9_.]+)", topic)
         if m:
             name = re.sub(r"[._]+", " ", m.group(1)).strip()
@@ -7370,8 +7431,7 @@ def _ai_topic_clean(topic):
                               r" \1", name)
             if name:
                 return name.title()
-        site = site_of(url) if url else ""
-        return (site.title() + " video") if site else "this video"
+        return ""
     return topic[:160]
 
 
@@ -7388,12 +7448,211 @@ def _ai_keywords(topic, limit=8):
     return out
 
 
-def _ai_fallback_items(tool, topic):
+
+# Built-in fallback phrases in EVERY site language (2026-12-26
+# owner: "jo bhi language select kar raha hun us language se work
+# hi nahi ho raha" — Urdu select par English result aa raha tha
+# kyun ke AI route down tha aur fallback sirf English/Roman tha).
+# Tuple: (watch-till-end, shock, full-video, best-moment,
+# explained-simply, why-everyone, dont-miss, must-watch,
+# follow-daily, thank-you)
+_FB_PHRASES = {
+ "ur": ("آخر تک دیکھیں!", "یہ دیکھ کر حیران رہ جائیں گے", "مکمل ویڈیو",
+        "بہترین لمحہ", "آسان لفظوں میں", "سب کیوں دیکھ رہے ہیں",
+        "مس نہ کریں", "ضرور دیکھیں",
+        "روز نئی ویڈیوز کے لیے فالو کریں ❤️", "بہت شکریہ! ❤️"),
+ "hi": ("अंत तक देखें!", "यह देखकर हैरान रह जाएंगे", "पूरी वीडियो",
+        "सबसे अच्छा पल", "आसान शब्दों में", "सब क्यों देख रहे हैं",
+        "मिस न करें", "ज़रूर देखें",
+        "रोज़ नई वीडियो के लिए फॉलो करें ❤️", "बहुत धन्यवाद! ❤️"),
+ "ar": ("شاهد حتى النهاية!", "لن تصدق ما ستراه", "الفيديو الكامل",
+        "أفضل لحظة", "ببساطة", "لماذا يشاهده الجميع",
+        "لا تفوّت هذا", "يجب أن تشاهد",
+        "تابعنا لفيديوهات يومية ❤️", "شكراً جزيلاً! ❤️"),
+ "bn": ("শেষ পর্যন্ত দেখুন!", "এটা দেখে অবাক হবেন", "সম্পূর্ণ ভিডিও",
+        "সেরা মুহূর্ত", "সহজ ভাষায়", "সবাই কেন দেখছে",
+        "মিস করবেন না", "অবশ্যই দেখুন",
+        "প্রতিদিন নতুন ভিডিওর জন্য ফলো করুন ❤️", "অনেক ধন্যবাদ! ❤️"),
+ "pa": ("ਅੰਤ ਤੱਕ ਵੇਖੋ!", "ਇਹ ਵੇਖ ਕੇ ਹੈਰਾਨ ਰਹਿ ਜਾਓਗੇ", "ਪੂਰੀ ਵੀਡੀਓ",
+        "ਸਭ ਤੋਂ ਵਧੀਆ ਪਲ", "ਆਸਾਨ ਸ਼ਬਦਾਂ ਵਿੱਚ", "ਸਭ ਕਿਉਂ ਵੇਖ ਰਹੇ ਹਨ",
+        "ਮਿਸ ਨਾ ਕਰੋ", "ਜ਼ਰੂਰ ਵੇਖੋ",
+        "ਰੋਜ਼ ਨਵੀਂਆਂ ਵੀਡੀਓਜ਼ ਲਈ ਫਾਲੋ ਕਰੋ ❤️", "ਬਹੁਤ ਧੰਨਵਾਦ! ❤️"),
+ "sd": ("آخر تائين ڏسو!", "هي ڏسي حيران ٿي ويندؤ", "مڪمل وڊيو",
+        "بهترين لمحو", "آسان لفظن ۾", "سڀ ڇو ڏسي رهيا آهن",
+        "مس نه ڪريو", "ضرور ڏسو",
+        "روز نئين وڊيوز لاءِ فالو ڪريو ❤️", "تمام گهڻو مهرباني! ❤️"),
+ "ps": ("تر پایه وګورئ!", "دا لیدل به مو حیران کړي", "بشپړه ویډیو",
+        "غوره شیبه", "په اسانه ټکو کې", "ټول ولې ګوري",
+        "مه یې له لاسه ورکوئ", "خامخا وګورئ",
+        "د ورځنیو ویډیوګانو لپاره فالو کړئ ❤️", "ډیره مننه! ❤️"),
+ "fa": ("تا آخر ببینید!", "از دیدن این شگفت‌زده می‌شوید", "ویدیوی کامل",
+        "بهترین لحظه", "به زبان ساده", "چرا همه تماشا می‌کنند",
+        "از دست ندهید", "حتماً ببینید",
+        "برای ویدیوهای روزانه دنبال کنید ❤️", "خیلی ممنون! ❤️"),
+ "tr": ("Sonuna kadar izleyin!", "Bunu görünce şaşıracaksınız",
+        "Tam video", "En iyi an", "Basitçe anlattık",
+        "Herkes neden izliyor", "Kaçırmayın", "Mutlaka izleyin",
+        "Her gün yeni videolar için takip edin ❤️", "Çok teşekkürler! ❤️"),
+ "es": ("¡Mira hasta el final!", "No creerás lo que verás",
+        "Video completo", "Mejor momento", "Explicado fácil",
+        "Por qué todos lo miran", "No te lo pierdas", "Debes verlo",
+        "Síguenos para videos diarios ❤️", "¡Muchas gracias! ❤️"),
+ "pt": ("Assista até o fim!", "Você não vai acreditar",
+        "Vídeo completo", "Melhor momento", "Explicado de forma simples",
+        "Por que todos assistem", "Não perca", "Você precisa ver",
+        "Siga para vídeos diários ❤️", "Muito obrigado! ❤️"),
+ "fr": ("Regardez jusqu'à la fin !", "Vous n'allez pas y croire",
+        "Vidéo complète", "Meilleur moment", "Expliqué simplement",
+        "Pourquoi tout le monde regarde", "Ne manquez pas ça",
+        "À voir absolument",
+        "Suivez-nous pour des vidéos quotidiennes ❤️", "Merci beaucoup ! ❤️"),
+ "de": ("Bis zum Ende schauen!", "Das wirst du nicht glauben",
+        "Ganzes Video", "Bester Moment", "Einfach erklärt",
+        "Warum alle es schauen", "Nicht verpassen", "Musst du sehen",
+        "Folge uns für tägliche Videos ❤️", "Vielen Dank! ❤️"),
+ "it": ("Guarda fino alla fine!", "Non crederai ai tuoi occhi",
+        "Video completo", "Momento migliore", "Spiegato in modo semplice",
+        "Perché tutti lo guardano", "Non perderlo", "Devi vederlo",
+        "Seguici per video quotidiani ❤️", "Grazie mille! ❤️"),
+ "nl": ("Kijk tot het einde!", "Je gelooft je ogen niet",
+        "Volledige video", "Beste moment", "Simpel uitgelegd",
+        "Waarom iedereen kijkt", "Mis het niet", "Moet je zien",
+        "Volg ons voor dagelijkse video's ❤️", "Hartelijk dank! ❤️"),
+ "pl": ("Oglądaj do końca!", "Nie uwierzysz własnym oczom",
+        "Cały film", "Najlepszy moment", "Wyjaśnione prosto",
+        "Dlaczego wszyscy oglądają", "Nie przegap", "Musisz zobaczyć",
+        "Obserwuj nas po codzienne filmy ❤️", "Bardzo dziękuję! ❤️"),
+ "ru": ("Смотрите до конца!", "Вы не поверите своим глазам",
+        "Полное видео", "Лучший момент", "Объяснено просто",
+        "Почему все смотрят", "Не пропустите", "Обязательно посмотрите",
+        "Подписывайтесь ради ежедневных видео ❤️", "Большое спасибо! ❤️"),
+ "uk": ("Дивіться до кінця!", "Ви не повірите своїм очам",
+        "Повне відео", "Найкращий момент", "Пояснено просто",
+        "Чому всі дивляться", "Не пропустіть", "Обов'язково подивіться",
+        "Підписуйтесь заради щоденних відео ❤️", "Дуже дякую! ❤️"),
+ "id": ("Tonton sampai habis!", "Kamu tidak akan percaya",
+        "Video lengkap", "Momen terbaik", "Dijelaskan dengan sederhana",
+        "Kenapa semua menonton", "Jangan lewatkan", "Wajib ditonton",
+        "Ikuti untuk video harian ❤️", "Terima kasih banyak! ❤️"),
+ "ms": ("Tonton sampai habis!", "Anda tidak akan percaya",
+        "Video penuh", "Momen terbaik", "Diterangkan dengan mudah",
+        "Kenapa semua menonton", "Jangan lepaskan", "Wajib tonton",
+        "Ikuti untuk video harian ❤️", "Terima kasih banyak! ❤️"),
+ "vi": ("Xem đến cuối nhé!", "Bạn sẽ không tin nổi",
+        "Video đầy đủ", "Khoảnh khắc hay nhất", "Giải thích đơn giản",
+        "Vì sao ai cũng xem", "Đừng bỏ lỡ", "Nhất định phải xem",
+        "Theo dõi để xem video mỗi ngày ❤️", "Cảm ơn rất nhiều! ❤️"),
+ "th": ("ดูให้จบเลยนะ!", "คุณจะไม่เชื่อสายตา", "วิดีโอเต็ม",
+        "ช่วงเวลาที่ดีที่สุด", "อธิบายง่าย ๆ", "ทำไมทุกคนถึงดู",
+        "อย่าพลาด", "ต้องดูให้ได้",
+        "ติดตามเพื่อดูวิดีโอทุกวัน ❤️", "ขอบคุณมาก! ❤️"),
+ "zh": ("一定要看到最后！", "你绝对不敢相信", "完整视频",
+        "最佳时刻", "简单讲解", "为什么大家都在看",
+        "不要错过", "必看",
+        "关注我们，每天看新视频 ❤️", "非常感谢！❤️"),
+ "ja": ("最後まで見てね！", "信じられない光景", "フル動画",
+        "ベストシーン", "分かりやすく解説", "みんなが見ている理由",
+        "見逃すな", "必見",
+        "毎日の動画のためにフォローしてね ❤️", "本当にありがとう！❤️"),
+ "ko": ("끝까지 보세요!", "믿기지 않을 거예요", "전체 영상",
+        "최고의 순간", "쉽게 설명했어요", "모두가 보는 이유",
+        "놓치지 마세요", "꼭 보세요",
+        "매일 새 영상을 위해 팔로우하세요 ❤️", "정말 감사합니다! ❤️"),
+ "tl": ("Panoorin hanggang dulo!", "Hindi ka maniniwala",
+        "Buong video", "Pinakamagandang sandali", "Pinaliwanag nang simple",
+        "Bakit pinapanood ng lahat", "Huwag palampasin", "Dapat mong panoorin",
+        "I-follow para sa araw-araw na video ❤️", "Maraming salamat! ❤️"),
+ "ta": ("இறுதி வரை பாருங்கள்!", "இதைப் பார்த்து ஆச்சரியப்படுவீர்கள்",
+        "முழு வீடியோ", "சிறந்த தருணம்", "எளிமையாக விளக்கம்",
+        "எல்லோரும் ஏன் பார்க்கிறார்கள்", "தவறவிடாதீர்கள்",
+        "கண்டிப்பாக பாருங்கள்",
+        "தினசரி வீடியோக்களுக்கு பின்தொடருங்கள் ❤️", "மிக்க நன்றி! ❤️"),
+ "te": ("చివరి వరకు చూడండి!", "ఇది చూసి ఆశ్చర్యపోతారు",
+        "పూర్తి వీడియో", "ఉత్తమ క్షణం", "సులభంగా వివరణ",
+        "అందరూ ఎందుకు చూస్తున్నారు", "మిస్ అవ్వకండి",
+        "తప్పకుండా చూడండి",
+        "రోజువారీ వీడియోల కోసం ఫాలో చేయండి ❤️", "చాలా ధన్యవాదాలు! ❤️"),
+ "sw": ("Tazama hadi mwisho!", "Hutaamini macho yako", "Video kamili",
+        "Wakati bora", "Imeelezwa kwa urahisi", "Kwa nini kila mtu anatazama",
+        "Usikose", "Lazima utazame",
+        "Tufuate kwa video za kila siku ❤️", "Asante sana! ❤️"),
+}
+
+
+def _ai_fallback_localized(tool, topic, short, keys, phrase, lang):
+    """Built-in result in the SELECTED language (native script)
+    when every AI route is down. Topic words themselves stay as
+    the visitor typed / the video title reads."""
+    (end, shock, full, best, simple, why, miss, must,
+     follow, thanks) = _FB_PHRASES[lang]
+    core = " ".join(w.title() for w in keys[:2]) or short
+    if tool == "titles":
+        return [short, f"{short} — {end}", f"{shock}: {short}",
+                f"{short} | {full}", f"{best}: {short}",
+                f"{short} — {simple}", f"{why}: {short}",
+                f"{miss}: {short}", f"{short} ({must})",
+                f"{must}: {short}"]
+    if tool == "channel_names":
+        return [f"{core} TV", f"{core} Hub", f"{core} Show",
+                f"{core} Daily", f"{core} World", f"{core} Clips",
+                f"{core} Official", f"{core} Studio",
+                f"{core} Zone", f"{core} Central",
+                f"{core} Vibes", f"Watch {core}"]
+    if tool == "caption":
+        return [f"🔥 {short} — {end} 😍\n{follow}\n"
+                "#viral #fyp #foryou #trending #reels #shorts"]
+    if tool == "script":
+        return [f"🎬 {short}\n\nHook (0-5s): {shock} — {short}.\n"
+                f"Main (5-40s): {simple}.\nCTA: {follow}"]
+    if tool == "storyboard":
+        return [f"🎬 {short}\n\n[0:00-0:03 HOOK] {must} — "
+                f"{short}.\n[0:03-0:18 MAIN] {simple}.\n"
+                f"[0:18-0:25 CTA] {end}"]
+    if tool == "hooks":
+        return [f'1. "{shock}: {short}!"\n2. "{why} — {short}?"'
+                f'\n3. "{miss}: {short}!"',
+                "#viral #trending #fyp #shorts #reels"]
+    if tool == "reply":
+        return [f"{thanks} {follow}",
+                f"{thanks} {end}",
+                f"{thanks} {best} — {short}"]
+    if tool == "bio":
+        return [f"• {core} Studio\n• {core} Official\n"
+                f"• {core} Hub\n• {core} Pro\n• NextGen {core}",
+                f"🚀 {short} — {simple}\n🎥 {follow}"]
+    if tool == "seo":
+        return [f"1. {short} — {full} (2026)\n2. {short} — "
+                f"{simple}\n3. {shock}: {short}",
+                f"{short} — {end} {follow}",
+                f"{phrase}, {phrase} 2026, {phrase} tutorial"]
+    if tool == "thumbnail_ideas":
+        big = " ".join(keys[:3]).upper() or must
+        return [f"Text: {big}\nColors: {best} — yellow/black"
+                f"\nLayout: {shock}",
+                f"Text: {must}\nColors: red/white"
+                f"\nLayout: {short}",
+                f"Text: {big}\nColors: blue-purple/white"
+                f"\nLayout: {full}",
+                f"Text: {end}\nColors: dark/neon"
+                f"\nLayout: {best}",
+                f"Text: {big}\nColors: white/black-red"
+                f"\nLayout: {simple}"]
+    return None  # tags/hashtags/keywords: topic words are the result
+
+
+def _ai_fallback_items(tool, topic, lang=""):
     """Local result for one AI tool when every AI route is down."""
     topic = _ai_topic_clean(topic)
     short = topic if len(topic) <= 60 else topic[:57].rstrip() + "..."
     keys = _ai_keywords(topic)
     phrase = " ".join(keys[:4]) or short.lower()
+    if lang in _FB_PHRASES:
+        # Selected language ka result usi language/script mein,
+        # AI down ho tab bhi — silent English kabhi nahi.
+        localized = _ai_fallback_localized(
+            tool, topic, short, keys, phrase, lang)
+        if localized:
+            return localized
     if tool == "titles":
         items = [
             short,
@@ -7419,7 +7678,8 @@ def _ai_fallback_items(tool, topic):
             if t and t not in items:
                 items.append(t)
     elif tool == "hashtags":
-        tags = ["#" + re.sub(r"[^A-Za-z0-9]", "", k) for k in keys]
+        tags = ["#" + re.sub(r"[^A-Za-z0-9\u0600-\u06FF]", "", k)
+                for k in keys]
         tags += ["#viral", "#trending", "#fyp", "#foryou",
                  "#mustwatch", "#videooftheday", "#reels",
                  "#shorts", "#explore", "#viralvideo"]
@@ -7428,7 +7688,17 @@ def _ai_fallback_items(tool, topic):
             if len(t) > 1 and t.lower() not in [x.lower() for x in items]:
                 items.append(t)
     elif tool == "channel_names":
-        core = " ".join(w.title() for w in keys[:2]) or "QGrab"
+        niche = [w for w in keys if w in (
+            "lofi", "music", "song", "songs", "beats", "gaming",
+            "comedy", "cooking", "food", "travel", "fitness",
+            "motivation", "story", "stories", "horror", "tech",
+            "cricket", "football", "beauty", "fashion", "study",
+            "islamic", "quran", "cartoon", "kids", "animals",
+            "nature", "news", "sports", "movies", "drama")]
+        core = (" ".join(w.title() for w in (niche[:2] or keys[:2]))
+                or " ".join(w.title() for w in
+                            re.findall(r"[A-Za-z]+", topic)[:2])
+                or "My Channel")
         items = [f"{core} TV", f"{core} Hub", f"The {core} Show",
                  f"{core} Daily", f"{core} World", f"{core} Clips",
                  f"{core} Official", f"Watch {core}",
@@ -7471,7 +7741,10 @@ def _ai_fallback_items(tool, topic):
                  f"🚀 Helping you master {short}\n"
                  "🎥 Daily tips and tutorials"]
     elif tool == "reply":
-        items = ["Thank you so much! ❤️ Glad you liked it — "
+        _c = short[:60]
+        items = [f"Thank you so much! ❤️ \"{_c}\" — glad you "
+                 "liked it! What topic should I make next? 👇",
+                 "Thank you so much! ❤️ Glad you liked it — "
                  "what topic should I make next? 👇",
                  "Thanks for watching! 🙌 More videos coming "
                  "every day!",
@@ -7508,6 +7781,35 @@ def _ai_fallback_items(tool, topic):
     return out[:AI_TOOL_MAX_ITEMS[tool]]
 
 
+_AI_SCRIPT_RANGES = {
+    "ur": "\u0600-\u06FF", "ar": "\u0600-\u06FF",
+    "sd": "\u0600-\u06FF", "ps": "\u0600-\u06FF",
+    "fa": "\u0600-\u06FF", "hi": "\u0900-\u097F",
+    "bn": "\u0980-\u09FF", "pa": "\u0A00-\u0A7F",
+    "ta": "\u0B80-\u0BFF", "te": "\u0C00-\u0C7F",
+    "th": "\u0E00-\u0E7F", "zh": "\u4E00-\u9FFF",
+    "ja": "\u3040-\u30FF\u4E00-\u9FFF",
+    "ko": "\uAC00-\uD7AF", "ru": "\u0400-\u04FF",
+    "uk": "\u0400-\u04FF",
+}
+
+
+def _ai_lang_ok(items, tool, lang):
+    """True when the AI answer really is in the selected
+    language's script. Tags/hashtags/keywords/channel names are
+    topic words and may legitimately stay Latin."""
+    rng = _AI_SCRIPT_RANGES.get(lang)
+    if not rng or tool in ("tags", "hashtags", "keywords",
+                           "channel_names"):
+        return True
+    text = " ".join(items or [])
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) < 20:
+        return True
+    in_script = len(re.findall("[" + rng + "]", text))
+    return in_script / max(1, len(letters)) >= 0.25
+
+
 def _ai_generate(tool, topic, lang=""):
     """One AI Tools generation through the shared Gemini
     cascade. Returns the cleaned item list; raises
@@ -7515,21 +7817,42 @@ def _ai_generate(tool, topic, lang=""):
     lang (2026-12-26 owner order): one of the site's 30
     language codes — the answer is written in THAT language,
     whatever language the topic was typed in."""
-    parts = [{"text": f"Topic: {_ai_topic_clean(topic)}"}]
+    clean_topic = _ai_topic_clean(topic)
     system = AI_TOOL_PROMPTS[tool]
-    if lang in i18n.LANG_CODES:
+    name = ""
+    if lang in i18n.LANG_CODES and lang != "en":
         name = next((x["en_name"] for x in i18n.LANGUAGES
                      if x["code"] == lang), lang)
-        system += (
-            "\n\nIMPORTANT OVERRIDE: write the WHOLE answer "
-            f"only in {name} language, in its normal native "
-            "script, even if the topic is typed in another "
-            "language. Hashtags and proper names may stay as "
-            "they are.")
-    raw, _model = _ai_text_call(
-        parts, system, AI_GEMINI_TIMEOUT,
-        slow_max_attempts=AI_SLOW_MAX_ATTEMPTS, thinking_budget=0)
-    return _ai_parse_items(raw, tool)
+        rule = (
+            f"OUTPUT LANGUAGE (most important rule): write the "
+            f"WHOLE answer only in {name} language, in its "
+            f"normal native script — every item, every line. "
+            f"The topic may be typed in another language; that "
+            f"changes nothing. Only hashtags and proper names "
+            f"may stay as they are. An answer in any other "
+            f"language is wrong.")
+        # Rule FIRST and LAST: models follow the edges best, and
+        # the old append-only override was being ignored live
+        # (Urdu select, English result, 2026-12-26).
+        system = rule + "\n\n" + system + "\n\n" + rule
+    parts = [{"text": f"Topic: {clean_topic}" + (
+        f"\nAnswer language: {name} only." if name else "")}]
+    items = []
+    for _attempt in range(2):
+        raw, _model = _ai_text_call(
+            parts, system, AI_GEMINI_TIMEOUT,
+            slow_max_attempts=AI_SLOW_MAX_ATTEMPTS,
+            thinking_budget=0)
+        items = _ai_parse_items(raw, tool)
+        if not name or _ai_lang_ok(items, tool, lang):
+            return items
+        # Wrong language came back: one retry, blunter.
+        parts = [{"text": f"Topic: {clean_topic}\nYour last "
+                  f"answer was in the wrong language. Rewrite "
+                  f"it ONLY in {name}, native script."}]
+    # Still wrong language: caller falls back to the built-in
+    # result in the selected language — never show English.
+    return []
 
 
 @app.route("/api/ai-tools/generate", methods=["POST"])
@@ -7554,6 +7877,8 @@ def api_ai_tools_generate():
             or len(topic.strip()) > AI_INPUT_LIMIT:
         return jsonify({"error": "invalid_request"}), 400
     topic = topic.strip()
+    if _ai_topic_clean(topic) == "" :
+        return jsonify({"error": "topic_needed"}), 400
     lang = data.get("lang") if data.get("lang") in i18n.LANG_CODES else ""
     cache_key = _ai_cache_key(tool + "|" + lang, topic)
     cached = _ai_cache_get(cache_key)
@@ -7573,7 +7898,7 @@ def api_ai_tools_generate():
                            "built-in fallback", tool, e)
         items = []
     if not items:
-        items = _ai_fallback_items(tool, topic)
+        items = _ai_fallback_items(tool, topic, lang)
         fallback = True
     if not items:
         _ai_quota_settle(False)
@@ -7726,28 +8051,229 @@ def _gemini_thumbnail_image(prompt):
     raise _GeminiUnavailable(str(last_error))
 
 
-def _pollinations_thumbnail_image(prompt):
-    """Fallback image from the free Pollinations API (no key).
-    Returns (mime, bytes); raises on any failure — a non-image
-    content type, an empty body or an oversized one included."""
-    url = ("https://image.pollinations.ai/prompt/"
-           + quote(prompt, safe="")
-           + "?width=1280&height=720&nologo=true")
-    req = urllib.request.Request(url, headers=AI_THUMB_IMAGE_UA)
-    with urllib.request.urlopen(
-            req, timeout=AI_THUMB_IMAGE_TIMEOUT) as resp:
-        ctype = ""
-        headers = getattr(resp, "headers", None)
-        if headers is not None:
-            ctype = headers.get("Content-Type") or ""
-        mime = ctype.split(";")[0].strip().lower()
-        if not mime.startswith("image/"):
-            raise _GeminiUnavailable(
-                f"pollinations answered {mime or 'no content type'}")
-        raw = resp.read(AI_THUMB_IMAGE_MAX_BYTES + 1)
-    if not raw or len(raw) > AI_THUMB_IMAGE_MAX_BYTES:
-        raise _GeminiUnavailable("pollinations image unusable")
-    return mime, raw
+# --- Local thumbnail designs (2026-12-26 owner: "ye kiya hai is
+# tarah ai thumbnail generate karo ge" — 10 Pollinations URLs ek
+# sath load hone par free-limit wali bee picture aa rahi thi,
+# aur ek wolf jaisi be-rabt image). Ab designs SERVER par bante
+# hain: asal video ki apni thumbnail (YouTube/oEmbed/info cache)
+# base hai, us par 10 alag bold designs — topic se 100% related,
+# koi bahar ki limit nahi, download bhi pakka. Topic text ho to
+# gradient scene par bara topic text. Pillow requirements mein hai;
+# font static/fonts mein bundled hai (Render par system font ka
+# bharosa nahi). ---
+
+_THUMB_HOOKS = {
+    "ur": ["ZAROOR DEKHEN", "YE DEKHEN!", "POORI VIDEO",
+           "BEST LAMHA", "MISS MAT KARNA", "AAKHRI LAMHA"],
+    "hi": ["ZAROOR DEKHO", "YE DEKHO!", "POORI VIDEO",
+           "BEST PAL", "MISS MAT KARNA", "AAKHRI PAL"],
+}
+_THUMB_HOOKS_EN = ["MUST WATCH", "WATCH THIS!", "FULL VIDEO",
+                   "BEST MOMENT", "DON'T MISS", "ENDING SHOCK"]
+
+
+def _thumb_font(size):
+    from PIL import ImageFont
+    here = os.path.dirname(os.path.abspath(__file__))
+    for path in (
+            os.path.join(here, "static", "fonts",
+                         "DejaVuSans-Bold.ttf"),
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(path, size)
+        except Exception:
+            continue
+    return ImageFont.load_default()
+
+
+def _thumb_fetch_image(url):
+    try:
+        req = urllib.request.Request(url, headers=AI_THUMB_IMAGE_UA)
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            raw = resp.read(3_000_000)
+        from PIL import Image
+        img = Image.open(io.BytesIO(raw)).convert("RGB")
+        if img.width < 200 or img.height < 100:
+            return None
+        return img
+    except Exception:
+        return None
+
+
+def _thumb_base_image(raw_input):
+    """Asal video ki apni picture, warna None (gradient scene)."""
+    topic = (raw_input or "").strip()
+    if "://" in topic or re.match(
+            r"^(www\.|youtu\.be/|youtube\.com/)", topic, re.I):
+        url = clean_url(topic)
+        if url and _is_youtube_url(url):
+            vid = _youtube_video_id(url)
+            if vid:
+                for name in ("maxresdefault", "hqdefault"):
+                    img = _thumb_fetch_image(
+                        f"https://i.ytimg.com/vi/{vid}/{name}.jpg")
+                    if img:
+                        return img
+            oe = _youtube_oembed_info(url)
+            if oe and oe.get("thumbnail"):
+                img = _thumb_fetch_image(oe["thumbnail"])
+                if img:
+                    return img
+        if url:
+            try:
+                info = _info_cache_get(_info_cache_key(url))
+            except Exception:
+                info = None
+            thumb = (info or {}).get("thumbnail") \
+                if isinstance(info, dict) else None
+            if thumb:
+                return _thumb_fetch_image(thumb)
+    return None
+
+
+def _thumb_gradient(w, h, c1, c2):
+    from PIL import Image
+    img = Image.new("RGB", (w, h), c1)
+    px = img.load()
+    for y in range(h):
+        t = y / max(1, h - 1)
+        row = tuple(int(c1[i] + (c2[i] - c1[i]) * t)
+                    for i in range(3))
+        for x in range(0, w, 4):
+            for dx in range(4):
+                if x + dx < w:
+                    px[x + dx, y] = row
+    return img
+
+
+def _thumb_cover(base, w, h, zoom=1.0, focus_x=0.5):
+    from PIL import Image
+    scale = max(w / base.width, h / base.height) * zoom
+    nw, nh = int(base.width * scale) + 1, int(base.height * scale) + 1
+    img = base.resize((nw, nh), Image.LANCZOS)
+    x = int((nw - w) * focus_x)
+    y = int((nh - h) * 0.42)
+    return img.crop((x, y, x + w, y + h))
+
+
+def _thumb_fit_font(draw, lines, max_w, start=118):
+    size = start
+    while size > 34:
+        font = _thumb_font(size)
+        if all(draw.textlength(ln, font=font) <= max_w
+               for ln in lines):
+            return font, size
+        size -= 8
+    return _thumb_font(34), 34
+
+
+def _thumb_variant(base, clean, lang, i):
+    """Ek 1280x720 thumbnail design (JPEG bytes)."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+    W, H = 1280, 720
+    palettes = [
+        ((255, 213, 0), (17, 17, 17)), ((230, 0, 35), (255, 255, 255)),
+        ((37, 99, 235), (255, 255, 255)), ((124, 58, 237), (255, 255, 255)),
+        ((255, 80, 80), (255, 255, 255)), ((255, 122, 0), (255, 255, 255)),
+        ((0, 168, 120), (255, 255, 255)), ((17, 24, 39), (255, 80, 80)),
+        ((255, 255, 255), (17, 17, 17)), ((219, 39, 119), (255, 255, 255)),
+    ]
+    accent, ink = palettes[i % len(palettes)]
+    if base is not None:
+        img = _thumb_cover(base, W, H,
+                           zoom=1.0 + (i % 3) * 0.14,
+                           focus_x=(0.5, 0.72, 0.3)[i % 3])
+        img = ImageEnhance.Color(img).enhance(1.18)
+        img = ImageEnhance.Contrast(img).enhance(1.08)
+        if i in (3, 7):  # night/duotone mood variants
+            img = ImageEnhance.Brightness(img).enhance(0.78)
+    else:
+        img = _thumb_gradient(W, H, accent,
+                              (17, 24, 64) if i % 2 else (60, 10, 90))
+        d0 = ImageDraw.Draw(img, "RGBA")
+        for cx, cy, r in ((1080, 120, 210), (140, 640, 260),
+                          (980, 620, 130)):
+            d0.ellipse([cx - r, cy - r, cx + r, cy + r],
+                       fill=(255, 255, 255, 34))
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    pos = i % 4  # 0 bottom, 1 left, 2 top, 3 right
+    if pos == 0:
+        for y in range(H - 330, H):
+            od.line([(0, y), (W, y)],
+                    fill=(0, 0, 0, int(215 * (y - (H - 330)) / 330)))
+    elif pos == 2:
+        for y in range(0, 300):
+            od.line([(0, y), (W, y)],
+                    fill=(0, 0, 0, int(215 * (1 - y / 300))))
+    elif pos == 1:
+        for x in range(0, 760):
+            od.line([(x, 0), (x, H)],
+                    fill=(0, 0, 0, int(205 * (1 - x / 760))))
+    else:
+        for x in range(W - 760, W):
+            od.line([(x, 0), (x, H)],
+                    fill=(0, 0, 0, int(205 * (x - (W - 760)) / 760)))
+    img = Image.alpha_composite(img.convert("RGBA"), overlay)
+    draw = ImageDraw.Draw(img)
+    hooks = _THUMB_HOOKS.get(lang, _THUMB_HOOKS_EN)
+    keys = [k.upper() for k in _ai_keywords(clean, 4)]
+    topic_line = " ".join(keys[:3])
+    if i % 2 == 0 and topic_line:
+        lines = [topic_line, hooks[i % len(hooks)]]
+    else:
+        lines = [hooks[i % len(hooks)]]
+        if topic_line and len(topic_line) <= 22:
+            lines.append(topic_line)
+    max_w = 790 if pos in (1, 3) else 1160
+    font, size = _thumb_fit_font(draw, lines, max_w)
+    line_h = int(size * 1.12)
+    block_h = line_h * len(lines)
+    if pos == 0:
+        tx, ty = 56, H - 44 - block_h
+    elif pos == 2:
+        tx, ty = 56, 44
+    elif pos == 1:
+        tx, ty = 56, (H - block_h) // 2
+    else:
+        tx = W - 56 - max(draw.textlength(ln, font=font)
+                          for ln in lines)
+        ty = (H - block_h) // 2
+    # accent bar + text with heavy stroke (thumbnail style)
+    draw.rectangle([tx, ty - 18, tx + 150, ty - 6], fill=accent)
+    for n, ln in enumerate(lines):
+        color = accent if n == len(lines) - 1 and len(lines) > 1 \
+            else (255, 255, 255)
+        # Dark accent (blue/purple) dark background par ghayab ho
+        # jata hai — text ke liye bright version.
+        if sum(color) < 330:
+            color = tuple(min(255, int(c * 1.9) + 60)
+                          for c in color)
+        draw.text((tx, ty + n * line_h), ln, font=font, fill=color,
+                  stroke_width=max(4, size // 16),
+                  stroke_fill=(0, 0, 0))
+    if i in (1, 5, 8):  # red circle accent
+        cx, cy = (W - 210, 190) if pos != 3 else (210, 190)
+        draw.ellipse([cx - 105, cy - 105, cx + 105, cy + 105],
+                     outline=(255, 30, 30), width=16)
+    if i in (2, 6, 9):  # bold frame
+        draw.rectangle([10, 10, W - 11, H - 11],
+                       outline=accent, width=18)
+    out = io.BytesIO()
+    img.convert("RGB").save(out, "JPEG", quality=84)
+    return out.getvalue()
+
+
+def _ai_thumbnail_data_urls(raw_input, clean, lang=""):
+    """10 ready thumbnail designs as data URLs — server par
+    bane hue, asal video picture base, koi bahar ki limit nahi."""
+    base = _thumb_base_image(raw_input)
+    urls = []
+    for i in range(10):
+        raw = _thumb_variant(base, clean, lang, i)
+        urls.append("data:image/jpeg;base64,"
+                    + base64.b64encode(raw).decode("ascii"))
+    return urls
 
 
 @app.route("/api/ai-tools/thumbnail-image", methods=["POST"])
@@ -7771,8 +8297,11 @@ def api_ai_tools_thumbnail_image():
             or len(topic.strip()) > AI_INPUT_LIMIT:
         return jsonify({"error": "invalid_request"}), 400
     topic = topic.strip()
+    _clean = _ai_topic_clean(topic)
+    if not _clean:
+        return jsonify({"error": "topic_needed"}), 400
     _ai_quota_reserve()  # counting only — never blocks (round 3)
-    prompt = _ai_thumbnail_prompt(_ai_topic_clean(topic))
+    prompt = _ai_thumbnail_prompt(_clean)
     image = None
     try:
         image = _gemini_thumbnail_image(prompt)
@@ -7780,14 +8309,17 @@ def api_ai_tools_thumbnail_image():
         app.logger.warning(
             "thumbnail image: gemini chain failed: %s", e)
     if image is None:
-        try:
-            image = _pollinations_thumbnail_image(prompt)
-        except Exception as e:
-            app.logger.warning(
-                "thumbnail image: pollinations failed: %s", e)
-    if image is None:
-        _ai_quota_settle(False)
-        return jsonify({"error": "ai_unavailable"}), 502
+        # Local design from the video's own picture — never a
+        # rate-limited placeholder, never off-topic.
+        lang = data.get("lang") if data.get("lang") in \
+            i18n.LANG_CODES else ""
+        _ai_quota_settle(True)
+        _stats_bump("ai_thumbnail_image")
+        snap = _ai_quota_snapshot()
+        return jsonify({
+            "ok": True,
+            "image": _ai_thumbnail_data_urls(topic, _clean, lang)[0],
+            "used": snap["used"], "unlimited": True})
     mime, raw = image
     _ai_quota_settle(True)
     _stats_bump("ai_thumbnail_image")
@@ -7799,41 +8331,9 @@ def api_ai_tools_thumbnail_image():
         "used": snap["used"], "unlimited": True})
 
 
-AI_THUMB_VARIANTS = (
-    "dramatic close-up, shocked expressive face, bold colours",
-    "wide cinematic scene, bright daylight, happy mood",
-    "split-screen before and after contrast",
-    "night scene, neon glow, mysterious mood",
-    "funny exaggerated reaction, vibrant background",
-    "hero shot from low angle, epic sky",
-    "cosy indoor scene, warm light, smiling subject",
-    "action moment frozen mid-motion, dynamic angle",
-    "minimal clean background, one huge subject",
-    "colourful festival mood, confetti, celebration",
-)
-
-
-def _ai_thumbnail_image_urls(topic):
-    """10 ready-to-load Pollinations image URLs for a topic.
-
-    URL-only: the server generates nothing and waits for
-    nothing, so the ideas response stays fast and the browser
-    lazy-loads each picture. Different seed + style variant
-    per option so the visitor gets real choices."""
-    urls = []
-    for i, variant in enumerate(AI_THUMB_VARIANTS):
-        prompt = _ai_thumbnail_prompt(topic) + " Style: " + variant + "."
-        urls.append(
-            "https://image.pollinations.ai/prompt/"
-            + quote(prompt, safe="")
-            + "?width=1280&height=720&nologo=true&seed="
-            + str(1000 + i * 137))
-    return urls
-
-
 @app.route("/api/ai-tools/thumbnail-images", methods=["POST"])
 def api_ai_tools_thumbnail_images():
-    """10 thumbnail image OPTIONS for a topic, as URLs.
+    """10 thumbnail image OPTIONS for a topic, as data URLs.
 
     Answers instantly (no server-side generation): the browser
     lazy-loads the pictures into a grid, each with its own
@@ -7846,12 +8346,18 @@ def api_ai_tools_thumbnail_images():
             or not topic.strip() \
             or len(topic.strip()) > AI_INPUT_LIMIT:
         return jsonify({"error": "invalid_request"}), 400
+    _clean = _ai_topic_clean(topic.strip())
+    if not _clean:
+        return jsonify({"error": "topic_needed"}), 400
+    lang = data.get("lang") if data.get("lang") in \
+        i18n.LANG_CODES else ""
     _ai_quota_reserve()  # counting only — never blocks
     _ai_quota_settle(True)
     _stats_bump("ai_thumbnail_images")
     return jsonify({
         "ok": True,
-        "images": _ai_thumbnail_image_urls(topic.strip()),
+        "images": _ai_thumbnail_data_urls(
+            data.get("input"), _clean, lang),
         "unlimited": True})
 
 
@@ -8302,10 +8808,31 @@ def _assistant_local_fallback(message):
     never again for common QGrab questions. Keyword-matched,
     English + Roman Urdu, with a goto where one fits."""
     m = (message or "").lower()
-    urdu = any(w in m for w in (
+    urdu_script = any("\u0600" <= ch <= "\u06ff"
+                      for ch in (message or ""))
+    urdu = urdu_script or any(w in m for w in (
         "kaise", "kese", "kyun", "kiyun", "nahi", "nhi", "karna",
         "chahiye", "mujhe", "mera", "hai kya", "karo"))
     rules = [
+        (("title chahiye", "title bana", "titles", "hashtag",
+          "channel name", "ٹائٹل", "ہیش ٹیگ"),
+         "Open Video & AI Studio below, pick AI Title Generator "
+         "(or Hashtags / Channel Names), type your topic or paste "
+         "the video link, choose your language and press "
+         "Generate — results come in columns with Copy buttons.",
+         "Neeche Video & AI Studio kholen, AI Title Generator "
+         "(ya Hashtags / Channel Names) choose karen, topic "
+         "likhen ya video link paste karen, language select "
+         "karke Generate dabayen — result columns mein Copy "
+         "button ke sath aayega.",
+         "tools"),
+        (("ڈاؤن لوڈ", "ویڈیو کیسے"),
+         "Paste your video link in the box at the top of the "
+         "page and press Download.",
+         "Page ke upar wale box mein video ka link paste karke "
+         "Download dabayen. YouTube, TikTok, Instagram, "
+         "Facebook, Pinterest aur 1000+ sites support hain.",
+         "download"),
         (("telegram", "proxy", "proxies"),
          "Open the Telegram Proxies page from the menu, tap "
          "'Connect in Telegram' on any proxy, and Telegram will "
@@ -8413,6 +8940,11 @@ def api_assistant():
     if not message and image is None:
         return jsonify({"error": "invalid_request"}), 400
     history = _assistant_clean_history(data.get("history"))
+    if image is None and _assistant_is_greeting(message):
+        reply = {"answer": _assistant_greeting_reply(message),
+                 "goto": None, "support": False}
+        return jsonify({"ok": True, "answer": reply["answer"],
+                        "goto": None, "support": False})
     if not _gemini_api_keys() and not _antling_configured():
         # No AI key at all: built-in answers, never a dead end.
         reply = _assistant_local_fallback(message)
@@ -9588,16 +10120,24 @@ def _sp_local_fallback(text, title, mode):
                    "", text or "")
     lines = [ln.strip() for ln in clean.splitlines() if ln.strip()]
     body = " ".join(lines).strip()
-    title = (title or "Untitled").strip() or "Untitled"
+    title = re.sub(r"#[A-Za-z0-9_]+", " ", title or "")
+    title = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF|\[\]]+",
+                   " ", title)
+    title = " ".join(title.split()).strip(" |,-_") or "Untitled"
     if mode == "prompts":
         source = body or title
         sentences = [x.strip() for x in
                      re.split(r"(?<=[.!?])\s+", source) if x.strip()]
         if len(sentences) < 4:
-            words = source.split()
-            step = max(1, len(words) // 6) if words else 1
-            sentences = [" ".join(words[i:i + step])
-                         for i in range(0, len(words), step)] or [title]
+            # Title-only: proper scenes around the topic, never
+            # one scene per title word.
+            sentences = [
+                f"Opening hook introducing {title}",
+                f"Main subject of {title} in action, close-up",
+                f"The surprising turning point in {title}",
+                f"Emotional reaction moment from {title}",
+                f"Final reveal and result of {title}",
+                f"Ending call-to-action frame for {title}"]
         prompts = []
         for i, sent in enumerate(sentences[:12], 1):
             prompts.append(
@@ -10563,6 +11103,22 @@ def _not_found(_err):
     return _ERROR_PAGE.format(
         title="Page not found",
         message="This page does not exist on QGrab."), 404
+
+
+@app.errorhandler(400)
+@app.errorhandler(422)
+@app.errorhandler(502)
+def _friendly_http_error(_err):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "request_failed",
+                        "message": "That request could not be "
+                                   "completed. Please check the "
+                                   "link and try again."}), _err.code
+    return _ERROR_PAGE.format(
+        title="Download could not be completed",
+        message="That link could not be downloaded right now. "
+                "Please go back, check the link is public, and "
+                "try again."), _err.code
 
 
 @app.errorhandler(500)
