@@ -534,7 +534,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=20">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=29">
 </head>
 <body>
 
@@ -577,8 +577,8 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
   <div class="hero-stage" aria-hidden="true">
     <div class="hero-orbit hero-orbit-a"></div>
     <div class="hero-orbit hero-orbit-b"></div>
-    <div class="hero-pedestal hero-pedestal-top"></div>
     <div class="hero-pedestal hero-pedestal-bottom"></div>
+    <div class="hero-pedestal hero-pedestal-top"></div>
     <span class="hero-dot hero-dot-a"></span><span class="hero-dot hero-dot-b"></span><span class="hero-spark hero-spark-a"></span><span class="hero-spark hero-spark-b"></span>
     <img class="hero-art" src="/static/icons/qgrab-cloud-logo.png?v=20261225c" alt="">
   </div>
@@ -639,8 +639,6 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
   </div>
 
   {% include "_showcase.html" %}
-
-  {% include "_toolshub.html" %}
 
   {% include "_toolkit.html" %}
 
@@ -1943,7 +1941,7 @@ form.addEventListener('submit', async (e) => {
       const r = await fetch('/api/ai-tools/generate', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({tool: aiTool, input: input}),
+        body: JSON.stringify({tool: aiTool, input: input, lang: (document.getElementById('qgStudioLang')||{}).value || ''}),
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.ok) {
@@ -2028,7 +2026,7 @@ form.addEventListener('submit', async (e) => {
         <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
           <button type="button" id="toggleTrimBtn" style="background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">✂️ Clip Trimmer</button>
           <button type="button" id="toggleBatchBtn" style="background:rgba(139,92,246,0.15);color:#d8b4fe;border:1px solid rgba(139,92,246,0.35);padding:6px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;">📚 Batch Multi-Link</button>
-          <a href="#tools-hub" class="qg-more-tools" id="qgMoreToolsBtn">▦ More Tools →</a>
+          <a href="#video-ai-tools" class="qg-more-tools" id="qgMoreToolsBtn">▦ More Tools →</a>
         </div>
         <div id="clipTrimBox" style="display:none;background:rgba(15,19,28,0.9);border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:16px;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
           <span style="font-size:13px;color:#cbd5e1;">Cut Clip:</span>
@@ -2116,16 +2114,14 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="aiReply">💬 AI Comment Reply</button>'
 +'<button type="button" class="qm-pill" data-tool="aiScript">🤖 AI Script Writer</button>'
 +'<button type="button" class="qm-pill" data-tool="storyboard">🎬 AI Storyboard</button>'
-+'<button type="button" class="qm-pill" data-tool="aiSeo">🚀 AI Title & Tags</button>'
 +'<button type="button" class="qm-pill" data-tool="bassBoost">🔊 Bass Booster EQ</button>'
 +'<button type="button" class="qm-pill" data-tool="captionBox">📋 Caption + Hashtags</button>'
 +'<button type="button" class="qm-pill" data-tool="chapters">📑 Chapters Extractor</button>'
 +'<button type="button" class="qm-pill" data-tool="earnings">💰 Earnings Calculator</button>'
 +'<button type="button" class="qm-pill" data-tool="frameGrab">📸 HD Frame Grabber</button>'
-+'<button type="button" class="qm-pill" data-tool="dpGrab">🖼 HD Profile DP Viewer</button>'
 +'<button type="button" class="qm-pill" data-tool="imgPdf">📄 Image to PDF</button>'
 +'<button type="button" class="qm-pill" data-tool="converter">🎧 MP4 to Audio</button>'
-+'<button type="button" class="qm-pill" data-tool="qrGen">📱 Neon QR Generator</button>'
++'<button type="button" class="qm-pill" data-tool="qrGen">📱 QR Generator (URL / Wi-Fi)</button>'
 +'<button type="button" class="qm-pill" data-tool="passGen">🔐 Password Maker</button>'
 +'<button type="button" class="qm-pill" data-tool="podcast">🎙 Podcast Noise Filter</button>'
 +'<button type="button" class="qm-pill" data-tool="ringtone">🎵 Ringtone &amp; Audio Cutter</button>'
@@ -2141,7 +2137,6 @@ box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#
 +'<button type="button" class="qm-pill" data-tool="viralHooks">🔥 Viral Hooks &amp; Trends</button>'
 +'<button type="button" class="qm-pill" data-tool="voiceRec">🎙 Voiceover Recorder</button>'
 +'<button type="button" class="qm-pill" data-tool="blurTool">🖼 Watermark Blur</button>'
-+'<button type="button" class="qm-pill" data-tool="wifiQr">📶 Wi-Fi QR Maker</button>'
 +'<button type="button" class="qm-pill" data-tool="wordCount">📊 Word Counter</button>'
 +'<button type="button" class="qm-pill" data-tool="ytPreview">👁 YouTube Feed Previewer</button>'
 +'</div><div class="qm-row"><a class="qm-btn" id="qmShareWa" style="text-decoration:none;" target="_blank" rel="noopener" href="#">💬 Share QGrab on WhatsApp</a></div><div class="qm-workspace" id="qmWorkspace"></div>';
@@ -2184,13 +2179,18 @@ document.getElementById('qmGifBtn').onclick=function(){var u=document.getElement
 else if(tool==='qrGen'){
 ws.innerHTML='<strong style="font-size:15px;">📱 Instant QR Code Generator</strong><p style="font-size:12.5px;color:#94a3b8;">Turn any video link, WhatsApp number, or website URL into a high-resolution QR code.</p>'
 +'<div class="qm-row"><input type="text" id="qmQrText" placeholder="Enter URL or text..." class="qm-input"><button type="button" class="qm-btn" id="qmQrMakeBtn">Generate QR</button></div>'
++'<div class="qm-row"><input type="text" id="qmQrWifiSsid" placeholder="Wi-Fi name" class="qm-input"><input type="text" id="qmQrWifiPass" placeholder="Wi-Fi password" class="qm-input"><button type="button" class="qm-btn" id="qmQrWifiBtn">Wi-Fi QR</button></div>'
 +'<div id="qmQrResult" style="display:none;align-items:center;gap:16px;flex-wrap:wrap;"><img id="qmQrImg" style="width:150px;height:150px;border-radius:12px;border:2px solid #8b5cf6;background:#fff;padding:6px;" alt="QR Code"><a id="qmQrDownload" class="qm-btn" style="text-decoration:none;" download="QGrab-QR.png" target="_blank" rel="noopener">Download PNG</a></div>';
-document.getElementById('qmQrMakeBtn').onclick=function(){var v=document.getElementById('qmQrText').value.trim();if(!v)return alert('Koi link ya text likhein!');var api='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(v);document.getElementById('qmQrImg').src=api;document.getElementById('qmQrDownload').href=api;document.getElementById('qmQrResult').style.display='flex';};
+function qmShowQr(v){var api='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(v);document.getElementById('qmQrImg').src=api;document.getElementById('qmQrDownload').href=api;document.getElementById('qmQrResult').style.display='flex';}
+document.getElementById('qmQrMakeBtn').onclick=function(){var v=document.getElementById('qmQrText').value.trim();if(!v)return alert('Koi link ya text likhein!');qmShowQr(v);};
+document.getElementById('qmQrWifiBtn').onclick=function(){var ssid=document.getElementById('qmQrWifiSsid').value.trim();var pass=document.getElementById('qmQrWifiPass').value.trim();if(!ssid)return alert('Wi-Fi naam likho!');qmShowQr(pass?('WIFI:T:WPA;S:'+ssid+';P:'+pass+';;'):ssid);};
 }
 else if(tool==='viralHooks'){
 ws.innerHTML='<strong style="font-size:15px;">🔥 Viral Video Hooks &amp; Country Trending Tags</strong>'
 +'<div class="qm-row"><select id="qmCountry" class="qm-select"><option value="Pakistan">🇵🇰 Pakistan Trends</option><option value="India">🇮🇳 India Trends</option><option value="USA">🇺🇸 USA / Global Trends</option><option value="UAE">🇦🇪 UAE / Middle East</option></select><input type="text" id="qmHookNiche" placeholder="Your Niche (e.g. Tech, Cooking, Vlog, Cricket)..." class="qm-input"><button type="button" class="qm-btn" id="qmGenHooksBtn">Get Hooks &amp; Trends</button></div><div id="qmHooksOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmGenHooksBtn').onclick=function(){var country=document.getElementById('qmCountry').value;var niche=document.getElementById('qmHookNiche').value.trim()||'Viral Content';var clean=niche.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmHooksOut');out.textContent='🎯 Top 3-Second Hooks for '+niche+' ('+country+'):\n1. "Agar aap '+niche+' dekhte hain to yeh 1 ghalti abhi band karein!"\n2. "99% log '+niche+' ke is secret ko nahi jaante — aakhir tak dekhein!"\n3. "Sirf 30 second mein '+niche+' ka poora tareeqa seekhein!"\n\n📈 Trending Tags ('+country+'):\n#'+clean+' #'+country+'Trending #Viral2026 #ForYou #Shorts #Reels';out.style.display='block';};
+document.getElementById('qmGenHooksBtn').onclick=function(){var country=document.getElementById('qmCountry').value;var niche=document.getElementById('qmHookNiche').value.trim()||'Viral Content';var clean=niche.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmHooksOut');var lang=(document.getElementById('qmHookLang')||{}).value||'en';
+if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('hooks',niche+' ('+country+')',lang,out,'🎯 Hooks for '+niche+' ('+country+') will appear here in your selected language when the AI route is available.');return;}
+if(lang==='en'){out.textContent='🎯 Top 3-Second Hooks for '+niche+' ('+country+'):\n1. "If you watch '+niche+', stop this one mistake right now!"\n2. "99% of people do not know this '+niche+' secret — watch till the end!"\n3. "Learn the full '+niche+' method in just 30 seconds!"\n\n📈 Trending Tags ('+country+'):\n#'+clean+' #'+country+'Trending #Viral2026 #ForYou #Shorts #Reels';out.style.display='block';return;}out.textContent='🎯 Top 3-Second Hooks for '+niche+' ('+country+'):\n1. "Agar aap '+niche+' dekhte hain to yeh 1 ghalti abhi band karein!"\n2. "99% log '+niche+' ke is secret ko nahi jaante — aakhir tak dekhein!"\n3. "Sirf 30 second mein '+niche+' ka poora tareeqa seekhein!"\n\n📈 Trending Tags ('+country+'):\n#'+clean+' #'+country+'Trending #Viral2026 #ForYou #Shorts #Reels';out.style.display='block';};
 }
 else if(tool==='dpGrab'){
 ws.innerHTML='<strong style="font-size:15px;">🖼 Public Profile DP &amp; Video Fetcher</strong><p style="font-size:12.5px;color:#94a3b8;">Paste a public TikTok, Instagram, or YouTube profile/post link to extract its high-res cover image.</p>'
@@ -2212,8 +2212,11 @@ var out=document.getElementById('qmEarnOut');out.textContent='📊 '+views.toLoc
 else if(tool==='captionBox'){
 ws.innerHTML='<strong style="font-size:15px;">📋 Caption + Hashtags — One Click Copy</strong><div class="qm-row"><input type="text" id="qmCapTopic" placeholder="Video topic (e.g. Funny Cat, Tech Tips)" class="qm-input"><button type="button" class="qm-btn" id="qmCapBtn">Make Caption</button></div><div id="qmCapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmCapCopy" style="display:none;">Copy All</button></div>';
 document.getElementById('qmCapBtn').onclick=function(){var topic=document.getElementById('qmCapTopic').value.trim()||'My New Video';var clean=topic.replace(/[^a-zA-Z0-9 ]/g,'').split(' ').filter(Boolean).map(function(w){return '#'+w;}).join(' ');
-var text='🔥 '+topic+' — aakhir tak dekho, end sab se best hai! 😍\nFollow karo roz nayi videos ke liye ❤️\n'+clean+' #viral #fyp #foryou #trending #reels #shorts #tiktok #explore #viralvideo #mustwatch #pakistan #india #creator #qgrab';
-var out=document.getElementById('qmCapOut');out.textContent=text;out.style.display='block';var cp=document.getElementById('qmCapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(text);alert('Copied!');};};
+var lang=(document.getElementById('qmCapLang')||{}).value||'en';
+var text=lang==='en'?('🔥 '+topic+' — watch till the end, the ending is the best part! 😍\nFollow for daily videos ❤️\n'+clean+' #viral #fyp #foryou #trending #reels #shorts #tiktok #explore #viralvideo #mustwatch #creator #qgrab'):('🔥 '+topic+' — aakhir tak dekho, end sab se best hai! 😍\nFollow karo roz nayi videos ke liye ❤️\n'+clean+' #viral #fyp #foryou #trending #reels #shorts #tiktok #explore #viralvideo #mustwatch #pakistan #india #creator #qgrab');
+var out=document.getElementById('qmCapOut');
+if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('caption',topic,lang,out,text);var cp0=document.getElementById('qmCapCopy');cp0.style.display='inline-block';cp0.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(out.textContent);alert('Copied!');};return;}
+out.textContent=text;out.style.display='block';var cp=document.getElementById('qmCapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(text);alert('Copied!');};};
 }
 else if(tool==='converter'){
 ws.innerHTML='<strong style="font-size:15px;">🎧 MP4 to Audio Converter (Browser Mein)</strong><p style="font-size:12.5px;color:#94a3b8;">Mobile ki video select karo — audio yahin browser mein niklega, upload nahi hoga. Output WAV file hogi jo har player mein chalti hai.</p>'
@@ -2340,7 +2343,8 @@ document.getElementById('qmRecStop').onclick=function(){if(mr)mr.stop();document
 else if(tool==='storyboard'){
 ws.innerHTML='<strong style="font-size:15px;">🎬 AI Storyboard &amp; Hook Generator</strong><div class="qm-row"><input type="text" id="qmBoardTopic" placeholder="Video idea likho (e.g. Mobile Battery Trick)" class="qm-input"><select id="qmBoardLang" class="qm-select"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button type="button" class="qm-btn" id="qmBoardBtn">Generate</button></div><div id="qmBoardOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmBoardBtn').onclick=function(){var topic=document.getElementById('qmBoardTopic').value.trim();if(!topic)return alert('Topic likho!');var lang=document.getElementById('qmBoardLang').value;var out=document.getElementById('qmBoardOut');out.style.display='block';
-out.textContent=lang==='ur'?('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Result pehle dikhao, bold text screen par.\n🗣 "Ruko! '+topic+' ka ye 1 secret 99% logon ko nahi pata!"\n\n[0:03-0:18 MAIN]\n🎥 3 fast jump-cuts, har step saaf dikhao.\n🗣 "Step 1 ye karo, Step 2 is trick se time bachao."\n\n[0:18-0:25 CTA]\n🎥 Before vs After.\n🗣 "Video save kar lo aur doston ko share karo!"')
+if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('storyboard',topic,lang,out,'🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK] Show the result first.\n[0:03-0:18 MAIN] Three fast steps.\n[0:18-0:25 CTA] Save and share!');return;}
+out.textContent=(lang==='ur'||lang==='hi')?('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Result pehle dikhao, bold text screen par.\n🗣 "Ruko! '+topic+' ka ye 1 secret 99% logon ko nahi pata!"\n\n[0:03-0:18 MAIN]\n🎥 3 fast jump-cuts, har step saaf dikhao.\n🗣 "Step 1 ye karo, Step 2 is trick se time bachao."\n\n[0:18-0:25 CTA]\n🎥 Before vs After.\n🗣 "Video save kar lo aur doston ko share karo!"')
 :('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Show final result first.\n🗣 "Stop scrolling! The #1 secret about '+topic+' most people miss."\n\n[0:03-0:18 BREAKDOWN]\n🎥 Fast 2-second jump cuts, exact steps.\n\n[0:18-0:25 CTA]\n🗣 "Save this and share it!"');};
 }
 else if(tool==='silence'){
@@ -2367,22 +2371,27 @@ document.getElementById('qmPodOn').onchange=function(e){if(!wired)return;hp.freq
 else if(tool==='aiScript'){
 ws.innerHTML='<strong style="font-size:15px;">🤖 AI Script Writer</strong><div class="qm-row"><input type="text" id="qmScTopic" placeholder="Topic likho" class="qm-input"><select id="qmScLang" class="qm-select"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button type="button" class="qm-btn" id="qmScBtn">Write Script</button></div><div id="qmScOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmScBtn').onclick=function(){var t=document.getElementById('qmScTopic').value.trim();if(!t)return alert('Topic likho!');var l=document.getElementById('qmScLang').value;var out=document.getElementById('qmScOut');out.style.display='block';
-out.textContent=l==='ur'?('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Agar aap '+t+' jaanna chahte hain to video aakhir tak dekho, aaj sabse aasan tareeqa bata raha hoon!"\n\n📌 Main (5-40s):\n• Point 1: Wo ghalti jo 90% log karte hain.\n• Point 2: Step-by-step sahi tareeqa.\n• Point 3: Pro tip — quality aur consistency.\n\n📣 CTA: "Like karo, comment me sawal poochho, follow zaroor karo!"')
+if(l!=='ur'&&l!=='hi'&&l!=='en'&&window.qgAiText){window.qgAiText('script',t,l,out,'🎬 SCRIPT: '+t+'\n\nHook, main points and CTA in your selected language will appear here when the AI route is available.');return;}
+out.textContent=(l==='ur'||l==='hi')?('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Agar aap '+t+' jaanna chahte hain to video aakhir tak dekho, aaj sabse aasan tareeqa bata raha hoon!"\n\n📌 Main (5-40s):\n• Point 1: Wo ghalti jo 90% log karte hain.\n• Point 2: Step-by-step sahi tareeqa.\n• Point 3: Pro tip — quality aur consistency.\n\n📣 CTA: "Like karo, comment me sawal poochho, follow zaroor karo!"')
 :('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Here is the fastest way to master '+t+' in 2026."\n\n📌 Main (5-40s):\n• Step 1: Avoid the common mistake.\n• Step 2: Apply this framework.\n• Step 3: Pro secret.\n\n📣 CTA: "Like, comment your questions, subscribe!"');};
 }
 else if(tool==='aiSeo'){
 ws.innerHTML='<strong style="font-size:15px;">🚀 AI Title, Tags &amp; Description</strong><div class="qm-row"><input type="text" id="qmSeoTopic" placeholder="Video keyword likho" class="qm-input"><button type="button" class="qm-btn" id="qmSeoBtn">Generate SEO</button></div><div id="qmSeoOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmSeoBtn').onclick=function(){var k=document.getElementById('qmSeoTopic').value.trim();if(!k)return alert('Keyword likho!');var tag=k.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmSeoOut');out.style.display='block';
+document.getElementById('qmSeoBtn').onclick=function(){var k=document.getElementById('qmSeoTopic').value.trim();if(!k)return alert('Keyword likho!');var tag=k.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmSeoOut');out.style.display='block';var lang=(document.getElementById('qmSeoLang')||{}).value||'en';
+if(lang!=='en'&&window.qgAiText){window.qgAiText('seo',k,lang,out,'🏆 TITLES:\n1. '+k+' — Complete Guide (2026)\n2. How to Do '+k+' Like a Pro\n3. 5 Secrets About '+k+'!');return;}
 out.textContent='🏆 TITLES:\n1. '+k+' — Complete Guide & Honest Review (2026)\n2. How to Do '+k+' Like a Pro\n3. 5 Secrets About '+k+' Nobody Tells You!\n\n📝 DESCRIPTION:\nIn this video we cover everything about '+k+'. Watch till the end for pro tips and step-by-step instructions.\n\n🏷 TAGS:\n'+k.toLowerCase()+', '+k.toLowerCase()+' 2026, '+k.toLowerCase()+' tutorial, how to '+k.toLowerCase()+', viral, trending\n\n#️⃣ HASHTAGS:\n#'+tag+' #Trending2026 #Viral #Tutorial #ForYou';};
 }
 else if(tool==='aiBio'){
 ws.innerHTML='<strong style="font-size:15px;">✨ AI Bio &amp; Channel Names</strong><div class="qm-row"><input type="text" id="qmBioNiche" placeholder="Naam ya niche likho" class="qm-input"><button type="button" class="qm-btn" id="qmBioBtn">Generate</button></div><div id="qmBioOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmBioBtn').onclick=function(){var n=document.getElementById('qmBioNiche').value.trim()||'Creator';var out=document.getElementById('qmBioOut');out.style.display='block';
+document.getElementById('qmBioBtn').onclick=function(){var n=document.getElementById('qmBioNiche').value.trim()||'Creator';var out=document.getElementById('qmBioOut');out.style.display='block';var lang=(document.getElementById('qmBioLang')||{}).value||'en';
+if(lang!=='en'&&window.qgAiText){window.qgAiText('bio',n,lang,out,'💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub');return;}
 out.textContent='💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub\n• '+n+' Pro\n• NextGen '+n+'\n\n📱 BIO:\n🚀 Helping you master '+n+'\n🎥 Daily Tips & Tutorials\n👇 Check the link below!';};
 }
 else if(tool==='aiReply'){
 ws.innerHTML='<strong style="font-size:15px;">💬 AI Comment Reply</strong><div class="qm-row"><input type="text" id="qmComText" placeholder="Viewer ka comment paste karo" class="qm-input"><button type="button" class="qm-btn" id="qmComBtn">Generate Replies</button></div><div id="qmComOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmComBtn').onclick=function(){if(!document.getElementById('qmComText').value.trim())return alert('Comment paste karo!');var out=document.getElementById('qmComOut');out.style.display='block';
+document.getElementById('qmComBtn').onclick=function(){var c=document.getElementById('qmComText').value.trim();if(!c)return alert('Comment paste karo!');var out=document.getElementById('qmComOut');out.style.display='block';var lang=(document.getElementById('qmComLang')||{}).value||'en';
+if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('reply',c,lang,out,'Thank you so much! ❤️ Glad you liked it!');return;}
+if(lang==='en'){out.textContent='1. "Thank you so much! ❤️ Glad you liked it — what topic should I make next? 👇"\n\n2. "Thanks for watching! 🙌 Just paste a link and it works in one click!"\n\n3. "Appreciate the love! 🔥 Which part did you like most?"';return;}
 out.textContent='1. "Thank you so much! ❤️ Glad you liked it — next topic kya chahiye? 👇"\n\n2. "Shukriya bhai! 🙌 Bas link paste karo, 1 click me kaam ho jayega!"\n\n3. "Appreciate the love! 🔥 Konsa hissa sabse acha laga?"';};
 }
 else if(tool==='aiSummary'){
@@ -2471,7 +2480,7 @@ var tb=e.target.closest('[data-tool]');if(tb)track('pro_tool_opened',{tool:tb.da
 </script>
 <script id="qgrab-tool-page-autoopen">
 document.addEventListener('DOMContentLoaded',function(){
-  var map={'/online-teleprompter':'teleprompter','/youtube-thumbnail-resizer':'thumbResize','/srt-subtitle-maker':'srtMaker','/slowed-reverb-maker':'slowed','/stylish-bio-fonts':'fancyFont','/image-to-pdf':'imgPdf','/wifi-qr-generator':'wifiQr'};
+  var map={'/online-teleprompter':'teleprompter','/youtube-thumbnail-resizer':'thumbResize','/srt-subtitle-maker':'srtMaker','/slowed-reverb-maker':'slowed','/stylish-bio-fonts':'fancyFont','/image-to-pdf':'imgPdf','/wifi-qr-generator':'qrGen'};
   var tool=map[location.pathname.replace(/\/+$/,'')];
   if(!tool)return;
   var tries=0;
@@ -2534,6 +2543,36 @@ document.addEventListener('DOMContentLoaded',function(){
   if(tkCard)results.appendChild(tkCard);
   results.appendChild(aiPanel);
 
+  /* Script + Prompts: pehle alag Tools card + alag section tha,
+     ab Studio ka apna option hai (same work duplicate khatam).
+     Us ka result engine yahin results mein rehta hai, us ka
+     purana form chhupa hai — ek search + ek Generate hi hai. */
+  var spSec=document.getElementById('script-prompt');
+  var spBtn=document.createElement('button');
+  spBtn.type='button';spBtn.className='ai-tool sp-tool';
+  spBtn.dataset.tool='script_prompts';
+  spBtn.innerHTML='<b>Script + Prompts</b><span>Video script + scene-by-scene AI prompts</span>';
+  aiGrid.appendChild(spBtn);
+  if(spSec){
+    var spH=spSec.querySelector('h2');if(spH)spH.style.display='none';
+    var spSub=spSec.querySelector('.sub');if(spSub)spSub.style.display='none';
+    var spForm=document.getElementById('spForm');
+    if(spForm)spForm.classList.add('qg-studio-legacy');
+    spSec.style.background='transparent';spSec.style.border='none';
+    spSec.style.padding='8px 0';spSec.style.margin='0';
+    results.appendChild(spSec);
+  }
+
+  /* Professional Tools strip bhi Studio ke andar hai — alag
+     Tools section nahi raha, sare options ek hi jagah hain. */
+  var mega=document.getElementById('qgrabMegaStrip');
+  if(mega){
+    mega.style.background='transparent';mega.style.border='none';
+    mega.style.boxShadow='none';mega.style.margin='26px 0 0';
+    mega.style.padding='18px 0 0';
+    wrap.appendChild(mega);
+  }
+
   var input=document.getElementById('qgStudioInput');
   var generate=document.getElementById('qgStudioGenerate');
   var selectedLabel=document.getElementById('qgStudioSelected');
@@ -2542,7 +2581,7 @@ document.addEventListener('DOMContentLoaded',function(){
     wrap.querySelectorAll('.tk-tool,.ai-tool'));
   var selected=null, bypass=false, runToken=0;
 
-  function kindOf(btn){return btn.classList.contains('ai-tool')?'ai':'video';}
+  function kindOf(btn){return btn.classList.contains('sp-tool')?'sp':(btn.classList.contains('ai-tool')?'ai':'video');}
   function labelOf(btn){
     var b=btn.querySelector('b');
     return (b?b.textContent:btn.textContent).trim();
@@ -2574,6 +2613,7 @@ document.addEventListener('DOMContentLoaded',function(){
       ? 'Paste a video link or type your topic...'
       : 'Paste your video link here...';
     aiPanel.classList.toggle('qg-studio-hidden',kind!=='ai');
+    if(spSec){spSec.classList.toggle('qg-studio-hidden',kind!=='sp');spSec.style.display=kind==='sp'?'block':'none';}
     if(tkMsg)tkMsg.classList.toggle('qg-studio-hidden',kind!=='video');
     if(tkCard)tkCard.classList.toggle('qg-studio-hidden',kind!=='video');
     syncInputs();
@@ -2641,7 +2681,19 @@ document.addEventListener('DOMContentLoaded',function(){
     var token=++runToken;
     generate.disabled=true;generate.textContent='Generating...';
     setStatus('Generating '+label+'...',false);
-    if(kind==='ai'){
+    if(kind==='sp'){
+      var spDone=function(ok){
+        generate.disabled=false;generate.textContent='Generate';
+        if(selected!==chosen)return;
+        setStatus(ok?(label+' is ready. Select another option and tap Generate to create that instead.')
+                    :('Could not generate '+label+'. Check the link and try again.'),!ok);
+        if(spSec)spSec.scrollIntoView({behavior:'smooth',block:'center'});
+      };
+      if(window.qgrabSpGenerateBoth){
+        Promise.resolve(window.qgrabSpGenerateBoth(value)).then(
+          function(r){spDone(r!==false);},function(){spDone(false);});
+      }else spDone(false);
+    }else if(kind==='ai'){
       bypass=true;chosen.click();bypass=false;syncInputs();
       aiForm.dispatchEvent(new Event('submit',{cancelable:true}));
       waitUntilDone(aiBtn,token,chosen,function(){
@@ -2795,10 +2847,11 @@ function upd(){
 inp.addEventListener('input',upd);
 inp.addEventListener('paste',function(){setTimeout(upd,0);window.qgToast('Link pasted');});
 upd();
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.qg-more-tools');if(!a)return;var t=document.getElementById('tools-hub')||document.getElementById('qgrabMegaStrip');if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.qg-more-tools');if(!a)return;var t=document.getElementById('video-ai-tools')||document.getElementById('qgrabMegaStrip');if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});}});
 })();
 </script>
 <style id="qg-toast-critical">#qgCornerToast.qg-corner-toast{position:fixed!important;background-color:#1f1f1f!important;left:18px!important;bottom:22px!important;z-index:2147483000!important;background:#1f1f1f!important;color:#fff!important;font:600 .92rem system-ui,sans-serif!important;padding:13px 20px!important;border-radius:10px!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important;opacity:0;transform:translateY(18px);pointer-events:none!important;transition:opacity .25s ease,transform .25s ease!important;max-width:calc(100vw - 36px)!important}#qgCornerToast.qg-corner-toast.show{opacity:1!important;transform:translateY(0)!important}</style>
 <div id="qgCornerToast" class="qg-corner-toast" role="status" aria-live="polite"></div>
+{% include "_suggest.html" %}
 </body>
 </html>

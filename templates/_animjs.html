@@ -95,6 +95,8 @@
   }
   function activateSP(side) {
     setTimeout(function () {
+      if (window.qgrabStudioSelect &&
+          window.qgrabStudioSelect('sp', 'script_prompts')) return;
       var input = document.getElementById('spUrl');
       if (input) {
         try { input.focus({ preventScroll: true }); }
@@ -111,7 +113,7 @@
   }
 
   try {
-    if (location.hash === '#tools-hub') setTimeout(popTools, 400);
+    if (location.hash === '#tools-hub') setTimeout(function(){scrollToId('video-ai-tools');}, 400);
     document.querySelectorAll('.hub-card[data-ai-tool]').forEach(
       function (card) {
         card.addEventListener('click', function () {
@@ -139,7 +141,7 @@
         var ai = a.getAttribute('data-ai-tool');
         var tk = a.getAttribute('data-tk-tool');
         var sp = a.getAttribute('data-sp-tool');
-        var id = ai ? 'ai-tools' : (tk ? 'video-toolkit' : 'script-prompt');
+        var id = 'video-ai-tools';
         if (!document.getElementById(id)) return;
         e.preventDefault();
         if (window.qgrabCloseToolsMenu) window.qgrabCloseToolsMenu();
@@ -152,14 +154,13 @@
       });
     });
     var allLink = document.querySelector('.tmenu-panel .tmenu-all');
-    if (allLink && document.getElementById('tools-hub')) {
+    if (allLink && document.getElementById('video-ai-tools')) {
       allLink.addEventListener('click', function (e) {
         e.preventDefault();
         if (window.qgrabCloseToolsMenu) window.qgrabCloseToolsMenu();
         if (window.qgrabCloseMobileNav) window.qgrabCloseMobileNav();
-        scrollToId('tools-hub');
-        popTools();
-        try { history.replaceState(null, '', '#tools-hub'); }
+        scrollToId('video-ai-tools');
+        try { history.replaceState(null, '', '#video-ai-tools'); }
         catch (err) {}
       });
     }

@@ -1,0 +1,446 @@
+{# QGrab 2026-12-26 (owner order): (1) har language dropdown mein
+   website ki sab 30 languages, (2) Google jaisi 5-6 suggestions
+   har topic/keyword box ke neeche likhte hi, (3) galat word
+   AUTO-CORRECT: "actsion" likho to khud "action" ho jata hai
+   (space dabane, thodi dair rukne ya box se bahar jane par),
+   neeche chhota message + Undo aata hai. Link / naam /
+   password wale boxes ko kabhi nahi chhedta.
+   Ek hi shared system: naye tools par bhi khud lag jata hai
+   (MutationObserver), koi tool dobara likhne ki zaroorat nahi. #}
+<style id="qg-suggest-css">
+.qg-suggest{position:fixed;z-index:2147483000;background:#fff;color:#111b42;border:1px solid #dbe2ff;border-radius:14px;box-shadow:0 18px 44px rgba(20,30,90,.22);overflow:hidden;font:500 14.5px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+.qg-suggest button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px 14px;color:inherit;font:inherit;cursor:pointer}
+.qg-suggest button:hover,.qg-suggest button.qg-on{background:#eef1ff}
+.qg-suggest .qg-s-ico{flex:0 0 auto;opacity:.55;font-size:13px}
+.qg-suggest .qg-s-fix{margin-left:auto;font-size:11px;font-weight:700;color:#6d28d9;background:#ede9fe;border-radius:999px;padding:2px 8px}
+html[data-theme="dark"] .qg-suggest{background:#1b2140;color:#eef1ff;border-color:rgba(255,255,255,.16)}
+html[data-theme="dark"] .qg-suggest button:hover,html[data-theme="dark"] .qg-suggest button.qg-on{background:rgba(255,255,255,.09)}
+html[data-theme="eyecare"] .qg-suggest{background:#fff8ea;color:#2f2a24;border-color:#e8d9b8}
+html[data-theme="eyecare"] .qg-suggest button:hover,html[data-theme="eyecare"] .qg-suggest button.qg-on{background:#f7ecd2}
+.qg-lang-select{flex:0 1 190px;min-width:140px}
+.qg-studio-lang{flex:0 1 190px;min-width:140px;border-radius:14px;padding:0 12px;font:600 14px system-ui,sans-serif;border:1.5px solid #dbe2ff;background:#fff;color:#111b42}
+html[data-theme="dark"] .qg-studio-lang{background:#1b2140;color:#eef1ff;border-color:rgba(255,255,255,.2)}
+html[data-theme="eyecare"] .qg-studio-lang{background:#fff8ea;color:#2f2a24;border-color:#e8d9b8}
+@media(max-width:640px){.qg-studio-lang{flex:1 1 100%;min-height:46px}}
+.qg-ac-toast{position:fixed;left:18px;bottom:22px;z-index:2147483001;display:flex;align-items:center;gap:12px;background:#1f1f1f;color:#fff;font:600 .92rem system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(18px);pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:calc(100vw - 36px)}
+.qg-ac-toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.qg-ac-toast button{background:none;border:0;color:#a5b4fc;font:inherit;font-weight:800;cursor:pointer;padding:2px 4px}
+</style>
+<script id="qg-suggest-js">
+(function(){
+'use strict';
+/* Website ki sab 30 languages (i18n.py LANGUAGE_LIST jaisi hi list,
+   usi order mein) — code, native naam, English naam, SRT locale. */
+var LANGS=[
+['en','English','English','en-US'],['ur','اردو','Urdu','ur-PK'],
+['hi','हिन्दी','Hindi','hi-IN'],['ar','العربية','Arabic','ar-SA'],
+['bn','বাংলা','Bengali','bn-BD'],['pa','ਪੰਜਾਬੀ','Punjabi','pa-IN'],
+['sd','سنڌي','Sindhi','sd-PK'],['ps','پښتو','Pashto','ps-AF'],
+['fa','فارسی','Persian','fa-IR'],['tr','Türkçe','Turkish','tr-TR'],
+['es','Español','Spanish','es-ES'],['pt','Português','Portuguese','pt-PT'],
+['fr','Français','French','fr-FR'],['de','Deutsch','German','de-DE'],
+['it','Italiano','Italian','it-IT'],['nl','Nederlands','Dutch','nl-NL'],
+['pl','Polski','Polish','pl-PL'],['ru','Русский','Russian','ru-RU'],
+['uk','Українська','Ukrainian','uk-UA'],['id','Bahasa Indonesia','Indonesian','id-ID'],
+['ms','Bahasa Melayu','Malay','ms-MY'],['vi','Tiếng Việt','Vietnamese','vi-VN'],
+['th','ไทย','Thai','th-TH'],['zh','中文 (简体)','Chinese (Simplified)','zh-CN'],
+['ja','日本語','Japanese','ja-JP'],['ko','한국어','Korean','ko-KR'],
+['tl','Filipino','Filipino','tl-PH'],['ta','தமிழ்','Tamil','ta-IN'],
+['te','తెలుగు','Telugu','te-IN'],['sw','Kiswahili','Swahili','sw-KE']];
+window.QG_LANGS=LANGS;
+function siteLang(){
+  var m=document.cookie.match(/(?:^|;\s*)qgrab_lang=([a-z]{2})/);
+  var c=(m&&m[1])||document.documentElement.lang||'en';
+  return LANGS.some(function(l){return l[0]===c;})?c:'en';
+}
+function fillLangSelect(sel,def){
+  if(!sel||sel.dataset.qgLangs)return;
+  var locale=sel.id==='qmSrtLang';
+  var cur=sel.value||'';
+  sel.innerHTML='';
+  LANGS.forEach(function(l){
+    var o=document.createElement('option');
+    o.value=locale?l[3]:l[0];
+    o.textContent=l[1]==='English'?'English':(l[1]+' ('+l[2]+')');
+    sel.appendChild(o);
+  });
+  sel.dataset.qgLangs='1';
+  var want=cur||def||siteLang();
+  if(locale&&want.indexOf('-')<0){
+    var hit=LANGS.filter(function(l){return l[0]===want;})[0];
+    want=hit?hit[3]:'ur-PK';
+  }
+  sel.value=want;
+  if(!sel.value)sel.value=locale?'ur-PK':(def||'en');
+  sel.setAttribute('aria-label','Language');
+  sel.title='Language';
+}
+/* Jin AI text tools ke paas language dropdown tha hi nahi,
+   un ke topic box ke sath ek laga do. */
+var INJECT={qmHookNiche:'qmHookLang',qmCapTopic:'qmCapLang',
+  qmSeoTopic:'qmSeoLang',qmBioNiche:'qmBioLang',qmComText:'qmComLang'};
+function injectLangSelects(){
+  Object.keys(INJECT).forEach(function(inputId){
+    var input=document.getElementById(inputId);
+    if(!input||document.getElementById(INJECT[inputId]))return;
+    var sel=document.createElement('select');
+    sel.id=INJECT[inputId];
+    sel.className='qm-select qg-lang-select';
+    input.insertAdjacentElement('afterend',sel);
+    fillLangSelect(sel,siteLang());
+  });
+  var studio=document.getElementById('qgStudioInput');
+  if(studio&&!document.getElementById('qgStudioLang')){
+    var s=document.createElement('select');
+    s.id='qgStudioLang';s.className='qg-studio-lang';
+    var btn=document.getElementById('qgStudioGenerate');
+    if(btn)btn.insertAdjacentElement('beforebegin',s);
+    else studio.insertAdjacentElement('afterend',s);
+    fillLangSelect(s,siteLang());
+  }
+}
+function scan(){
+  document.querySelectorAll('select[id$="Lang"]').forEach(function(sel){
+    fillLangSelect(sel,sel.id==='qmBoardLang'||sel.id==='qmScLang'?'ur':siteLang());
+  });
+  injectLangSelects();
+}
+scan();
+new MutationObserver(function(){scan();}).observe(document.body,{childList:true,subtree:true});
+
+/* AI text kisi bhi language mein: backend ko lang bhejta hai,
+   fail/offline ho to diya gaya local fallback dikha deta hai. */
+window.qgAiText=function(tool,topic,lang,out,fallback){
+  out.style.display='block';out.textContent='Generating...';
+  return fetch('/api/ai-tools/generate',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tool:tool,input:String(topic).slice(0,300),lang:lang})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d&&d.ok&&d.items&&d.items.length)out.textContent=d.items.join('\n\n');
+    else out.textContent=fallback;
+  }).catch(function(){out.textContent=fallback;});
+};
+
+/* ---------------- Google jaisi suggestions ---------------- */
+var WORDS=('motivation motivational action adventure comedy funny cooking recipe cricket football gaming game gameplay tech technology mobile phone computer laptop money business earning online work study education english urdu hindi story moral horror love sad happy birthday wedding travel vlog daily routine fitness gym health weight loss diet beauty makeup fashion style hair skin home kitchen cleaning diy craft drawing painting music song dance singing rap poetry shayari islamic quran namaz dua history science space animal animals cat dog bird fish nature rain village city farmer tractor car bike driving racing sports news politics election weather movie film drama serial cartoon anime kids baby family mother father sister brother friend friendship school college university exam result job interview resume skill skills coding programming python javascript website youtube tiktok instagram facebook shorts reels viral trending challenge prank magic trick secret tips tutorial review unboxing comparison price shopping market gold dollar crypto bitcoin trading investment saving budget loan bank account password security privacy camera photo video editing thumbnail title hashtag caption keyword channel subscriber followers views likes comments live stream podcast interview celebrity actor actress singer player match tournament final winner champion record world amazing unbelievable shocking emotional heart touching inspirational success failure struggle hard work patience honesty kindness respect parents teacher student doctor engineer police army soldier king queen prince princess ghost haunted mystery crime detective thief jail court lawyer judge hospital patient medicine disease treatment remedy natural herbal beauty glow fair pimples beard dress design mehndi henna jewellery watch shoes bag perfume gift surprise party picnic tour mountain river sea beach desert forest jungle lion tiger elephant horse snake monkey rabbit').split(' ');
+var PHRASES=['motivation video','motivational speech','morning motivation','action movie','action scenes','funny video','funny cat video','cooking recipe','easy recipe','chicken recipe','cricket match','cricket highlights','mobile tips','mobile tricks','earn money online','online earning','study tips','english speaking','urdu story','moral story','horror story','love story','sad story','travel vlog','daily vlog','fitness tips','weight loss tips','beauty tips','makeup tutorial','hair style','home remedy','islamic video','quran recitation','tech review','gaming video','gameplay video','viral video','trending video','youtube tips','tiktok video','video editing','thumbnail design','channel name ideas','business ideas','success story','hard work motivation','never give up','life changing','heart touching story','emotional story','amazing facts','interesting facts','science facts','animal video','cat video','dog video','nature video','village life','city tour','food recipe','street food','biryani recipe','cake recipe','healthy food','gym workout','home workout','skin care','hair care','fashion style','wedding video','birthday wishes','good morning','good night','eid mubarak','ramadan special','cricket live','football match','movie review','drama episode','cartoon video','kids story','baby video','magic trick','prank video','challenge video'];
+function lev(a,b){
+  var m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;
+  var d=[];for(var i=0;i<=m;i++){d[i]=[i];}
+  for(var j=0;j<=n;j++)d[0][j]=j;
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,
+      d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  }
+  return d[m][n];
+}
+function suggestions(q){
+  q=q.trim().toLowerCase().replace(/\s+/g,' ');
+  if(q.length<2)return [];
+  if(/https?:|www\.|\.com|\.be\/|@/.test(q))return [];
+  var out=[],seen={};
+  function add(s,fix){
+    s=s.trim();var k=s.toLowerCase();
+    if(!s||k===q||seen[k]||out.length>=6)return;
+    seen[k]=1;out.push({text:s,fix:!!fix});
+  }
+  var words=q.split(' '),last=words[words.length-1],head=words.slice(0,-1).join(' ');
+  if(last.length>=4&&WORDS.indexOf(last)<0){
+    var fixed=correctWord(last,true);
+    if(fixed)add((head?head+' ':'')+fixed,true);
+  }
+  PHRASES.forEach(function(p){if(p.indexOf(q)===0)add(p);});
+  if(words.length===1){
+    WORDS.forEach(function(w){if(w.indexOf(q)===0&&w!==q)add(w);});
+    PHRASES.forEach(function(p){if(p.split(' ').indexOf(q)>=0)add(p);});
+  }
+  var base=q;
+  if(out.length&&out[0].fix)base=out[0].text;
+  [base+' video',base+' tips','how to '+base,'best '+base,
+   base+' tutorial',base+' for beginners',base+' 2026',
+   base+' status',base+' shorts'].forEach(function(s){add(s);});
+  return out.slice(0,6);
+}
+window.qgSuggestions=suggestions;
+
+/* ---------------- Galat word AUTO-CORRECT ----------------
+   "actsion" -> "action", "montivaton" -> "motivation" khud ho
+   jata hai. Sirf pakki (high-confidence) galti par: ya to
+   aam galtiyon wali list mein ho, ya ek hi saaf qareebi sahi
+   word mile. Naam/link/Roman-Urdu word ko zabardasti nahi
+   badalta, aur Undo se wapas bhi ho jata hai. */
+var EXTRA_WORDS=('the and for with without your yours this that from into about over under after before best top free new how what why when where make made create download downloads upload share subscribe follow comment comments like view tutorial guide review reviews official channel video videos shorts status photo photos picture image images audio music song songs voice sound quality high full hd part episode season series movie movies film films drama story stories love sad happy funny comedy action horror thriller romance family kids children baby mother father sister brother friend friends school college study exam result results job jobs work money earn earning online business success motivational inspiration inspirational quotes quote shayari poetry poem poems dua duas islamic quran namaz ramadan eid birthday wedding travel tour vlog vlogs daily routine life village city nature animal animals cat cats dog dogs bird birds fish food recipe recipes cooking kitchen home house health fitness gym weight beauty makeup fashion style hair skin care tips trick tricks secret secrets magic prank challenge viral trending youtube tiktok instagram facebook whatsapp google mobile phone phones computer laptop technology tech gaming game games cricket football sports news weather history science space world amazing shocking emotional heart touching struggle patience honesty kindness respect parents teacher student doctor police army king queen ghost mystery crime hospital medicine natural herbal dress design mehndi jewellery watch shoes bag perfume gift surprise party picnic mountain river beach forest jungle lion tiger elephant horse snake monkey rabbit motivation action adventure').split(' ');
+var DICT={};WORDS.concat(EXTRA_WORDS).forEach(function(w){DICT[w]=1;});
+var MISSPELL={actsion:'action',acion:'action',actoin:'action',akshun:'action',
+ montivaton:'motivation',motivaton:'motivation',motovation:'motivation',
+ motivasion:'motivation',motivetion:'motivation',vedio:'video',vidoe:'video',
+ vido:'video',downlod:'download',dowload:'download',downlaod:'download',
+ youtub:'youtube',yutube:'youtube',youtbe:'youtube',tiktoc:'tiktok',
+ tiktak:'tiktok',instgram:'instagram',instaagram:'instagram',
+ facbook:'facebook',facebok:'facebook',watsapp:'whatsapp',whatsap:'whatsapp',
+ teh:'the',adn:'and',wiht:'with',taht:'that',thier:'their',recieve:'receive',
+ adress:'address',seperate:'separate',occured:'occurred',goverment:'government',
+ enviroment:'environment',knowlege:'knowledge',libary:'library',
+ publich:'publish',chanal:'channel',channal:'channel',subcriber:'subscriber',
+ subcribers:'subscribers',folowers:'followers',hastag:'hashtag',
+ hastags:'hashtags',thumnail:'thumbnail',thumbail:'thumbnail',
+ discription:'description',descripsion:'description',titel:'title',
+ titels:'titles',keywrd:'keyword',keywrds:'keywords',captoin:'caption',
+ captons:'captions',stroy:'story',stroies:'stories',commedy:'comedy',
+ funy:'funny',horer:'horror',horro:'horror',romence:'romance',
+ buisness:'business',bussiness:'business',sucess:'success',succes:'success',
+ erning:'earning',mony:'money',helth:'health',fitnes:'fitness',
+ beuty:'beauty',makup:'makeup',fashoin:'fashion',recipie:'recipe',
+ recipies:'recipes',cookng:'cooking',criket:'cricket',fotball:'football',
+ gamng:'gaming',moblie:'mobile',phnoe:'phone',computar:'computer',
+ tecnology:'technology',educaton:'education',studdy:'study',
+ exampel:'example',languge:'language',langauge:'language',
+ urduu:'urdu',hindii:'hindi',englih:'english',islami:'islamic',
+ qurani:'quran',namazz:'namaz',birthdy:'birthday',weddng:'wedding',
+ travell:'travel',villge:'village',animel:'animal',animels:'animals',
+ natur:'nature',musik:'music',sogn:'song',danc:'dance',singng:'singing',
+ poety:'poetry',shayri:'shayari',emoton:'emotion',emotionaly:'emotionally',
+ amazng:'amazing',shockng:'shocking',trendng:'trending',virl:'viral',
+ chalenge:'challenge',challange:'challenge',secert:'secret',
+ tutoral:'tutorial',reveiw:'review',unboxng:'unboxing',shoping:'shopping',
+ markit:'market',tradng:'trading',investmnt:'investment',acount:'account',
+ pasword:'password',securty:'security',privcy:'privacy',camra:'camera',
+ pictur:'picture',editng:'editing',stram:'stream',podcat:'podcast',
+ celbrity:'celebrity',actres:'actress',singar:'singer',playar:'player',
+ mach:'match',tournment:'tournament',winer:'winner',champoin:'champion',
+ histry:'history',scince:'science',spce:'space',wether:'weather',
+ politcs:'politics',eleciton:'election'};
+function damerau(a,b){
+  var m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;
+  var d=[];for(var i=0;i<=m;i++){d[i]=[i];}
+  for(var j=0;j<=n;j++)d[0][j]=j;
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++){
+    var cost=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])
+      d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
+}
+function correctWord(raw,strong){
+  var w=String(raw||'').toLowerCase();
+  if(w.length<3||DICT[w])return null;
+  if(MISSPELL[w])return MISSPELL[w];
+  /* plural: actsions -> actions */
+  if(w.length>4&&w[w.length-1]==='s'){
+    var stem=correctWord(w.slice(0,-1),strong);
+    if(stem)return stem+'s';
+  }
+  if(!strong&&w.length<5)return null;
+  var maxDist=w.length<=5?1:(w.length<=8?2:3);
+  if(!strong)maxDist=Math.min(maxDist,1);
+  var best=null,bestD=99,secondD=99;
+  Object.keys(DICT).forEach(function(c){
+    if(Math.abs(c.length-w.length)>maxDist)return;
+    /* pehla harf waisa hi ho (ya c/k, ph/f jaisa) — naam bach jayen */
+    var sameFirst=c[0]===w[0]||
+      (('ckq'.indexOf(w[0])>=0)&&('ckq'.indexOf(c[0])>=0))||
+      (w.indexOf('ph')===0&&c[0]==='f')||(w[0]==='f'&&c.indexOf('ph')===0);
+    if(!sameFirst)return;
+    var dist=damerau(w,c);
+    if(dist<bestD){secondD=bestD;bestD=dist;best=c;}
+    else if(dist<secondD){secondD=dist;}
+  });
+  if(!best||bestD>maxDist)return null;
+  /* do barabar qareebi word hon to guess nahi karna */
+  if(secondD<=bestD)return null;
+  /* abhi likh raha ho sakta hai: sahi word ka shuru wala hissa
+     ho to rukne par (pause) mat badlo, space par badal sakte ho */
+  if(!strong&&best.indexOf(w)===0)return null;
+  return best;
+}
+window.qgCorrectWord=function(w){return correctWord(w,true);};
+function applyCase(orig,fixed){
+  if(orig===orig.toUpperCase()&&orig.length>1)return fixed.toUpperCase();
+  if(orig[0]===orig[0].toUpperCase())
+    return fixed[0].toUpperCase()+fixed.slice(1);
+  return fixed;
+}
+var acToast=null,acTimer=null;
+function acShow(msg,undoFn){
+  if(!acToast){
+    acToast=document.createElement('div');
+    acToast.className='qg-ac-toast';acToast.setAttribute('role','status');
+    document.body.appendChild(acToast);
+  }
+  acToast.innerHTML='';
+  var tx=document.createElement('span');tx.textContent=msg;
+  acToast.appendChild(tx);
+  if(undoFn){
+    var b=document.createElement('button');b.type='button';b.textContent='Undo';
+    b.addEventListener('mousedown',function(e){e.preventDefault();undoFn();});
+    acToast.appendChild(b);
+  }
+  acToast.classList.remove('show');void acToast.offsetWidth;
+  acToast.classList.add('show');
+  clearTimeout(acTimer);
+  acTimer=setTimeout(function(){acToast.classList.remove('show');},4200);
+}
+function acEligible(el){
+  return eligible(el)&&el.id!=='qmChannelName'&&el.id!=='qmFontIn';
+}
+function autoCorrect(input,mode){
+  if(!input||input._qgCorrecting)return false;
+  var val=input.value||'';
+  if(/https?:|www\.|\.com|\.be\/|@/.test(val))return false;
+  var cursor=(typeof input.selectionStart==='number')
+    ?input.selectionStart:val.length;
+  var re=/[A-Za-z][A-Za-z']*/g,m,tokens=[];
+  while((m=re.exec(val))!==null)
+    tokens.push({word:m[0],start:m.index,end:m.index+m[0].length});
+  if(!tokens.length)return false;
+  var targets;
+  if(mode==='blur'||mode==='enter'){targets=tokens;}
+  else if(mode==='space'){
+    /* space se pehle ke sab mukammal word (paste par bhi) */
+    targets=tokens.filter(function(t){return t.end<=cursor-1;});
+  }else{ /* pause: cursor se pehle wala aakhri word */
+    var before=tokens.filter(function(t){return t.end<=cursor;});
+    targets=before.length?[before[before.length-1]]:[];
+  }
+  var changed=[],out=val,shift=0;
+  targets.forEach(function(t){
+    var low=t.word.toLowerCase();
+    if(input._qgNoCorrect&&input._qgNoCorrect[low])return;
+    var fixed=correctWord(t.word,mode!=='pause');
+    if(!fixed)return;
+    fixed=applyCase(t.word,fixed);
+    if(fixed===t.word)return;
+    out=out.slice(0,t.start+shift)+fixed+out.slice(t.end+shift);
+    shift+=fixed.length-t.word.length;
+    changed.push({from:t.word,to:fixed});
+  });
+  if(!changed.length)return false;
+  var beforeVal=val,beforeCursor=cursor;
+  input._qgCorrecting=true;
+  input.value=out;
+  try{input.setSelectionRange(cursor+shift,cursor+shift);}catch(e){}
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  input._qgCorrecting=false;
+  var first=changed[0];
+  acShow('Auto-corrected: '+first.from+' → '+first.to+
+    (changed.length>1?' (+'+(changed.length-1)+' more)':''),function(){
+    input._qgNoCorrect=input._qgNoCorrect||{};
+    changed.forEach(function(c){
+      input._qgNoCorrect[c.from.toLowerCase()]=1;
+    });
+    input._qgCorrecting=true;input.value=beforeVal;
+    try{input.setSelectionRange(beforeCursor,beforeCursor);}catch(e){}
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input._qgCorrecting=false;input.focus();
+    if(acToast)acToast.classList.remove('show');
+  });
+  return true;
+}
+window.qgAutoCorrect=autoCorrect;
+
+var ALLOW={searchInput:1,qgStudioInput:1,aiInput:1,qmSeoTopic:1,
+  qmBoardTopic:1,qmScTopic:1,qmCapTopic:1,qmHookNiche:1,
+  qmBioNiche:1,qmThumbTitle:1,qmChannelName:1};
+function eligible(el){
+  if(!el||el.tagName!=='INPUT')return false;
+  if(el.readOnly||el.disabled)return false;
+  var type=(el.type||'text').toLowerCase();
+  if(type!=='text'&&type!=='search')return false;
+  if(ALLOW[el.id])return true;
+  if(/url|link|pass|wifi|vault|qr|comment/i.test(el.id||''))return false;
+  var ph=(el.placeholder||'').toLowerCase();
+  return /topic|keyword|niche|video idea|search|likho/.test(ph)&&
+    !/link|url|password/.test(ph);
+}
+var box=null,current=null,items=[],active=-1;
+function hide(){if(box)box.remove();box=null;current=null;items=[];active=-1;}
+function place(){
+  if(!box||!current)return;
+  var r=current.getBoundingClientRect();
+  box.style.left=Math.max(8,r.left)+'px';
+  box.style.top=(r.bottom+6)+'px';
+  box.style.width=Math.min(Math.max(r.width,260),window.innerWidth-16)+'px';
+}
+function show(input){
+  items=suggestions(input.value);
+  if(!items.length){hide();return;}
+  if(!box){
+    box=document.createElement('div');
+    box.className='qg-suggest';box.setAttribute('role','listbox');
+    document.body.appendChild(box);
+  }
+  current=input;active=-1;box.innerHTML='';
+  items.forEach(function(it,i){
+    var b=document.createElement('button');
+    b.type='button';b.setAttribute('role','option');
+    var ico=document.createElement('span');ico.className='qg-s-ico';ico.textContent='⌕';
+    var tx=document.createElement('span');tx.textContent=it.text;
+    b.appendChild(ico);b.appendChild(tx);
+    if(it.fix){
+      var f=document.createElement('span');f.className='qg-s-fix';
+      f.textContent='spelling fix';b.appendChild(f);
+    }
+    b.addEventListener('mousedown',function(e){
+      e.preventDefault();pick(i);
+    });
+    box.appendChild(b);
+  });
+  place();
+}
+function pick(i){
+  if(!current||!items[i])return;
+  current.value=items[i].text;
+  current.dispatchEvent(new Event('input',{bubbles:true}));
+  current.dispatchEvent(new Event('change',{bubbles:true}));
+  var el=current;hide();el.focus();
+}
+var acPauseTimer=null;
+document.addEventListener('input',function(e){
+  if(e.target&&e.target._qgCorrecting)return;
+  if(acEligible(e.target)){
+    var v=e.target.value||'';
+    var cur=(typeof e.target.selectionStart==='number')
+      ?e.target.selectionStart:v.length;
+    /* space / punctuation dabate hi pichla galat word theek */
+    if(cur>0&&/[\s,.;!?]/.test(v[cur-1]))autoCorrect(e.target,'space');
+    /* likhna ruk jaye to bhi pakki galti theek kar do */
+    clearTimeout(acPauseTimer);
+    var el=e.target;
+    acPauseTimer=setTimeout(function(){
+      if(document.activeElement===el)autoCorrect(el,'pause');
+    },900);
+  }
+  if(eligible(e.target))show(e.target);
+  else if(box&&e.target!==current)hide();
+},true);
+document.addEventListener('focusout',function(e){
+  if(acEligible(e.target))autoCorrect(e.target,'blur');
+},true);
+document.addEventListener('focusin',function(e){
+  if(eligible(e.target)&&e.target.value.trim().length>=2)show(e.target);
+},true);
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&acEligible(e.target)&&!(box&&active>=0))
+    autoCorrect(e.target,'enter');
+  if(!box||e.target!==current)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    active=e.key==='ArrowDown'
+      ?Math.min(active+1,items.length-1):Math.max(active-1,0);
+    Array.prototype.forEach.call(box.children,function(b,i){
+      b.classList.toggle('qg-on',i===active);
+    });
+  }else if(e.key==='Enter'&&active>=0){
+    e.preventDefault();e.stopPropagation();pick(active);
+  }else if(e.key==='Escape'){hide();}
+},true);
+document.addEventListener('mousedown',function(e){
+  if(box&&!box.contains(e.target)&&e.target!==current)hide();
+},true);
+window.addEventListener('resize',place);
+window.addEventListener('scroll',place,true);
+})();
+</script>
