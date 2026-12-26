@@ -30,6 +30,7 @@ YOUTUBE-FALLBACK-REPORT.md.
 import base64
 import binascii
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import gc
 import gzip
 import hashlib
 import hmac
@@ -506,7 +507,8 @@ def _bgutil_worker():
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 check=True)
         proc = subprocess.Popen(
-            [deno, "run", "--allow-env", "--allow-net",
+            [deno, "run", "--v8-flags=--max-old-space-size=64",
+             "--allow-env", "--allow-net",
              "--allow-ffi=.", "--allow-read=.",
              os.path.join("..", "src", "main.ts"),
              "--port", str(_BGUTIL_PORT)],
@@ -552,7 +554,9 @@ def _ensure_bgutil(wait_seconds=0):
     return _bgutil_ready.is_set()
 
 
-_ensure_bgutil()
+# bgutil starts LAZILY on first YouTube extraction (memory fix
+# 2026-12-26): the Deno sidecar uses ~200 MB, so it must not run
+# from import on a 512 MB instance.
 
 # The only extraction error a visitor ever sees; raw yt-dlp errors are
 # logged server-side instead of leaked to the page.
@@ -587,7 +591,7 @@ _winner_lock = threading.Lock()
 # until the visitor gives up.
 # ---------------------------------------------------------------------------
 
-_HEAVY_DOWNLOAD_LIMIT = 3
+_HEAVY_DOWNLOAD_LIMIT = 2  # memory: ffmpeg merges are heavy
 _HEAVY_SLOT_WAIT = 20  # seconds a download may queue for a slot
 _heavy_download_slots = threading.BoundedSemaphore(_HEAVY_DOWNLOAD_LIMIT)
 
@@ -1912,15 +1916,34 @@ def _extract_info_fxtwitter(url):
     return info
 
 
-# --- Cobalt route (YouTube + others, env instances only) ----------
-# Public cobalt instances mostly demand auth / block YouTube, so
-# this route only joins the race when the operator configures
-# instance(s) via QGRAB_COBALT_INSTANCES (comma-separated base
-# URLs). When set, every instance is raced like the others.
+# --- Cobalt route (YouTube + others, FREE community instances) ----
+# Verified live 2026-12-26 with the user's own failing link
+# (TOaHE92acDE): api.cobalt.liubquanti.click answered WITHOUT auth
+# and its tunnel delivered real MP4 bytes (ftypisom, 360p h264) —
+# the instance fetches from YouTube on ITS IP, so Render's flagged
+# datacenter IP never touches YouTube. Rate limit observed:
+# 5 req/180 s, 100/day per source IP, so this is ONE request per
+# extraction (720p) and the 10-minute info cache shields repeats.
+# The other defaults currently answer auth/login errors but are
+# kept as fallbacks — instance policies change often, and a dead
+# one only loses its own attempt. QGRAB_COBALT_INSTANCES overrides
+# the list; QGRAB_COBALT=0 disables the route entirely.
+_COBALT_DEFAULT_INSTANCES = (
+    "https://api.cobalt.liubquanti.click",
+    "https://rue-cobalt.xenon.zone",
+    "https://cobaltapi.cjs.nz",
+    "https://api.dl.woof.monster",
+    "https://cobalt-api.kwiatekmiki.com",
+)
+
+
 def _cobalt_instances():
-    return [u.strip().rstrip("/") for u in
-            (os.environ.get("QGRAB_COBALT_INSTANCES") or "").split(",")
-            if u.strip()]
+    if (os.environ.get("QGRAB_COBALT") or "").strip() == "0":
+        return []
+    env = [u.strip().rstrip("/") for u in
+           (os.environ.get("QGRAB_COBALT_INSTANCES") or "").split(",")
+           if u.strip()]
+    return env or list(_COBALT_DEFAULT_INSTANCES)
 
 
 def _extract_info_cobalt(url):
@@ -1931,8 +1954,10 @@ def _extract_info_cobalt(url):
     for base in instances:
         try:
             data = _http_post_json(
-                base + "/", {"url": url, "videoQuality": "1080"},
-                headers={"Accept": "application/json"}, timeout=10)
+                base + "/", {"url": url, "videoQuality": "720"},
+                headers={"Accept": "application/json",
+                         "User-Agent": "Mozilla/5.0"},
+                timeout=15)
             status = (data or {}).get("status")
             formats = []
             if status in ("tunnel", "redirect") and data.get("url"):
@@ -1951,8 +1976,23 @@ def _extract_info_cobalt(url):
                             "acodec": "mp4a", "height": 0,
                             "filesize": None, "format_note": ""})
             if formats:
-                return {"id": _youtube_video_id(url),
-                        "title": "Video", "thumbnail": None,
+                # Cobalt filename carries the real title + quality:
+                # "Title (720p, h264).mp4" — use both instead of a
+                # placeholder, and the standard YouTube thumbnail.
+                fname = (data.get("filename") or "").strip()
+                m = re.search(r"\((\d{3,4})p[,)]", fname)
+                if m and formats[0].get("height") == 0:
+                    formats[0]["height"] = int(m.group(1))
+                title = re.sub(r"\s*\(\d{3,4}p[^)]*\)\s*\.\w+$",
+                               "", fname).strip() or "Video"
+                vid = _youtube_video_id(url)
+                thumb = (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                         if vid else None)
+                app.logger.info(
+                    "cobalt fallback succeeded via %s for %s",
+                    base, url)
+                return {"id": vid,
+                        "title": title, "thumbnail": thumb,
                         "duration": None, "uploader": None,
                         "webpage_url": url, "extractor_key": "Cobalt",
                         "formats": formats, "_qgrab_source": "cobalt"}
@@ -2026,7 +2066,7 @@ def _race_routes(url, routes, deadline):
     best = None          # (info, name) low-quality win on grace hold
     grace_until = None
     last_error = None
-    ex = ThreadPoolExecutor(max_workers=min(3, len(routes) or 1))
+    ex = ThreadPoolExecutor(max_workers=min(2, len(routes) or 1))  # memory: 2 routes at once
     try:
         while True:
             now = time.monotonic()
@@ -2242,6 +2282,151 @@ threading.Thread(target=lambda: _free_proxies(1), daemon=True,
                  name="free-proxy-warm").start()
 
 
+
+# --- Cloudflare WARP route (FREE, no account/payment) -------------
+# YouTube blocks Render's datacenter IP itself; WARP moves the
+# egress to a Cloudflare IP, which YouTube does not block. wgcf
+# registers a free WARP identity, wireproxy runs WireGuard in
+# userspace (no root/kernel) and exposes a local SOCKS5 proxy.
+# Binaries are downloaded at runtime from their official GitHub
+# releases and PINNED by sha256 — a tampered download fails the
+# checksum instead of running. Bootstrap is lazy + background:
+# the first YouTube request kicks it off, routes join the race
+# only after a SOCKS health-check passes, and any failure just
+# means the route is absent (site never blocks on it).
+# Kill switch: QGRAB_WARP=0.
+_WARP_PROXY = "socks5://127.0.0.1:25344"
+_WARP_DIR = "/tmp/qgrab-warp"
+_WARP_BINARIES = (
+    ("wgcf",
+     "https://github.com/ViRb3/wgcf/releases/download/v2.2.31/"
+     "wgcf_2.2.31_linux_amd64",
+     "69147e1a517c66129edd8ac8cb60484d6c9515178d7b4a2f95e3c925f225572a"),
+    ("wireproxy.tar.gz",
+     "https://github.com/windtf/wireproxy/releases/download/v1.1.2/"
+     "wireproxy_linux_amd64.tar.gz",
+     "b7dcff8f6e9d3410364e432aff24154eaa8db8206e0c6faac35d6c6ab06dac51"),
+)
+_warp_state = {"ready": False, "starting": False, "proc": None,
+               "last_try": 0.0}
+_warp_lock = threading.Lock()
+
+
+def _warp_ready():
+    return _warp_state["ready"]
+
+
+def _warp_socks_ok(timeout=6):
+    """SOCKS5 handshake + CONNECT to 1.1.1.1:443 through wireproxy."""
+    import socket as _socket
+    try:
+        with _socket.create_connection(("127.0.0.1", 25344),
+                                       timeout=timeout) as sk:
+            sk.sendall(b"\x05\x01\x00")
+            if sk.recv(2) != b"\x05\x00":
+                return False
+            sk.sendall(b"\x05\x01\x00\x01\x01\x01\x01\x01\x01\xbb")
+            head = sk.recv(4)
+            if len(head) < 4 or head[1] != 0:
+                return False
+            atyp = head[3]
+            rest = {1: 6, 3: None, 4: 18}.get(atyp)
+            if rest is None:
+                n = sk.recv(1)
+                rest = (n[0] + 2) if n else 0
+            got = b""
+            while len(got) < rest:
+                chunk = sk.recv(rest - len(got))
+                if not chunk:
+                    break
+                got += chunk
+            return True
+    except Exception:
+        return False
+
+
+def _warp_bootstrap():
+    import hashlib
+    import subprocess
+    import tarfile
+    try:
+        os.makedirs(_WARP_DIR, exist_ok=True)
+        for name, url, sha in _WARP_BINARIES:
+            dest = os.path.join(_WARP_DIR, name)
+            if os.path.exists(dest):
+                continue
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=60) as r, \
+                    open(dest + ".part", "wb") as f:
+                shutil.copyfileobj(r, f)
+            digest = hashlib.sha256(
+                open(dest + ".part", "rb").read()).hexdigest()
+            if digest != sha:
+                os.unlink(dest + ".part")
+                raise RuntimeError(f"WARP binary checksum: {name}")
+            os.replace(dest + ".part", dest)
+        wgcf = os.path.join(_WARP_DIR, "wgcf")
+        os.chmod(wgcf, 0o755)
+        wireproxy = os.path.join(_WARP_DIR, "wireproxy")
+        if not os.path.exists(wireproxy):
+            with tarfile.open(os.path.join(
+                    _WARP_DIR, "wireproxy.tar.gz")) as tf:
+                member = tf.getmember("wireproxy")
+                src = tf.extractfile(member)
+                with open(wireproxy, "wb") as f:
+                    shutil.copyfileobj(src, f)
+            os.chmod(wireproxy, 0o755)
+        conf = os.path.join(_WARP_DIR, "wgcf-profile.conf")
+        if not os.path.exists(conf):
+            subprocess.run([wgcf, "register", "--accept-tos"],
+                           cwd=_WARP_DIR, timeout=60,
+                           capture_output=True)
+            subprocess.run([wgcf, "generate"], cwd=_WARP_DIR,
+                           timeout=60, capture_output=True)
+            with open(conf, "a") as f:
+                f.write("\n[Socks5]\n"
+                        "BindAddress = 127.0.0.1:25344\n")
+        proc = subprocess.Popen(
+            [wireproxy, "-c", conf], cwd=_WARP_DIR,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _warp_state["proc"] = proc
+        for _ in range(10):
+            time.sleep(2)
+            if _warp_socks_ok():
+                _warp_state["ready"] = True
+                app.logger.info("warp: SOCKS proxy ready on %s",
+                                _WARP_PROXY)
+                return
+        app.logger.info("warp: tunnel health-check failed "
+                        "(UDP egress may be blocked)")
+    except Exception as e:
+        app.logger.info("warp bootstrap failed: %s", e)
+    finally:
+        with _warp_lock:
+            _warp_state["starting"] = False
+            _warp_state["last_try"] = time.time()
+
+
+def _ensure_warp():
+    if (os.environ.get("QGRAB_WARP") or "").strip() == "0":
+        return
+    if _warp_state["ready"]:
+        proc = _warp_state.get("proc")
+        if proc is not None and proc.poll() is not None:
+            _warp_state["ready"] = False  # died; re-bootstrap below
+        else:
+            return
+    with _warp_lock:
+        if _warp_state["starting"]:
+            return
+        if time.time() - _warp_state["last_try"] < 600:
+            return  # retry at most every 10 minutes
+        _warp_state["starting"] = True
+    threading.Thread(target=_warp_bootstrap, daemon=True,
+                     name="warp-bootstrap").start()
+
+
 def _youtube_routes(url):
     """Every YouTube route, hedged-wave delays in seconds."""
     routes = []
@@ -2267,8 +2452,22 @@ def _youtube_routes(url):
                    lambda: _extract_info_invidious(url)))
     routes.append(("piped", 4.8, lambda: _extract_info_piped(url)))
     if _cobalt_instances():
-        routes.append(("cobalt", 0.6,
+        # t=0: verified working free route on its own IP, answers
+        # in ~1-3 s — usually beats every blocked direct route.
+        routes.append(("cobalt", 0.0,
                        lambda: _extract_info_cobalt(url)))
+    # Cloudflare WARP routes (free tunnel, Cloudflare egress IP):
+    # only once the tunnel health-check passes; bootstrap runs in
+    # the background from the first YouTube request.
+    _ensure_warp()
+    if _warp_ready():
+        for i, client in enumerate(("mweb", "android_vr")):
+            spec = {"client": client, "impersonate": False,
+                    "socket_timeout": 8, "extractor_retries": 0,
+                    "use_cookies": False,
+                    "proxy": _WARP_PROXY}
+            routes.append((f"warp:{client}", 0.6 + i * 0.6,
+                           lambda s=spec: _extract_attempt(url, s)))
     # Cookie/proxy variants: if either is configured, also race
     # the same top clients WITHOUT it (a stale cookie or dead
     # proxy must not poison every route), and vice versa the
@@ -2352,7 +2551,17 @@ def _platform_routes(url):
 
 
 
-_extract_sem = threading.BoundedSemaphore(2)
+
+def _trim_memory():
+    """Return freed arenas to the OS after a heavy race (512 MB box)."""
+    try:
+        gc.collect()
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+_extract_sem = threading.BoundedSemaphore(1)  # memory: one extraction race at a time
 
 
 def _extract_info_uncached(url):
@@ -2372,6 +2581,7 @@ def _extract_info_uncached(url):
         routes = _platform_routes(url)
     deadline = time.monotonic() + _EXTRACT_BUDGET_SECONDS
     info, result = _race_routes(url, routes, deadline)
+    _trim_memory()
     if info is not None:
         return info
     last_error = result
@@ -7558,7 +7768,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.76"
+APP_VERSION = "2026-12-26.78"
 
 
 @app.route("/api/version", methods=["GET"])
