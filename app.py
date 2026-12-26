@@ -2090,13 +2090,54 @@ def _info_max_height(info):
 
 
 def _permanent_error(error):
+    # 2026-12-26 owner screenshot: a PUBLIC video (Surah Yaseen,
+    # RmU2KH7YtIU) was reported "not public". Cause: bot-walled
+    # yt-dlp clients answer "Video unavailable" for public videos
+    # too, and that hint counted as permanent — 3 routes agreeing
+    # stopped the race before Cobalt's hedged egress could win,
+    # and round 2 never ran. Only unambiguous hints count now,
+    # and for YouTube even those are overruled when oEmbed proves
+    # the video is public (see _youtube_is_public).
     msg = str(error or "").lower()
     return any(h in msg for h in (
-        "private video", "video unavailable", "has been removed",
-        "removed by the uploader", "account associated",
+        "private video", "this video is private",
+        "removed by the uploader", "has been removed",
         "sign in to confirm your age", "age-restricted",
-        "this video is private", "does not exist",
-        "no longer available", "copyright"))
+        "members-only", "join this channel to get access"))
+
+
+_yt_public_cache = {}  # video_id -> (bool|None, expiry)
+
+
+def _youtube_is_public(url):
+    """True when YouTube oEmbed answers for this video (it only
+    does for public/embeddable videos), False on 401/403/404,
+    None when unknown. A public verdict overrules every
+    "private/unavailable" claim from bot-walled routes."""
+    vid = _youtube_video_id(url)
+    if not vid:
+        return None
+    now = time.time()
+    hit = _yt_public_cache.get(vid)
+    if hit and hit[1] > now:
+        return hit[0]
+    verdict = None
+    try:
+        req = urllib.request.Request(
+            "https://www.youtube.com/oembed?url="
+            + quote(f"https://www.youtube.com/watch?v={vid}",
+                    safe="")
+            + "&format=json", headers=_INVIDIOUS_UA)
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        verdict = bool(data.get("title"))
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403, 404):
+            verdict = False
+    except Exception:
+        verdict = None
+    _yt_public_cache[vid] = (verdict, now + 600)
+    return verdict
 
 
 def _race_routes(url, routes, deadline):
@@ -2162,7 +2203,9 @@ def _race_routes(url, routes, deadline):
                     # Private/removed/age-gated: no route anywhere
                     # can fix it. Three routes agreeing = final,
                     # stop instead of racing the rest for nothing.
-                    if _permanent_error(e):
+                    if _permanent_error(e) and not (
+                            site == "youtube"
+                            and _youtube_is_public(url)):
                         permanent_hits += 1
                         if permanent_hits >= 3 and best is None:
                             return None, last_error
@@ -2639,16 +2682,25 @@ def _extract_info_uncached(url):
     # Round 2: platforms refuse in bursts and recover. Re-race
     # the top routes once after a short pause — unless the video
     # itself is gone/private/age-gated (no route can fix that).
-    if not _permanent_error(last_error):
+    _yt_public = (site_of(url) == "youtube"
+                  and _youtube_is_public(url))
+    if _yt_public or not _permanent_error(last_error):
         app.logger.info(
             "all %d routes failed for %s (%s); round 2 top routes",
             len(routes), url, last_error)
         top = [(n, 0.0, f) for n, d, f in routes
-               if d <= 1.2 and n != "cobalt"]  # cobalt quota: no re-race
+               if d <= 1.2 and n != "cobalt"]
+        if _yt_public and _cobalt_instances():
+            # Public video, every route refused in a burst: one
+            # fresh Cobalt race (new free-proxy egress IPs = new
+            # quota) is the likeliest winner. It goes FIRST so
+            # the 2-wide race starts it immediately.
+            top.insert(0, ("cobalt", 0.0,
+                           lambda: _extract_info_cobalt(url)))
         top += [(n, 0.0, f) for n, d, f in routes
                 if n.startswith("freeproxy:")][:3]
         info, result = _race_routes(
-            url, top, time.monotonic() + 5)
+            url, top, time.monotonic() + (12 if _yt_public else 5))
         if info is not None:
             return info
         last_error = result or last_error
@@ -2685,10 +2737,16 @@ def _info_cache_key(url):
     sorted — so one video shared with different tracking junk
     shares one extraction, while any parameter that identifies
     content (a YouTube ?v=, say) still separates keys."""
+    vid = _youtube_video_id(url or "")
+    if vid:
+        # youtu.be/ID?si=… and watch?v=ID are ONE video: one
+        # cache entry, so repeats never burn Cobalt quota again.
+        return f"youtube:{vid}"
     parsed = urlparse(url or "")
     pairs = [(k, v) for k, v in
              parse_qsl(parsed.query, keep_blank_values=True)
-             if not k.startswith("utm_")]
+             if not k.startswith("utm_")
+             and k not in ("si", "feature", "igsh", "fbclid")]
     pairs.sort()
     return urlunparse((parsed.scheme.lower(),
                        parsed.netloc.lower(), parsed.path, "",
@@ -5263,10 +5321,16 @@ def api_info():
         # server log; visitors get one short, friendly message.
         app.logger.warning("info failed for %s: %s", url, e)
         _e = str(e).lower()
-        if any(k in _e for k in ("private video", "video unavailable",
-                                 "removed", "deleted", "not available",
-                                 "age", "sign in to confirm your age",
-                                 "members-only", "join this channel")):
+        # Never call a video private when oEmbed proves it public
+        # (owner screenshot 2026-12-26); "age" alone also matched
+        # the word "message" in unrelated errors.
+        _yt_public = (_is_youtube_url(url)
+                      and _youtube_is_public(url))
+        if not _yt_public and any(k in _e for k in (
+                "private video", "this video is private",
+                "removed by the uploader", "has been removed",
+                "sign in to confirm your age", "age-restricted",
+                "members-only", "join this channel")):
             _msg = ("This video is not public (private, removed, "
                     "age-restricted or members-only), so it cannot "
                     "be downloaded. Please use a public video link.")
@@ -7820,7 +7884,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.88"
+APP_VERSION = "2026-12-26.97"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -11751,6 +11815,15 @@ def _download_impl():
     for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
         if up_headers.get(h):
             resp_headers[h] = up_headers[h]
+    # % patti (2026-12-26): chunked upstreams (Cobalt tunnel)
+    # send no Content-Length, so the browser could not show a
+    # percentage. The format's known size rides in a custom
+    # header as the total estimate (never as Content-Length,
+    # which would truncate/extend the file if it were off).
+    _known_total = target.get("filesize") or \
+        target.get("filesize_approx")
+    if _known_total and "Content-Length" not in resp_headers:
+        resp_headers["X-QGrab-Total"] = str(int(_known_total))
 
     def stream():
         try:
