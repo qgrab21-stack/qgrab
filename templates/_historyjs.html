@@ -15,13 +15,55 @@
 (function () {
   var KEY = 'qgrab_dl_history_v1';
   var ACTIVE_KEY = 'qgrab_dl_active_v1';
+  var ACTIVES_KEY = 'qgrab_dl_actives_v2';
+  var CMD_KEY = 'qgrab_dl_cmd_v1';
   var MAX = 100;
 
+  /* One video = ONE history row (2026-12-26 owner screenshot:
+     the same download showed twice). URLs are canonicalised
+     (youtu.be/ID?si=… == watch?v=ID, tracking params dropped)
+     and duplicates collapse to the newest row — on record AND
+     on load, so rows already duplicated in a visitor's browser
+     clean themselves up. */
+  function canonUrl(u) {
+    u = String(u || '');
+    var m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/);
+    if (m) return 'youtube:' + m[1];
+    try {
+      var p = new URL(u);
+      ['si', 'feature', 'igsh', 'fbclid'].forEach(function (k) {
+        p.searchParams.delete(k);
+      });
+      Array.from(p.searchParams.keys()).forEach(function (k) {
+        if (k.indexOf('utm_') === 0) p.searchParams.delete(k);
+      });
+      p.hash = '';
+      return p.toString();
+    } catch (e) { return u; }
+  }
+  function itemKey(it) {
+    return canonUrl(it && it.url) + '|' +
+      String((it && it.format_id) || (it && it.format) || '');
+  }
+  function dedupe(arr) {
+    var seen = {}, out = [];
+    (arr || []).forEach(function (it) {
+      if (!it || !it.url) return;
+      var k = itemKey(it);
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push(it);
+    });
+    return out;
+  }
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
       var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
+      if (!Array.isArray(arr)) return [];
+      var clean = dedupe(arr);
+      if (clean.length !== arr.length) save(clean);
+      return clean;
     } catch (e) { return []; }
   }
   function save(arr) {
@@ -29,16 +71,51 @@
     catch (e) { /* private mode / full storage: history just won't persist */ }
   }
 
-  function loadActive() {
+  /* Saari live downloads (2026-12-26 Pause/Resume): ek se zyada
+     download ek sath chal sakti hain, har ek ki apni halat hai.
+     Paused download purani ho kar bhi paused hi rehti hai —
+     Resume dabane par wahin se aage chalti hai. */
+  function loadActives() {
+    var out = [];
     try {
-      var raw = localStorage.getItem(ACTIVE_KEY);
-      var a = raw ? JSON.parse(raw) : null;
-      if (!a || !a.id) return null;
-      var age = Date.now() - (Number(a.updated) || 0);
-      if (a.status === 'complete' && age > 10 * 60 * 1000) return null;
-      if (a.status !== 'complete' && age > 12 * 1000) a.status = 'stalled';
-      return a;
-    } catch (e) { return null; }
+      var map = JSON.parse(localStorage.getItem(ACTIVES_KEY) || '{}') || {};
+      Object.keys(map).forEach(function (k) {
+        if (map[k] && map[k].id) out.push(map[k]);
+      });
+    } catch (e) {}
+    if (!out.length) {
+      try {
+        var a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
+        if (a && a.id) out.push(a);
+      } catch (e) {}
+    }
+    var now = Date.now();
+    out = out.filter(function (a) {
+      var age = now - (Number(a.updated) || 0);
+      if ((a.status === 'complete' || a.status === 'cancelled') && age > 10 * 60 * 1000) return false;
+      if (a.status === 'paused' && age > 24 * 60 * 60 * 1000) return false;
+      if (a.status !== 'complete' && a.status !== 'cancelled' && a.status !== 'paused' && age > 12 * 1000)
+        a.status = 'stalled';
+      return true;
+    });
+    out.sort(function (x, y) {
+      return (Number(y.updated) || 0) - (Number(x.updated) || 0);
+    });
+    var seen = {};
+    return out.filter(function (a) {
+      var k = itemKey(a);
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    });
+  }
+  function sendCommand(id, action) {
+    try {
+      localStorage.setItem(CMD_KEY, JSON.stringify(
+        {id: id, action: action, ts: Date.now()}));
+    } catch (e) {}
+    window.dispatchEvent(new CustomEvent('qgrab-dl-command',
+      {detail: {id: id, action: action}}));
   }
   function fmtSize(b) {
     b = Number(b) || 0;
@@ -53,45 +130,208 @@
     if (bps >= 1024) return Math.round(bps / 1024) + ' KB/s';
     return Math.max(0, Math.round(bps)) + ' B/s';
   }
+  function fmtEta(sec) {
+    sec = Number(sec);
+    if (!isFinite(sec) || sec < 0) return 'Calculating…';
+    if (sec < 60) return 'About ' + Math.max(1, Math.round(sec)) +
+      (Math.round(sec) === 1 ? ' second' : ' seconds');
+    var m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    return 'About ' + m + (m === 1 ? ' minute' : ' minutes') +
+      (s ? ' ' + s + (s === 1 ? ' second' : ' seconds') : '');
+  }
+  function drawHistGraph(canvas, a, pct) {
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var theme = document.documentElement.getAttribute('data-theme') || 'light';
+    var bg = theme === 'dark' ? '#0b162c' : (theme === 'eyecare' ? '#fffaf0' : '#ffffff');
+    var pale = theme === 'dark' ? '#173d2a' : '#d9f2d0';
+    var area = theme === 'dark' ? '#22c55e' : '#35b51f';
+    var grid = theme === 'dark' ? '#24365c' : '#e2ead9';
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var doneW = Math.max(0, Math.min(W, W * pct / 100));
+    ctx.fillStyle = pale; ctx.fillRect(0, 0, doneW, H);
+    ctx.strokeStyle = grid; ctx.lineWidth = 1;
+    for (var x = 0; x <= W; x += W / 10) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (var y = 0; y <= H; y += H / 4) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    var speeds = Array.isArray(a.speeds) ? a.speeds.filter(function (v) {
+      return isFinite(v);
+    }) : [];
+    if (!speeds.length && a.speed) speeds = [a.speed, a.speed];
+    if (speeds.length && doneW > 4) {
+      var max = Math.max.apply(null, speeds.concat([1])) * 1.18;
+      var avg = speeds.reduce(function (x, y) { return x + y; }, 0) / speeds.length;
+      ctx.beginPath(); ctx.moveTo(0, H);
+      speeds.forEach(function (v, i) {
+        var px = speeds.length === 1 ? doneW : doneW * i / (speeds.length - 1);
+        var py = H - Math.max(3, (H - 8) * v / max);
+        ctx.lineTo(px, py);
+      });
+      ctx.lineTo(doneW, H); ctx.closePath();
+      ctx.fillStyle = area; ctx.fill();
+      var ay = H - Math.max(3, (H - 8) * avg / max);
+      ctx.strokeStyle = theme === 'dark' ? '#bbf7d0' : '#274d1d';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(doneW, ay); ctx.stroke();
+    }
+  }
+  var histExpanded = {};  /* id -> true jab user ne More details khola ho */
   function progressNode(a) {
     var wrap = document.createElement('div');
-    wrap.className = 'hist-progress';
-    var line = document.createElement('div');
-    line.className = 'hist-progress-line';
+    wrap.className = 'hist-progress hist-win';
     var pct = Math.max(0, Math.min(100, Number(a.pct) || 0));
-    if (a.status === 'complete') {
-      pct = 100;
-      line.textContent = '✅ Download complete • 100% • ' + fmtSize(a.total || a.got);
-    } else if (a.status === 'stalled') {
-      line.textContent = '⏸ Download interrupted • ' + pct + '% • ' +
-        fmtSize(a.got) + (a.total ? ' / ' + fmtSize(a.total) : '') +
-        ' — select Download Again to retry';
-    } else if (a.status === 'connecting') {
-      line.textContent = '⬇ Connecting to server…';
-    } else if (a.status === 'direct') {
-      line.textContent = '⬇ Direct download started in your browser';
-    } else if (a.total) {
-      line.textContent = '⬇ Downloading ' + pct + '% • ' + fmtSize(a.got) +
-        ' / ' + fmtSize(a.total) + ' • ⚡ ' + fmtSpeed(a.speed) +
-        (a.eta != null ? ' • ' + a.eta + ' sec left' : '');
-    } else {
-      line.textContent = '⬇ Downloading ' + fmtSize(a.got) +
-        ' • ⚡ ' + fmtSpeed(a.speed);
+    if (a.status === 'complete') pct = 100;
+    var name = a.filename || a.title || 'QGrab download';
+    var source = a.platform || 'QGrab';
+    var verb = a.status === 'complete' ? 'Downloaded ' :
+      (a.status === 'paused' ? 'Paused ' :
+        (a.status === 'cancelled' ? 'Cancelled ' :
+          (a.status === 'stalled' ? 'Interrupted ' :
+            (a.status === 'connecting' ? (a.got ? 'Resuming ' : 'Connecting to download ') :
+              'Downloading '))));
+    var action = document.createElement('div');
+    action.className = 'hist-win-action';
+    action.textContent = verb + name + ' from ';
+    var src = document.createElement('span');
+    src.className = 'hist-win-source';
+    src.textContent = source;
+    action.appendChild(src);
+    var head = document.createElement('div');
+    head.className = 'hist-win-head';
+    var percent = document.createElement('div');
+    percent.className = 'hist-win-percent';
+    percent.textContent = a.total || a.status === 'complete' ?
+      (a.status === 'paused' ? 'Paused • ' : '') + pct + '% complete' :
+      (a.status === 'paused' ? 'Paused' : 'Downloading…');
+    head.appendChild(percent);
+    if (a.status === 'downloading' || a.status === 'connecting' ||
+        a.status === 'paused') {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hist-win-pause';
+      btn.textContent = a.status === 'paused' ? '▶' : '⏸';
+      btn.title = a.status === 'paused' ? 'Resume' : 'Pause';
+      btn.setAttribute('aria-label', btn.title + ' download');
+      btn.addEventListener('click', function () {
+        sendCommand(a.id, a.status === 'paused' ? 'resume' : 'pause');
+      });
+      head.appendChild(btn);
     }
-    var track = document.createElement('div');
-    track.className = 'hist-progress-track';
-    var fill = document.createElement('div');
-    fill.className = 'hist-progress-fill' +
-      ((!a.total && a.status !== 'complete') ? ' is-indeterminate' : '');
-    fill.style.width = (a.total || a.status === 'complete' ? pct : 38) + '%';
-    track.appendChild(fill);
-    wrap.append(line, track);
+    var graphWrap = document.createElement('div');
+    graphWrap.className = 'hist-win-graph-wrap';
+    var canvas = document.createElement('canvas');
+    canvas.className = 'hist-win-graph';
+    canvas.width = 920; canvas.height = 170;
+    var speed = document.createElement('div');
+    speed.className = 'hist-win-speed';
+    speed.textContent = 'Speed: ' + fmtSpeed(
+      a.status === 'paused' || a.status === 'complete' ? 0 : a.speed);
+    graphWrap.append(canvas, speed);
+    var details = document.createElement('div');
+    details.className = 'hist-win-details';
+    var lines = [
+      'Name: ' + name,
+      'Time remaining: ' + (a.status === 'complete' ? 'Complete' :
+        (a.status === 'paused' ? 'Paused' :
+          (a.status === 'cancelled' ? 'Cancelled' :
+            (a.status === 'stalled' ? 'Interrupted — select Download Again to retry' :
+              (a.status === 'direct' ? 'Direct download started in your browser' :
+                fmtEta(a.eta)))))),
+      a.total ? 'Remaining: ' + fmtSize(Math.max(0, a.total - a.got)) +
+        ' of ' + fmtSize(a.total) : 'Downloaded: ' + fmtSize(a.got),
+      'Downloaded: ' + fmtSize(a.got) +
+        (a.total ? ' of ' + fmtSize(a.total) : ''),
+      'Format: ' + (a.format || 'Video') + ' • Source: ' + source
+    ];
+    lines.forEach(function (text) {
+      var line = document.createElement('div');
+      line.className = 'hist-win-detail';
+      line.textContent = text;
+      details.appendChild(line);
+    });
+    /* Choti halat: reference jaisa seedha green bar +
+       Estimated time remaining (sirf % nahi). */
+    var mini = document.createElement('div');
+    mini.className = 'hist-win-mini';
+    var miniRow = document.createElement('div');
+    miniRow.className = 'hist-win-mini-row';
+    var miniBar = document.createElement('div');
+    miniBar.className = 'hist-win-mini-bar';
+    var miniFill = document.createElement('div');
+    miniFill.className = 'hist-win-mini-fill' +
+      (!a.total && a.status !== 'complete' && a.status !== 'paused' ?
+        ' hist-indet' : '');
+    miniFill.style.width = pct + '%';
+    miniBar.appendChild(miniFill);
+    miniRow.appendChild(miniBar);
+    if (a.status === 'downloading' || a.status === 'connecting' ||
+        a.status === 'paused') {
+      var mbtn = document.createElement('button');
+      mbtn.type = 'button';
+      mbtn.className = 'hist-win-pause';
+      mbtn.textContent = a.status === 'paused' ? '▶' : '⏸';
+      mbtn.title = a.status === 'paused' ? 'Resume' : 'Pause';
+      mbtn.setAttribute('aria-label', mbtn.title + ' download');
+      mbtn.addEventListener('click', function () {
+        sendCommand(a.id, a.status === 'paused' ? 'resume' : 'pause');
+      });
+      miniRow.appendChild(mbtn);
+    }
+    var miniMeta = document.createElement('div');
+    miniMeta.className = 'hist-win-mini-meta';
+    var miniEta = document.createElement('div');
+    miniEta.className = 'hist-win-mini-eta';
+    miniEta.textContent = a.status === 'complete' ? 'Download complete' :
+      (a.status === 'paused' ?
+        'Paused • ' + pct + '% complete — tap Resume to continue' :
+        (a.status === 'cancelled' ? 'Cancelled' :
+          (a.status === 'stalled' ?
+            'Interrupted — select Download Again to retry' :
+            'Estimated time remaining: ' + fmtEta(a.eta) +
+              (a.total ? ' • ' + pct + '% complete' : ''))));
+    var miniSpeed = document.createElement('div');
+    miniSpeed.className = 'hist-win-mini-speed';
+    miniSpeed.textContent = (a.status === 'downloading' && a.speed) ?
+      fmtSpeed(a.speed) : '';
+    miniMeta.append(miniEta, miniSpeed);
+    mini.append(miniRow, miniMeta);
+    /* Ek hi download (owner 2026-12-26, point 96): pehle
+       choti halat — "More details", arrow neeche. Arrow tap
+       par bari halat — "Fewer details", wahi arrow rotate
+       ho kar upar. Dobara tap par wapas choti. Khuli halat
+       live re-render par bhi yaad rehti hai. */
+    var startLess = !histExpanded[a.id];
+    if (startLess) wrap.classList.add('hist-less');
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'hist-win-toggle';
+    toggle.setAttribute('aria-expanded', startLess ? 'false' : 'true');
+    toggle.innerHTML = '<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></i><span>' +
+      (startLess ? 'More details' : 'Fewer details') + '</span>';
+    toggle.addEventListener('click', function () {
+      var less = wrap.classList.toggle('hist-less');
+      histExpanded[a.id] = !less;
+      toggle.querySelector('span').textContent =
+        less ? 'More details' : 'Fewer details';
+      toggle.setAttribute('aria-expanded', less ? 'false' : 'true');
+      if (!less) drawHistGraph(canvas, a, pct);
+    });
+    wrap.append(action, head, mini, graphWrap, details, toggle);
+    drawHistGraph(canvas, a, pct);
     return wrap;
   }
 
   function record(item) {
     if (!item || !item.url) return;
-    var arr = load();
+    var key = itemKey(item);
+    var arr = load().filter(function (it) {
+      return itemKey(it) !== key;
+    });
     arr.unshift({
       url: String(item.url),
       title: String(item.title || ''),
@@ -123,12 +363,13 @@
     var list = document.getElementById('histList');
     if (!list) return;
     var arr = load();
-    var active = loadActive();
-    var activeUsed = false;
-    if (active && active.url) {
+    var actives = loadActives();
+    var activeByKey = {};
+    actives.forEach(function (a) { activeByKey[itemKey(a)] = a; });
+    actives.slice().reverse().forEach(function (active) {
+      if (!active.url) return;
       var match = arr.some(function (it) {
-        return it.url === active.url &&
-          String(it.format_id || '') === String(active.format_id || '');
+        return itemKey(it) === itemKey(active);
       });
       if (!match) {
         arr.unshift({url: active.url, title: active.title || 'Downloading…',
@@ -136,7 +377,7 @@
           format: active.format || '', format_id: active.format_id || '',
           ts: active.updated || Date.now(), syntheticActive: true});
       }
-    }
+    });
     list.innerHTML = '';
     var empty = document.getElementById('histEmpty');
     if (empty) empty.style.display = arr.length ? 'none' : '';
@@ -172,10 +413,9 @@
       bits.push(fmtDate(it.ts));
       meta.textContent = bits.join(' · ');
       body.append(t, meta);
-      if (active && !activeUsed && it.url === active.url &&
-          String(it.format_id || '') === String(active.format_id || '')) {
+      var active = activeByKey[itemKey(it)];
+      if (active) {
         body.appendChild(progressNode(active));
-        activeUsed = true;
         row.classList.add('hist-item-active');
       }
       row.appendChild(body);
@@ -221,13 +461,15 @@
   };
 
   window.addEventListener('storage', function (e) {
-    if (e.key === ACTIVE_KEY || e.key === KEY) render();
+    if (e.key === ACTIVE_KEY || e.key === ACTIVES_KEY || e.key === KEY) render();
   });
   window.addEventListener('qgrab-dl-progress', render);
   setInterval(function () {
-    var a = loadActive();
-    if (document.getElementById('histList') && a &&
-        (a.status === 'downloading' || a.status === 'connecting')) render();
+    if (!document.getElementById('histList')) return;
+    var live = loadActives().some(function (a) {
+      return a.status === 'downloading' || a.status === 'connecting';
+    });
+    if (live) render();
   }, 1000);
   document.addEventListener('DOMContentLoaded', function () {
     render();

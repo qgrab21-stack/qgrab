@@ -1,49 +1,629 @@
 <script id="qgrab-dl-progress">
-document.addEventListener('click',async function(e){
-var a=e.target.closest('a[href*="/download?"]');if(!a)return;
-if(a.dataset.qgProg)return;e.preventDefault();
-var oldBar=document.getElementById('qgDlBar');if(oldBar)oldBar.remove();
-if(!document.getElementById('qgDlBarStyle')){var st=document.createElement('style');st.id='qgDlBarStyle';st.textContent='#qgDlBar{position:fixed!important;left:18px!important;bottom:18px!important;width:min(340px,calc(100vw - 36px))!important;z-index:2147483000!important;background:#111827!important;background-color:#111827!important;opacity:1!important;visibility:visible!important;border:2px solid #8b5cf6!important;border-radius:14px!important;padding:12px 16px!important;color:#ffffff!important;font-size:15px!important;font-weight:800!important;line-height:1.35!important;box-shadow:0 12px 36px rgba(0,0,0,.55)!important;pointer-events:none!important}#qgDlTxt{color:#ffffff!important;opacity:1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#qgDlSpd{color:#7dd3fc!important;opacity:1!important;font-size:13.5px!important;font-weight:800!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}#qgDlTrack{position:relative!important;height:14px!important;background:#334155!important;background-color:#334155!important;opacity:1!important;border-radius:99px;margin-top:8px;overflow:hidden}#qgDlFill{height:100%!important;width:0%;background:repeating-linear-gradient(45deg,#22c55e 0 14px,#3b82f6 14px 28px,#8b5cf6 28px 42px)!important;background-size:60px 100%!important;opacity:1!important;transition:width .18s linear!important;animation:qgDlStripes .7s linear infinite!important}#qgDlFill.qg-indeterminate{width:38%!important;animation:qgDlSlide 1.1s ease-in-out infinite alternate!important}@keyframes qgDlStripes{to{background-position:60px 0}}@keyframes qgDlSlide{from{margin-left:0}to{margin-left:62%}}#qgDlHist{display:inline-block!important;margin-top:7px!important;color:#93c5fd!important;font-size:12.5px!important;font-weight:800!important;text-decoration:underline!important;pointer-events:auto!important}html[data-theme="light"] #qgDlBar,html[data-theme="dark"] #qgDlBar,html[data-theme="eyecare"] #qgDlBar{background:#111827!important;background-color:#111827!important;background-image:none!important;color:#ffffff!important;opacity:1!important}html[data-theme="light"] #qgDlTxt,html[data-theme="dark"] #qgDlTxt,html[data-theme="eyecare"] #qgDlTxt{color:#ffffff!important;opacity:1!important}html[data-theme="light"] #qgDlSpd,html[data-theme="dark"] #qgDlSpd,html[data-theme="eyecare"] #qgDlSpd{color:#7dd3fc!important;opacity:1!important}html[data-theme="light"] #qgDlTrack,html[data-theme="dark"] #qgDlTrack,html[data-theme="eyecare"] #qgDlTrack{background:#334155!important;background-color:#334155!important;background-image:none!important;opacity:1!important}html[data-theme="light"] #qgDlFill,html[data-theme="dark"] #qgDlFill,html[data-theme="eyecare"] #qgDlFill{background:linear-gradient(90deg,#22c55e,#3b82f6,#8b5cf6)!important;opacity:1!important}';document.head.appendChild(st);}
-var bar=document.createElement('div');bar.id='qgDlBar';
-bar.innerHTML='<div id="qgDlTxt">⬇ Connecting to server…</div><div id="qgDlSpd">⚡ Measuring speed…</div><div id="qgDlTrack"><div id="qgDlFill"></div></div><a id="qgDlHist" href="/download-history" target="_blank" rel="noopener">View in Download History ↗</a>';
-document.body.appendChild(bar);
-var txt=document.getElementById('qgDlTxt'),spd=document.getElementById('qgDlSpd'),fill=document.getElementById('qgDlFill');
-fill.style.width='0%';
-function fmtSize(b){if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';if(b>=1048576)return (b/1048576).toFixed(1)+' MB';if(b>=1024)return Math.round(b/1024)+' KB';return b+' B';}
-function fmtSpeed(bps){if(bps>=1073741824)return (bps/1073741824).toFixed(2)+' GB/s';if(bps>=1048576)return (bps/1048576).toFixed(1)+' MB/s';if(bps>=1024)return Math.round(bps/1024)+' KB/s';return Math.max(0,Math.round(bps))+' B/s';}
-function fmtEta(sec){if(!isFinite(sec)||sec<0)return '';if(sec<60)return ' • '+Math.max(1,Math.round(sec))+' sec left';var m=Math.floor(sec/60),s=Math.round(sec%60);return ' • '+m+' min'+(s?' '+s+' sec':'')+' left';}
-var got=0,total=0,speed=0,lastT=0,lastGot=0,started=false,done=false;
-var dlId='dl-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),dlUrl='',dlFormatId='',dlTitle='',dlThumb='',dlPlatform='',dlFormat='';
-try{var du=new URL(a.href,location.href);dlUrl=du.searchParams.get('url')||'';dlFormatId=du.searchParams.get('format_id')||'';}catch(e){}
-try{var hItem=a.closest('.hist-item');var hTitle=hItem?hItem.querySelector('.hist-title'):null;var hThumb=hItem?hItem.querySelector('.hist-thumb'):null;var row=a.closest('.fmt');var q=row?row.querySelector('.q'):null;
-dlTitle=a.dataset.title||(hTitle?hTitle.textContent:'')||((document.getElementById('rTitle')||{}).textContent||'');
-dlThumb=a.dataset.thumb||(hThumb?hThumb.src:'')||(((document.getElementById('rThumb')||{}).src)||'');
-dlPlatform=a.dataset.platform||'';dlFormat=a.dataset.format||(q?q.textContent:'');}catch(e){}
-function publish(status){try{var pct=total?Math.min(100,Math.round(got/total*100)):(status==='complete'?100:0);
-localStorage.setItem('qgrab_dl_active_v1',JSON.stringify({id:dlId,url:dlUrl,format_id:dlFormatId,title:dlTitle,thumb:dlThumb,platform:dlPlatform,format:dlFormat,status:status,got:got,total:total,speed:Math.round(speed),pct:pct,eta:(total&&speed>0)?Math.max(0,Math.round((total-got)/speed)):null,updated:Date.now()}));
-window.dispatchEvent(new CustomEvent('qgrab-dl-progress'));}catch(e){}}
-function render(){
-if(!started){fill.className='qg-indeterminate';txt.textContent='⬇ Connecting to server…';spd.textContent='⚡ Measuring speed…';publish('connecting');return;}
-if(total){var pct=Math.min(100,Math.round(got/total*100));fill.className='';fill.style.marginLeft='0';fill.style.width=pct+'%';
-txt.textContent='⬇ '+pct+'% • '+fmtSize(got)+' / '+fmtSize(total);
-spd.textContent='⚡ '+fmtSpeed(speed)+(speed>0?fmtEta((total-got)/speed):'');publish('downloading');}
-else{fill.className='qg-indeterminate';fill.style.width='38%';txt.textContent='⬇ Downloading '+fmtSize(got);
-spd.textContent='⚡ '+fmtSpeed(speed);publish('downloading');}}
-var timer=setInterval(function(){if(done)return;var now=Date.now();
-if(started&&lastT&&now-lastT>=400){var inst=(got-lastGot)*1000/(now-lastT);speed=speed?speed*0.6+inst*0.4:inst;lastT=now;lastGot=got;}
-render();},400);
-render();
-try{var res=await fetch(a.href);if(!res.ok)throw new Error('bad');
-total=Number(res.headers.get('content-length'))||0;var reader=res.body.getReader();var chunks=[];
-while(true){var r=await reader.read();if(r.done)break;
-if(!started){started=true;lastT=Date.now();lastGot=0;}
-chunks.push(r.value);got+=r.value.length;render();}
-done=true;clearInterval(timer);
-var blob=new Blob(chunks);var url=URL.createObjectURL(blob);
-var cd=res.headers.get('content-disposition')||'';var m=cd.match(/filename="?([^";]+)"?/);
-var link=document.createElement('a');link.href=url;link.download=m?m[1]:'qgrab-download';document.body.appendChild(link);link.click();link.remove();
-fill.className='';fill.style.marginLeft='0';fill.style.width='100%';if(!total)total=got;publish('complete');txt.textContent='✅ Download complete';spd.textContent='⚡ '+fmtSize(got)+' downloaded';
-setTimeout(function(){bar.remove();},4000);
-}catch(err){done=true;clearInterval(timer);publish('direct');txt.textContent='Starting direct download…';spd.textContent='';a.dataset.qgProg='1';a.click();setTimeout(function(){bar.remove();},3000);}
-});
+/* Download progress — ek hi download, pehle choti halat
+   (More details, arrow neeche), arrow tap par bari halat
+   (Fewer details, arrow upar), dobara tap par wapas choti
+   (2026-12-26 owner order, point 96). Simple flat dialog: theme-matched title bar,
+   percent, green speed graph, Name / Time remaining /
+   Remaining size details, pause icon top-right. Pause/Resume:
+   - Har download ki apni patti hai; do downloads ek sath chal
+     sakti hain, ek ko Pause karne se dusri pehle ho jati hai.
+   - Pause asal hai: connection band ho jata hai (bandwidth aur
+     server slot dusri download ko mil jata hai), jo hissa aa
+     chuka hai wo browser mein mehfooz rehta hai.
+   - Resume wahin se aage chalta hai jahan ruka tha (Range
+     request). Agar server Range na de to download shuru se
+     dobara chalta hai — jhoota resume nahi dikhta.
+   - Patti % ke hisaab se fill hoti hai aur theme ke hisaab se
+     hai: Light mein light, Night mein night, Eye Care mein
+     eye care. History mein bhi wahi live halat + Pause/Resume
+     button aata hai (dusri tab se bhi control hota hai). */
+(function () {
+  if (window.__qgDlProgressReady) return;
+  window.__qgDlProgressReady = true;
+  var ACTIVES_KEY = 'qgrab_dl_actives_v2';
+  var ACTIVE_KEY = 'qgrab_dl_active_v1';
+  var CMD_KEY = 'qgrab_dl_cmd_v1';
+  var registry = {};   /* key -> download state (is tab mein) */
+
+  function ensureStyle() {
+    if (document.getElementById('qgDlBarStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'qgDlBarStyle';
+    st.textContent = [
+      '#qgDlStack{position:fixed!important;left:12px!important;bottom:12px!important;width:min(400px,calc(100vw - 24px))!important;z-index:2147483000!important;display:flex!important;flex-direction:column!important;gap:8px!important;pointer-events:none!important}',
+      '.qgDlBar{background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;opacity:1!important;visibility:visible!important;border:1px solid #dbe3f2!important;border-radius:14px!important;padding:0!important;color:#14264c!important;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif!important;font-size:13px!important;font-weight:400!important;line-height:1.4!important;box-shadow:0 12px 32px rgba(15,32,64,.18),0 2px 6px rgba(15,32,64,.08)!important;pointer-events:auto!important;overflow:hidden!important}',
+      '.qgDlBar.qg-flash{outline:3px solid #f59e0b!important;outline-offset:2px!important}',
+      '.qgDlTitlebar{height:36px!important;background:linear-gradient(90deg,#eef4ff,#f4efff)!important;color:#14264c!important;display:flex!important;align-items:center!important;padding:0 4px 0 10px!important;gap:8px!important;border-bottom:1px solid #dbe3f2!important}',
+      '.qgDlWinIcon{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:22px!important;height:22px!important;border-radius:7px!important;background:linear-gradient(135deg,#2563eb,#7c3aed)!important;color:#ffffff!important;font-size:12px!important;line-height:1!important;flex:none!important}',
+      '.qgDlWinTitle{flex:1!important;text-align:left!important;font-size:13px!important;font-weight:700!important;letter-spacing:.01em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+      '.qgDlWinBtn{pointer-events:auto!important;cursor:pointer!important;border:0!important;background:transparent!important;color:#64748b!important;width:32px!important;height:32px!important;border-radius:9px!important;font-size:14px!important;font-family:inherit!important;line-height:1!important;padding:0!important}',
+      '.qgDlWinBtn:hover{background:#e2e8f0!important}',
+      '.qgDlClose{background:transparent!important;background-color:transparent!important;color:#c2410c!important;font-size:13px!important}',
+      '.qgDlClose:hover{background:#e81123!important;color:#ffffff!important}',
+      '.qgDlBody{padding:12px 14px 11px!important;background:#ffffff!important;background-color:#ffffff!important}',
+      '.qgDlAction{font-size:13px!important;line-height:1.4!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}'+
+      '.qgDlActionName{font-weight:700!important}',
+      '.qgDlSource{color:#2563eb!important;font-weight:600!important}',
+      '.qgDlHead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-top:4px!important}',
+      '.qgDlPercent{font-size:22px!important;line-height:1.15!important;font-weight:700!important;letter-spacing:-.02em!important}',
+      '.qgDlPause{pointer-events:auto!important;cursor:pointer!important;border:1px solid #d3ddf0!important;border-radius:999px!important;width:36px!important;height:30px!important;padding:0!important;font-size:13px!important;font-weight:700!important;font-family:inherit!important;background:#f4f7ff!important;color:#1d4ed8!important;box-shadow:none!important;flex:none!important}'+
+      '.qgDlPause:hover,.qgDlMiniPause:hover{background:#e3ecff!important}',
+      '.qgDlPause:active{transform:scale(.97)}',
+      '.qgDlGraphWrap{position:relative!important;margin-top:9px!important;border:1px solid #dbe4d8!important;border-radius:10px!important;background:#ffffff!important;overflow:hidden!important}',
+      '.qgDlGraph{display:block!important;width:100%!important;height:56px!important}',
+      '.qgDlGraphSpeed{position:absolute!important;right:8px!important;top:8px!important;transform:none!important;font-size:11.5px!important;font-weight:700!important;color:#166534!important;background:rgba(255,255,255,.88)!important;border:1px solid #cdeeda!important;border-radius:999px!important;padding:2px 9px!important;pointer-events:none!important;white-space:nowrap!important}',
+      '.qgDlDetails{margin-top:10px!important;font-size:12.5px!important;line-height:1.55!important;color:#334155!important;background:#f7f9fd!important;border:1px solid #e6ecf7!important;border-radius:10px!important;padding:9px 12px!important}',
+      '.qgDlDetail{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+      '.qgDlDetail b{font-weight:400!important}',
+      '.qgDlFooter{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-top:10px!important}',
+      '.qgDlDetailsToggle{pointer-events:auto!important;cursor:pointer!important;border:1px solid #d3ddf0!important;background:#eef4ff!important;color:#1d4ed8!important;font-family:inherit!important;font-size:12.5px!important;font-weight:700!important;padding:5px 11px!important;border-radius:999px!important;display:inline-flex!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;flex:none!important}'+
+      '.qgDlDetailsToggle:hover{background:#e0ebff!important}'+
+      '.qgDlDetailsToggle:focus-visible,.qgDlPause:focus-visible,.qgDlMiniPause:focus-visible,.qgDlClose:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}',
+      '.qgDlDetailsToggle i{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:14px!important;height:14px!important;border:0!important;background:transparent!important;background-color:transparent!important;color:inherit!important;font-style:normal!important;line-height:1!important;flex:none!important;transform:rotate(90deg)!important;transition:transform .35s ease!important}'+
+      '.qgDlDetailsToggle i svg{width:14px!important;height:14px!important;display:block!important}',
+      '.qgDlBar.qg-less .qgDlDetailsToggle i{transform:rotate(-90deg)!important}',
+      '.qgDlHist{display:inline-block!important;color:#2563eb!important;font-size:12px!important;font-weight:600!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;text-decoration:underline!important;pointer-events:auto!important;white-space:nowrap!important}',
+      '.qgDlBar.qg-less .qgDlGraphWrap,.qgDlBar.qg-less .qgDlDetails{display:none!important}',
+      '.qgDlBar.qg-less .qgDlBody{padding:10px 14px 9px!important}',
+      '.qgDlBar.qg-less .qgDlPercent{font-size:18px!important}',
+      '.qgDlBar.qg-less .qgDlFooter{margin-top:8px!important}',
+      '.qgDlMini{display:none!important}',
+      '.qgDlBar.qg-less .qgDlMini{display:block!important}',
+      '.qgDlBar.qg-less .qgDlHead{display:none!important}'+
+      '.qgDlBar.qg-less .qgDlAction{font-size:12.5px!important;margin-bottom:9px!important}'+
+      '@keyframes qgDlExpand{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'+
+      '.qgDlBar:not(.qg-less) .qgDlGraphWrap,.qgDlBar:not(.qg-less) .qgDlDetails{animation:qgDlExpand .3s ease!important}'+
+      '.qgDlBar.qg-less .qgDlMini{animation:qgDlExpand .25s ease!important}',
+      '.qgDlMiniRow{display:flex!important;align-items:center!important;gap:8px!important}',
+      '.qgDlMiniBar{flex:1!important;height:11px!important;background:#e8edf5!important;background-color:#e8edf5!important;border:0!important;border-radius:999px!important;box-shadow:inset 0 1px 2px rgba(15,32,64,.08)!important;overflow:hidden!important;position:relative!important}',
+      '.qgDlMiniFill{height:100%!important;width:0%;background:linear-gradient(90deg,#22c55e,#16a34a)!important;border-radius:999px!important;transition:width .35s ease!important}',
+      '.qgDlMiniFill.qg-indet{width:40%!important;animation:qgDlSlide 1.1s ease-in-out infinite alternate!important}',
+      '@keyframes qgDlSlide{from{margin-left:0}to{margin-left:60%}}',
+      '.qgDlMiniPause{pointer-events:auto!important;cursor:pointer!important;border:1px solid #d3ddf0!important;border-radius:999px!important;width:36px!important;height:30px!important;padding:0!important;font-size:13px!important;font-weight:700!important;font-family:inherit!important;background:#f4f7ff!important;color:#1d4ed8!important;flex:none!important}',
+      '.qgDlMiniMeta{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:10px!important;margin-top:8px!important}'+
+      '.qgDlMiniEta{font-size:12.5px!important;font-weight:600!important;line-height:1.4!important;min-width:0!important}'+
+      '.qgDlMiniSpeed{font-size:12px!important;font-weight:700!important;color:#166534!important;white-space:nowrap!important;flex:none!important}',
+      'html[data-theme="dark"] .qgDlMiniBar{background:#24365c!important;background-color:#24365c!important;border-color:#35507f!important}',
+      'html[data-theme="dark"] .qgDlMiniPause{background:#16264a!important;color:#eef4ff!important;border-color:#35507f!important}',
+      'html[data-theme="eyecare"] .qgDlMiniBar{background:#eadfc8!important;background-color:#eadfc8!important;border-color:#cbbd9d!important}',
+      'html[data-theme="eyecare"] .qgDlMiniPause{background:#fffaf0!important;color:#3b332a!important;border-color:#cbbd9d!important}',
+      '@media (max-width:560px){#qgDlStack{left:8px!important;bottom:8px!important;width:calc(100vw - 16px)!important}.qgDlBody{padding:11px 12px 9px!important}.qgDlBar.qg-less .qgDlBody{padding:9px 12px 8px!important}.qgDlAction{font-size:12.5px!important}.qgDlPercent{font-size:19px!important}.qgDlGraph{height:52px!important}.qgDlDetails{font-size:12px!important}.qgDlGraphSpeed{font-size:11.5px!important}.qgDlHist{font-size:11.5px!important}.qgDlFooter{gap:8px!important}.qgDlWinTitle{font-size:12.5px!important}}',
+      'html[data-theme="dark"] .qgDlBar{background:#0f1b33!important;background-color:#0f1b33!important;color:#eef4ff!important;border-color:#2b3f66!important;box-shadow:0 4px 16px rgba(0,0,0,.35)!important}',
+      'html[data-theme="dark"] .qgDlTitlebar{background:#16264a!important;background-color:#16264a!important;color:#eef4ff!important;border-bottom-color:#2b3f66!important}html[data-theme="dark"] .qgDlWinIcon{color:#7dd3fc!important}html[data-theme="dark"] .qgDlDetails{color:#c7d6f2!important}html[data-theme="dark"] .qgDlClose{color:#fda4af!important}',
+      'html[data-theme="dark"] .qgDlBody{background:#0f1b33!important;background-color:#0f1b33!important}',
+      'html[data-theme="dark"] .qgDlSource,html[data-theme="dark"] .qgDlHist{color:#7dd3fc!important}',
+      'html[data-theme="dark"] .qgDlPause{background:#16264a!important;color:#eef4ff!important;border-color:#35507f!important}',
+      'html[data-theme="dark"] .qgDlGraphWrap{background:#0b162c!important;border-color:#2b3f66!important}',
+      'html[data-theme="dark"] .qgDlGraphSpeed{color:#eef4ff!important}',
+      'html[data-theme="eyecare"] .qgDlBar{background:#fdf6e9!important;background-color:#fdf6e9!important;color:#3b332a!important;border-color:#ddcdaa!important}html[data-theme="eyecare"] .qgDlDetails{color:#5c5042!important}',
+      'html[data-theme="eyecare"] .qgDlTitlebar{background:#f3e7cf!important;background-color:#f3e7cf!important;color:#3b332a!important;border-bottom-color:#ddcdaa!important}html[data-theme="eyecare"] .qgDlWinIcon{color:#b45309!important}',
+      'html[data-theme="eyecare"] .qgDlBody{background:#fdf6e9!important;background-color:#fdf6e9!important}',
+      'html[data-theme="eyecare"] .qgDlSource,html[data-theme="eyecare"] .qgDlHist{color:#92400e!important}',
+      'html[data-theme="eyecare"] .qgDlPause{background:#fffaf0!important;color:#3b332a!important;border-color:#cbbd9d!important}',
+      'html[data-theme="eyecare"] .qgDlGraphWrap{background:#fffaf0!important;border-color:#cbbd9d!important}',
+      'html[data-theme="eyecare"] .qgDlGraphSpeed{color:#166534!important;background:rgba(255,250,240,.9)!important;border-color:#cbbd9d!important}',
+      'html[data-theme="dark"] .qgDlTitlebar{background:linear-gradient(90deg,#132341,#1d2150)!important}',
+      'html[data-theme="dark"] .qgDlDetails{background:#101f3d!important;border-color:#24365c!important}',
+      'html[data-theme="dark"] .qgDlDetailsToggle{background:#1c2f57!important;border-color:#35507f!important;color:#93c5fd!important}',
+      'html[data-theme="dark"] .qgDlGraphSpeed{color:#86efac!important;background:rgba(11,22,44,.88)!important;border-color:#1e4d33!important}',
+      'html[data-theme="dark"] .qgDlMiniSpeed{color:#86efac!important}',
+      'html[data-theme="eyecare"] .qgDlTitlebar{background:linear-gradient(90deg,#f6ecd7,#f3e3c8)!important}',
+      'html[data-theme="eyecare"] .qgDlDetails{background:#fbf2df!important;border-color:#e3d3ae!important}',
+      'html[data-theme="eyecare"] .qgDlDetailsToggle{background:#f3e7cf!important;border-color:#cbbd9d!important;color:#92400e!important}',
+      'html[data-theme="eyecare"] .qgDlDetailsToggle i{background:transparent!important;color:#92400e!important}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function fmtSize(b) {
+    if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+    if (b >= 1024) return Math.round(b / 1024) + ' KB';
+    return Math.round(b) + ' B';
+  }
+  function fmtSpeed(bps) {
+    if (bps >= 1073741824) return (bps / 1073741824).toFixed(2) + ' GB/s';
+    if (bps >= 1048576) return (bps / 1048576).toFixed(1) + ' MB/s';
+    if (bps >= 1024) return Math.round(bps / 1024) + ' KB/s';
+    return Math.max(0, Math.round(bps)) + ' B/s';
+  }
+  function fmtEta(sec) {
+    if (!isFinite(sec) || sec < 0) return 'Calculating…';
+    if (sec < 60) return 'About ' + Math.max(1, Math.round(sec)) +
+      (Math.round(sec) === 1 ? ' second' : ' seconds');
+    var m = Math.floor(sec / 60), s = Math.round(sec % 60);
+    return 'About ' + m + (m === 1 ? ' minute' : ' minutes') +
+      (s ? ' ' + s + (s === 1 ? ' second' : ' seconds') : '');
+  }
+  function sourceName(d) {
+    if (d.platform) return d.platform;
+    try {
+      var host = new URL(d.url).hostname.replace(/^www\./, '');
+      return host || 'QGrab';
+    } catch (e) { return 'QGrab'; }
+  }
+  function fileName(d) {
+    if (d.filename) return d.filename;
+    var name = d.title || 'QGrab download';
+    if (d.format && name.toLowerCase().indexOf(String(d.format).toLowerCase()) < 0)
+      name += ' • ' + d.format;
+    return name;
+  }
+  function drawGraph(d, pct) {
+    var c = d.graph;
+    if (!c || !c.getContext) return;
+    var ctx = c.getContext('2d');
+    var W = c.width, H = c.height;
+    var theme = document.documentElement.getAttribute('data-theme') || 'light';
+    var bg = theme === 'dark' ? '#0b162c' : (theme === 'eyecare' ? '#fffaf0' : '#ffffff');
+    var pale = theme === 'dark' ? '#173d2a' : '#d9f2d0';
+    var area = theme === 'dark' ? '#22c55e' : '#35b51f';
+    var grid = theme === 'dark' ? '#24365c' : '#e2ead9';
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var doneW = Math.max(0, Math.min(W, W * pct / 100));
+    ctx.fillStyle = pale; ctx.fillRect(0, 0, doneW, H);
+    ctx.strokeStyle = grid; ctx.lineWidth = 1;
+    for (var x = 0; x <= W; x += W / 10) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (var y = 0; y <= H; y += H / 4) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    var speeds = (d.speeds || []).filter(function (v) { return isFinite(v); });
+    if (!speeds.length && d.speed) speeds = [d.speed, d.speed];
+    if (speeds.length && doneW > 4) {
+      var max = Math.max.apply(null, speeds.concat([1])) * 1.18;
+      var avg = speeds.reduce(function (a, b) { return a + b; }, 0) / speeds.length;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      speeds.forEach(function (v, i) {
+        var px = speeds.length === 1 ? doneW : doneW * i / (speeds.length - 1);
+        var py = H - Math.max(3, (H - 8) * v / max);
+        ctx.lineTo(px, py);
+      });
+      ctx.lineTo(doneW, H); ctx.closePath();
+      ctx.fillStyle = area; ctx.fill();
+      var ay = H - Math.max(3, (H - 8) * avg / max);
+      ctx.strokeStyle = theme === 'dark' ? '#bbf7d0' : '#274d1d';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(doneW, ay); ctx.stroke();
+    }
+  }
+
+  function publish(d, status) {
+    d.status = status;
+    try {
+      var pct = d.total ? Math.min(100, Math.round(d.got / d.total * 100))
+        : (status === 'complete' ? 100 : 0);
+      var entry = {
+        id: d.id, url: d.url, format_id: d.formatId, title: d.title,
+        thumb: d.thumb, platform: d.platform, format: d.format,
+        status: status, got: d.got, total: d.total,
+        speed: status === 'paused' ? 0 : Math.round(d.speed), pct: pct,
+        filename: d.filename || '', speeds: (d.speeds || []).slice(-60),
+        eta: (d.total && d.speed > 0 && status === 'downloading')
+          ? Math.max(0, Math.round((d.total - d.got) / d.speed)) : null,
+        updated: Date.now()
+      };
+      var map = {};
+      try { map = JSON.parse(localStorage.getItem(ACTIVES_KEY) || '{}') || {}; }
+      catch (e) { map = {}; }
+      var now = Date.now();
+      Object.keys(map).forEach(function (k) {
+        var a = map[k], age = now - (Number(a && a.updated) || 0);
+        if (!a || (a.status === 'complete' && age > 10 * 60 * 1000) ||
+            (a.status !== 'paused' && a.status !== 'complete' && age > 60 * 1000) ||
+            (a.status === 'paused' && age > 24 * 60 * 60 * 1000)) delete map[k];
+      });
+      map[d.id] = entry;
+      localStorage.setItem(ACTIVES_KEY, JSON.stringify(map));
+      localStorage.setItem(ACTIVE_KEY, JSON.stringify(entry));
+      window.dispatchEvent(new CustomEvent('qgrab-dl-progress'));
+    } catch (e) { /* private mode: patti phir bhi chalegi */ }
+  }
+
+  function render(d) {
+    var pct = d.total ? Math.min(100, Math.round(d.got / d.total * 100)) : 0;
+    if (d.done) pct = 100;
+    var name = fileName(d);
+    var source = sourceName(d);
+    /* Choti halat (owner reference 2026-12-26): title
+       "Working, Please wait...", seedha green bar % ke
+       hisaab se bharta hai, neeche Estimated time remaining.
+       Bari halat mein poora dialog (graph + details). */
+    d.winTitle.textContent = d.done ? 'Download complete' :
+      (d.total ? (d.paused ? 'Paused • ' : '') + pct + '% complete' :
+        (d.paused ? 'Paused' : 'Working, Please wait...'));
+    d.miniFill.style.width = (d.done ? 100 : pct) + '%';
+    d.miniFill.classList.toggle('qg-indet',
+      !d.done && !d.paused && !d.total);
+    d.miniEta.textContent = d.done ? 'Download complete' :
+      (d.paused ? 'Paused • ' + pct + '% complete — tap Resume to continue' :
+        'Estimated time remaining: ' +
+          (!d.started || !d.total || !(d.speed > 0) ? 'Calculating…' :
+            fmtEta((d.total - d.got) / d.speed)) +
+          (d.total ? ' • ' + pct + '% complete' : ''));
+    d.miniPauseBtn.style.display = d.done ? 'none' : '';
+    d.miniPauseBtn.textContent = d.paused ? '▶' : '⏸';
+    d.miniPauseBtn.title = d.paused ? 'Resume' : 'Pause';
+    d.miniPauseBtn.setAttribute('aria-label',
+      d.paused ? 'Resume download' : 'Pause download');
+    d.miniSpeed.textContent = (d.paused || d.done || !d.started) ? '' :
+      fmtSpeed(d.speed);
+    d.actionVerb.textContent = d.done ? 'Downloaded ' :
+      (d.paused ? 'Paused ' :
+        (!d.started ? (d.got ? 'Resuming ' : 'Connecting to download ') :
+          'Downloading '));
+    d.actionName.textContent = name;
+    d.actionFrom.textContent = ' from ';
+    d.actionSource.textContent = source;
+    d.percent.textContent = d.done ? '100% complete' :
+      (d.total ? (d.paused ? 'Paused • ' : '') + pct + '% complete' :
+        (d.paused ? 'Paused' : 'Downloading…'));
+    d.pauseBtn.style.display = d.done ? 'none' : '';
+    d.pauseBtn.textContent = d.paused ? '▶' : '⏸';
+    d.pauseBtn.title = d.paused ? 'Resume' : 'Pause';
+    d.pauseBtn.setAttribute('aria-label', d.paused ? 'Resume download' : 'Pause download');
+    d.graphSpeed.textContent = 'Speed: ' +
+      fmtSpeed(d.paused || d.done ? 0 : d.speed);
+    d.nameLine.textContent = 'Name: ' + name;
+    d.timeLine.textContent = 'Time remaining: ' + (d.done ? 'Complete' :
+      (d.paused ? 'Paused' :
+        (!d.started ? 'Calculating…' :
+          (d.total && d.speed > 0 ? fmtEta((d.total - d.got) / d.speed) :
+            'Calculating…'))));
+    d.remainingLine.textContent = d.total ?
+      'Remaining: ' + fmtSize(Math.max(0, d.total - d.got)) +
+        ' of ' + fmtSize(d.total) :
+      'Downloaded: ' + fmtSize(d.got);
+    d.downloadedLine.textContent = 'Downloaded: ' + fmtSize(d.got) +
+      (d.total ? ' of ' + fmtSize(d.total) : '');
+    d.formatLine.textContent = 'Format: ' + (d.format || 'Video') +
+      ' • Source: ' + source;
+    d.noteLine.textContent = d.note || (d.done ?
+      'Your file has been downloaded.' :
+      (d.paused ? 'Tap Resume to continue from here.' :
+        'Keep this tab open while downloading.'));
+    d.bar.classList.toggle('qg-less', !d.detailsOpen);
+    /* Ek hi download (owner 2026-12-26, point 96): pehle
+       choti halat — "More details", arrow neeche (khulne ke
+       liye). Arrow tap par bari halat — "Fewer details",
+       wahi arrow rotate ho kar upar (band karne ke liye).
+       Dobara tap par wapas choti halat. */
+    d.detailsToggleText.textContent =
+      d.detailsOpen ? 'Fewer details' : 'More details';
+    d.detailsToggle.setAttribute('aria-expanded',
+      d.detailsOpen ? 'true' : 'false');
+    drawGraph(d, d.done ? 100 : pct);
+  }
+
+  function setPaused(d, paused) {
+    if (d.done || d.paused === paused) return;
+    d.paused = paused;
+    d.note = '';
+    if (paused) {
+      d.speed = 0;
+      d.pausedAbort = true;
+      if (d.controller) { try { d.controller.abort(); } catch (e) {} }
+      render(d);
+      publish(d, 'paused');
+    } else {
+      d.started = false;
+      d.lastT = 0;
+      d.lastGot = d.got;
+      render(d);
+      publish(d, 'connecting');
+      if (d.resumeWaiter) { var w = d.resumeWaiter; d.resumeWaiter = null; w(); }
+    }
+  }
+
+  function onCommand(id, action) {
+    Object.keys(registry).forEach(function (k) {
+      var d = registry[k];
+      if (d.id !== id) return;
+      if (action === 'pause') setPaused(d, true);
+      else if (action === 'resume') setPaused(d, false);
+      else if (action === 'toggle') setPaused(d, !d.paused);
+    });
+  }
+  window.addEventListener('qgrab-dl-command', function (e) {
+    if (e.detail) onCommand(e.detail.id, e.detail.action);
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== CMD_KEY || !e.newValue) return;
+    try {
+      var c = JSON.parse(e.newValue);
+      if (c && c.id) onCommand(c.id, c.action);
+    } catch (err) {}
+  });
+
+  async function streamOnce(d) {
+    d.controller = (typeof AbortController !== 'undefined')
+      ? new AbortController() : null;
+    var headers = {};
+    if (d.got > 0) headers['Range'] = 'bytes=' + d.got + '-';
+    var res = await fetch(d.href, {
+      headers: headers,
+      signal: d.controller ? d.controller.signal : undefined
+    });
+    if (res.status === 416 && d.total && d.got >= d.total) return;
+    if (!res.ok && res.status !== 206) throw new Error('bad ' + res.status);
+    if (!res.body || !res.body.getReader) throw new Error('no-stream');
+
+    var range = res.headers.get('content-range') || '';
+    var rm = range.match(/bytes\s+(\d+)-(\d+)\/(\d+|\*)/i);
+    if (d.got > 0 && res.status === 206 && rm &&
+        Number(rm[1]) === d.got) {
+      /* Asal resume: server ne wahin se bheja jahan ruke thay. */
+      if (rm[3] !== '*') d.total = Number(rm[3]);
+      else if (res.headers.get('content-length'))
+        d.total = d.got + Number(res.headers.get('content-length'));
+    } else if (d.got > 0) {
+      /* Server Range nahi deta: shuru se dobara, saaf % ke sath. */
+      d.got = 0;
+      d.chunks = [];
+      d.total = Number(res.headers.get('content-length')) ||
+        Number(res.headers.get('x-qgrab-total')) || d.total || 0;
+    } else {
+      d.total = Number(res.headers.get('content-length')) ||
+        Number(res.headers.get('x-qgrab-total')) ||
+        Number(d.datasetSize) || 0;
+      if (rm && rm[3] !== '*') d.total = Number(rm[3]);
+    }
+    if (!d.filename) {
+      var cd = res.headers.get('content-disposition') || '';
+      var m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+      if (m) { try { d.filename = decodeURIComponent(m[1]); } catch (e) { d.filename = m[1]; } }
+    }
+    if (!d.contentType)
+      d.contentType = res.headers.get('content-type') || '';
+
+    var reader = res.body.getReader();
+    var lastRender = 0;
+    while (true) {
+      var r = await reader.read();
+      if (r.done) break;
+      if (!d.started) {
+        d.started = true;
+        d.lastT = Date.now();
+        d.lastGot = d.got;
+      }
+      d.chunks.push(r.value);
+      d.got += r.value.length;
+      var now = Date.now();
+      if (now - lastRender >= 100) { lastRender = now; render(d); }
+    }
+    render(d);
+  }
+
+  async function run(d) {
+    while (!d.done) {
+      try {
+        await streamOnce(d);
+        if (d.cancelled) return;
+        if (d.paused) { /* stream khatam hote hi pause dabaya */
+          await new Promise(function (resolve) { d.resumeWaiter = resolve; });
+          continue;
+        }
+        break;
+      } catch (err) {
+        if (d.cancelled) return;
+        if (d.pausedAbort) {
+          d.pausedAbort = false;
+          if (!d.paused) continue;  /* jaldi Resume dab gaya */
+        }
+        if (d.paused) {
+          render(d);
+          publish(d, 'paused');
+          await new Promise(function (resolve) { d.resumeWaiter = resolve; });
+          continue;
+        }
+        if (d.got > 0) {
+          /* Connection beech mein toota: hissa mehfooz hai,
+             Resume dabane par wahin se aage chalega. */
+          d.paused = true;
+          d.speed = 0;
+          d.note = 'Connection lost — tap Resume to continue';
+          render(d);
+          publish(d, 'paused');
+          await new Promise(function (resolve) { d.resumeWaiter = resolve; });
+          continue;
+        }
+        /* Pehla byte hi nahi aaya: purana direct-download rasta. */
+        d.done = true;
+        clearInterval(d.timer);
+        publish(d, 'direct');
+        d.done = true;
+        d.note = 'Direct download started in your browser.';
+        render(d);
+        d.pauseBtn.style.display = 'none';
+        delete registry[d.key];
+        d.anchor.dataset.qgProg = '1';
+        d.anchor.click();
+        setTimeout(function () { d.bar.remove(); }, 3000);
+        return;
+      }
+    }
+    d.done = true;
+    clearInterval(d.timer);
+    if (!d.total) d.total = d.got;
+    var blob = new Blob(d.chunks,
+      d.contentType ? { type: d.contentType } : undefined);
+    d.chunks = [];
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = d.filename || 'qgrab-download';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    render(d);
+    publish(d, 'complete');
+    delete registry[d.key];
+    setTimeout(function () { d.bar.remove(); }, 4000);
+  }
+
+  function cancelDownload(d) {
+    if (d.done) { d.bar.remove(); return; }
+    d.cancelled = true;
+    d.paused = false;
+    d.speed = 0;
+    clearInterval(d.timer);
+    if (d.controller) { try { d.controller.abort(); } catch (e) {} }
+    if (d.resumeWaiter) { var w = d.resumeWaiter; d.resumeWaiter = null; w(); }
+    publish(d, 'cancelled');
+    delete registry[d.key];
+    d.bar.remove();
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="/download?"]');
+    if (!a || a.dataset.qgProg) return;
+    e.preventDefault();
+
+    var dlUrl = '', dlFormatId = '';
+    try {
+      var du = new URL(a.href, location.href);
+      dlUrl = du.searchParams.get('url') || '';
+      dlFormatId = du.searchParams.get('format_id') || '';
+    } catch (err) {}
+    var key = (dlUrl || a.href) + '|' + dlFormatId;
+    if (registry[key]) {
+      /* Wahi download pehle se chal rahi hai: dusri copy nahi,
+         usi patti ko highlight kar do. */
+      var existing = registry[key];
+      existing.bar.classList.add('qg-flash');
+      existing.bar.scrollIntoView({ block: 'nearest' });
+      setTimeout(function () {
+        existing.bar.classList.remove('qg-flash');
+      }, 1200);
+      return;
+    }
+
+    ensureStyle();
+    var stack = document.getElementById('qgDlStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'qgDlStack';
+      document.body.appendChild(stack);
+    }
+    var bar = document.createElement('div');
+    bar.className = 'qgDlBar qg-less';
+    bar.innerHTML =
+      '<div class="qgDlTitlebar"><span class="qgDlWinIcon">⬇</span>' +
+      '<div class="qgDlWinTitle">Downloading…</div>' +
+      '<button type="button" class="qgDlWinBtn qgDlClose" title="Cancel download" aria-label="Cancel download">✕</button></div>' +
+      '<div class="qgDlBody">' +
+      '<div class="qgDlAction"><span class="qgDlVerb"></span>' +
+      '<span class="qgDlActionName"></span><span class="qgDlFrom"></span>' +
+      '<span class="qgDlSource"></span></div>' +
+      '<div class="qgDlHead"><div class="qgDlPercent">Downloading…</div>' +
+      '<button type="button" class="qgDlPause" title="Pause" aria-label="Pause download">⏸</button></div>' +
+      '<div class="qgDlMini"><div class="qgDlMiniRow">' +
+      '<div class="qgDlMiniBar"><div class="qgDlMiniFill"></div></div>' +
+      '<button type="button" class="qgDlMiniPause" title="Pause" aria-label="Pause download">⏸</button></div>' +
+      '<div class="qgDlMiniMeta"><div class="qgDlMiniEta">Estimated time remaining: Calculating…</div>' +
+      '<div class="qgDlMiniSpeed"></div></div></div>' +
+      '<div class="qgDlGraphWrap"><canvas class="qgDlGraph" width="920" height="190"></canvas>' +
+      '<div class="qgDlGraphSpeed">Speed: 0 B/s</div></div>' +
+      '<div class="qgDlDetails">' +
+      '<div class="qgDlDetail qgDlNameLine"></div>' +
+      '<div class="qgDlDetail qgDlTimeLine"></div>' +
+      '<div class="qgDlDetail qgDlRemainingLine"></div>' +
+      '<div class="qgDlDetail qgDlDownloadedLine"></div>' +
+      '<div class="qgDlDetail qgDlFormatLine"></div>' +
+      '<div class="qgDlDetail qgDlNoteLine"></div></div>' +
+      '<div class="qgDlFooter">' +
+      '<button type="button" class="qgDlDetailsToggle" aria-expanded="false">' +
+      '<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></i><span>More details</span></button>' +
+      '<a class="qgDlHist" href="/download-history" target="_blank" ' +
+      'rel="noopener">Download History ↗</a></div></div>';
+    stack.appendChild(bar);
+
+    var d = {
+      key: key, anchor: a, href: a.href, bar: bar,
+      winTitle: bar.querySelector('.qgDlWinTitle'),
+      actionVerb: bar.querySelector('.qgDlVerb'),
+      actionName: bar.querySelector('.qgDlActionName'),
+      actionFrom: bar.querySelector('.qgDlFrom'),
+      actionSource: bar.querySelector('.qgDlSource'),
+      percent: bar.querySelector('.qgDlPercent'),
+      graph: bar.querySelector('.qgDlGraph'),
+      graphSpeed: bar.querySelector('.qgDlGraphSpeed'),
+      details: bar.querySelector('.qgDlDetails'),
+      nameLine: bar.querySelector('.qgDlNameLine'),
+      timeLine: bar.querySelector('.qgDlTimeLine'),
+      remainingLine: bar.querySelector('.qgDlRemainingLine'),
+      downloadedLine: bar.querySelector('.qgDlDownloadedLine'),
+      formatLine: bar.querySelector('.qgDlFormatLine'),
+      noteLine: bar.querySelector('.qgDlNoteLine'),
+      detailsToggle: bar.querySelector('.qgDlDetailsToggle'),
+      detailsToggleText: bar.querySelector('.qgDlDetailsToggle span'),
+      closeBtn: bar.querySelector('.qgDlClose'),
+      pauseBtn: bar.querySelector('.qgDlPause'),
+      miniFill: bar.querySelector('.qgDlMiniFill'),
+      miniEta: bar.querySelector('.qgDlMiniEta'),
+      miniSpeed: bar.querySelector('.qgDlMiniSpeed'),
+      miniPauseBtn: bar.querySelector('.qgDlMiniPause'),
+      id: 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      url: dlUrl, formatId: dlFormatId,
+      title: '', thumb: '', platform: '', format: '',
+      datasetSize: a.dataset.size || '',
+      got: 0, total: 0, speed: 0, lastT: 0, lastGot: 0,
+      started: false, paused: false, pausedAbort: false, done: false, cancelled: false,
+      detailsOpen: false, speeds: [], note: '',
+      chunks: [], filename: '', contentType: '',
+      controller: null, resumeWaiter: null, timer: null, status: ''
+    };
+    try {
+      var hItem = a.closest('.hist-item');
+      var hTitle = hItem ? hItem.querySelector('.hist-title') : null;
+      var hThumb = hItem ? hItem.querySelector('.hist-thumb') : null;
+      var row = a.closest('.fmt');
+      var q = row ? row.querySelector('.q') : null;
+      d.title = a.dataset.title || (hTitle ? hTitle.textContent : '') ||
+        ((document.getElementById('rTitle') || {}).textContent || '');
+      d.thumb = a.dataset.thumb || (hThumb ? hThumb.src : '') ||
+        (((document.getElementById('rThumb') || {}).src) || '');
+      d.platform = a.dataset.platform || '';
+      d.format = a.dataset.format || (q ? q.textContent : '');
+    } catch (err) {}
+
+    d.pauseBtn.addEventListener('click', function () {
+      setPaused(d, !d.paused);
+    });
+    d.miniPauseBtn.addEventListener('click', function () {
+      setPaused(d, !d.paused);
+    });
+    d.detailsToggle.addEventListener('click', function () {
+      d.detailsOpen = !d.detailsOpen;
+      render(d);
+    });
+    d.closeBtn.addEventListener('click', function () {
+      cancelDownload(d);
+    });
+    registry[key] = d;
+    render(d);
+    publish(d, 'connecting');
+    d.timer = setInterval(function () {
+      if (d.done || d.paused) return;
+      var now = Date.now();
+      if (d.started && d.lastT && now - d.lastT >= 400) {
+        var inst = (d.got - d.lastGot) * 1000 / (now - d.lastT);
+        d.speed = d.speed ? d.speed * 0.6 + inst * 0.4 : inst;
+        d.lastT = now;
+        d.lastGot = d.got;
+      }
+      if (d.started) {
+        d.speeds.push(Math.round(d.speed));
+        if (d.speeds.length > 90) d.speeds.splice(0, d.speeds.length - 90);
+      }
+      render(d);
+      publish(d, d.started ? 'downloading' : 'connecting');
+    }, 400);
+    run(d);
+  });
+})();
 </script>

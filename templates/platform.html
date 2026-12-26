@@ -194,7 +194,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=33">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=35">
 </head>
 <body class="qg-subpage">
 
@@ -471,7 +471,7 @@ form.addEventListener('submit', async (e) => {
       h.className = 'fgroup'; h.textContent = txt;
       box.appendChild(h);
     }
-    function fmtRow(label, detail, href){
+    function fmtRow(label, detail, href, size){
       const row = document.createElement('div');
       row.className = 'fmt';
       const left = document.createElement('div');
@@ -482,6 +482,7 @@ form.addEventListener('submit', async (e) => {
       const a = document.createElement('a');
       a.textContent = I18N.dl;
       a.href = href;
+      if (size) a.dataset.size = size;
       row.append(left, a);
       box.appendChild(row);
     }
@@ -492,12 +493,12 @@ form.addEventListener('submit', async (e) => {
     if (!vids.length && !auds.length && !data.mp3 && !hasCaps) throw new Error(I18N.err_formats);
     if (vids.length) {
       heading(I18N.group_video);
-      for (const f of vids) fmtRow(f.label, detail(f), dlUrl(f.id));
+      for (const f of vids) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
     }
     if (data.mp3 || auds.length) {
       heading(I18N.group_mp3);
       if (data.mp3) fmtRow(I18N.mp3, 'MP3 · ' + I18N.kind_a, dlUrl('mp3'));
-      for (const f of auds) fmtRow(f.label, detail(f), dlUrl(f.id));
+      for (const f of auds) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
     }
     if (hasCaps) {
       heading(I18N.group_caps);

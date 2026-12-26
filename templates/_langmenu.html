@@ -25,6 +25,12 @@
   }
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
+    /* Phone menu: Language poore menu mein khule (owner order
+       2026-12-26); desktop three-dot dropdown waisa hi. */
+    if (window.qgrabPhoneMenuOpen && window.qgrabPhoneMenuOpen()) {
+      if (window.qgrabOpenPhoneSub) window.qgrabOpenPhoneSub('lang');
+      return;
+    }
     var open = panel.hidden;
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -81,6 +87,9 @@
       var code = a.getAttribute('data-lang');
       if (apply(code)) {
         e.preventDefault();
+        e.stopPropagation();
+        /* Section band, menu on rahe (phone sub-panel). */
+        if (window.qgrabClosePhoneSub) window.qgrabClosePhoneSub();
         var panel = document.getElementById('langPanel');
         var btn = document.getElementById('langBtn');
         if (panel) panel.hidden = true;

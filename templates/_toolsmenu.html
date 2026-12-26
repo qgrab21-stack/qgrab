@@ -76,32 +76,76 @@
     pinned = false;
   }
   window.qgrabCloseToolsMenu = close;
+  /* Phone menu sub-panels (2026-12-26 owner order): Tools ya
+     Language par click = wohi section POORE menu mein khule,
+     alag Close option ho, screen par bahar tap karne se sirf
+     section band ho aur menu on rahe. */
+  function phoneMenuOpen() {
+    var nav = document.getElementById('mainNav');
+    return !!(nav && nav.classList.contains('nav-open') &&
+      window.innerWidth && window.innerWidth <= 1100);
+  }
+  window.qgrabPhoneMenuOpen = phoneMenuOpen;
+  window.qgrabOpenPhoneSub = function (name) {
+    var nav = document.getElementById('mainNav');
+    var pnl = document.getElementById(
+      name === 'lang' ? 'langPanel' : 'toolsMenuPanel');
+    var b = document.getElementById(
+      name === 'lang' ? 'langBtn' : 'toolsMenuBtn');
+    if (!nav || !pnl) return;
+    nav.classList.add('qg-sub', 'qg-sub-' + name);
+    pnl.hidden = false;
+    if (b) { b.setAttribute('aria-expanded', 'true');
+             b.classList.add('open'); }
+    if (!pnl.querySelector('.qg-sub-close')) {
+      var c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'qg-sub-close';
+      c.textContent = '\u2715 Close';
+      c.addEventListener('click', function (e) {
+        e.stopPropagation();
+        window.qgrabClosePhoneSub(name);
+      });
+      pnl.insertBefore(c, pnl.firstChild);
+    }
+    nav.scrollTop = 0;
+  };
+  window.qgrabClosePhoneSub = function (name) {
+    var nav = document.getElementById('mainNav');
+    if (nav) nav.classList.remove('qg-sub', 'qg-sub-lang',
+                                  'qg-sub-tools');
+    [['langPanel', 'langBtn'],
+     ['toolsMenuPanel', 'toolsMenuBtn']].forEach(function (pair) {
+      var pnl = document.getElementById(pair[0]);
+      var b = document.getElementById(pair[1]);
+      if (pnl) pnl.hidden = true;
+      if (b) { b.setAttribute('aria-expanded', 'false');
+               b.classList.remove('open'); }
+    });
+    pinned = false;
+  };
+  /* Bahar tap: sirf section band, menu on rahe. Burger tap:
+     poora menu band hota hai, section bhi saaf. */
+  document.addEventListener('click', function (e) {
+    var nav = document.getElementById('mainNav');
+    if (!nav || !nav.classList.contains('qg-sub')) return;
+    if (e.target && e.target.closest &&
+        e.target.closest('#navBurger')) {
+      window.qgrabClosePhoneSub();
+      return;
+    }
+    if (!(e.target && nav.contains(e.target))) {
+      window.qgrabClosePhoneSub();
+    }
+  });
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
-    /* Phone Menu (2026-12-26 owner order): Tools par click se
-       tool options NAHI khulenge — seedha tools section par
-       redirect/scroll hoga, menu band ho jayega. Window/desktop
-       par purana hover/click dropdown waisa hi hai. */
-    var nav = document.getElementById('mainNav');
-    var phoneMenu = (nav && nav.classList.contains('nav-open')) ||
-      (window.innerWidth && window.innerWidth <= 1100);
-    if (phoneMenu) {
-      close();
-      if (window.qgrabCloseMobileNav) window.qgrabCloseMobileNav();
-      else if (nav) {
-        nav.classList.remove('nav-open');
-        var burger = document.getElementById('navBurger');
-        if (burger) burger.setAttribute('aria-expanded', 'false');
-      }
-      var target = document.getElementById('video-ai-tools') ||
-        document.getElementById('ai-tools') ||
-        document.getElementById('tools');
-      if (target) {
-        target.scrollIntoView({behavior: 'smooth', block: 'start'});
-        try { history.replaceState(null, '', '#video-ai-tools'); } catch (err) {}
-      } else {
-        window.location.href = '/#video-ai-tools';
-      }
+    /* Phone Menu (2026-12-26 owner order, latest): Tools par
+       click = tools POORE menu mein khulen, Close option alag,
+       bahar tap se sirf section band, menu on rahe.
+       Window/desktop par purana hover/click dropdown waisa hi. */
+    if (phoneMenuOpen()) {
+      window.qgrabOpenPhoneSub('tools');
       return;
     }
     if (panel.hidden) open(true);
@@ -119,7 +163,10 @@
   panel.addEventListener('click', function (e) {
     e.stopPropagation();
     var a = e.target && e.target.closest ? e.target.closest('a') : null;
-    if (a) close();
+    if (a) {
+      if (window.qgrabClosePhoneSub) window.qgrabClosePhoneSub();
+      close();
+    }
   });
   document.addEventListener('click', function () { if (!panel.hidden) close(); });
   document.addEventListener('keydown', function (e) {
