@@ -189,24 +189,26 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=32">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=33">
 
 <style>
-  /* Back arrow (2026-12-26): History se Home wapas, sab modes visible */
-  .qg-back-row{margin:18px 0 0;text-align:left!important;direction:ltr}
-  .qg-back{display:inline-flex!important;align-items:center;gap:8px;
-    background:#111827!important;background-color:#111827!important;
-    color:#ffffff!important;border:2px solid #8b5cf6!important;
-    border-radius:999px;padding:9px 16px 9px 12px;font-weight:800;
-    font-size:15px;line-height:1;text-decoration:none!important;
-    opacity:1!important;box-shadow:0 8px 22px rgba(0,0,0,.28)}
-  .qg-back-arrow{font-size:22px;line-height:.8;font-weight:900}
-  .qg-back:hover,.qg-back:focus-visible{background:#1e293b!important;
-    background-color:#1e293b!important;color:#ffffff!important;outline:none}
-  html[data-theme="light"] .qg-back,html[data-theme="dark"] .qg-back,
-  html[data-theme="eyecare"] .qg-back{background:#111827!important;
-    background-color:#111827!important;background-image:none!important;
-    color:#ffffff!important;opacity:1!important}
+  /* Back arrow (2026-12-26 owner screenshot): Google jaisa simple
+     left arrow, koi pill/box nahi. Pehle kala pill tha aur us par
+     "Back" text theme rang ki wajah se ghayab tha. Ab sirf bara
+     saaf arrow left side par, teeno modes mein visible. */
+  .qg-back-row{margin:10px 0 0;text-align:left!important;direction:ltr}
+  .qg-back{display:inline-flex!important;align-items:center;justify-content:center;
+    width:44px;height:44px;background:transparent!important;
+    background-color:transparent!important;background-image:none!important;
+    border:0!important;border-radius:50%!important;box-shadow:none!important;
+    color:#111827!important;opacity:1!important;text-decoration:none!important;
+    -webkit-tap-highlight-color:transparent}
+  .qg-back svg{width:26px;height:26px;display:block;color:inherit!important}
+  .qg-back:hover,.qg-back:focus-visible{background:rgba(99,102,241,.14)!important;
+    background-color:rgba(99,102,241,.14)!important;outline:none}
+  html[data-theme="light"] .qg-back{color:#111827!important}
+  html[data-theme="dark"] .qg-back{color:#ffffff!important}
+  html[data-theme="eyecare"] .qg-back{color:#3b2f1a!important}
 </style>
 </head>
 <body class="qg-subpage">
@@ -231,7 +233,7 @@
   </div>
 </header>
 <div class="wrap">
-  <div class="qg-back-row"><a class="qg-back" href="/" aria-label="Back to Home"><span class="qg-back-arrow" aria-hidden="true">←</span><span>Back</span></a></div>
+  <div class="qg-back-row"><a class="qg-back" href="/" aria-label="Back to Home" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></a></div>
   <section id="download-history">
     <h2>Download History</h2>
     <p class="sub">Every video and MP3 you download appears in this list — saved in this browser, on this device.</p>

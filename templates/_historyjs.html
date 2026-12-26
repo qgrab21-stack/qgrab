@@ -63,15 +63,17 @@
       pct = 100;
       line.textContent = '✅ Download complete • 100% • ' + fmtSize(a.total || a.got);
     } else if (a.status === 'stalled') {
-      line.textContent = '⏸ Download ruk gaya • ' + pct + '% • ' +
+      line.textContent = '⏸ Download interrupted • ' + pct + '% • ' +
         fmtSize(a.got) + (a.total ? ' / ' + fmtSize(a.total) : '') +
-        ' — Download Again dabao';
+        ' — select Download Again to retry';
+    } else if (a.status === 'connecting') {
+      line.textContent = '⬇ Connecting to server…';
     } else if (a.status === 'direct') {
-      line.textContent = '⬇ Browser direct download shuru ho gaya';
+      line.textContent = '⬇ Direct download started in your browser';
     } else if (a.total) {
       line.textContent = '⬇ Downloading ' + pct + '% • ' + fmtSize(a.got) +
         ' / ' + fmtSize(a.total) + ' • ⚡ ' + fmtSpeed(a.speed) +
-        (a.eta != null ? ' • baqi ' + a.eta + ' sec' : '');
+        (a.eta != null ? ' • ' + a.eta + ' sec left' : '');
     } else {
       line.textContent = '⬇ Downloading ' + fmtSize(a.got) +
         ' • ⚡ ' + fmtSpeed(a.speed);

@@ -78,6 +78,32 @@
   window.qgrabCloseToolsMenu = close;
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
+    /* Phone Menu (2026-12-26 owner order): Tools par click se
+       tool options NAHI khulenge — seedha tools section par
+       redirect/scroll hoga, menu band ho jayega. Window/desktop
+       par purana hover/click dropdown waisa hi hai. */
+    var nav = document.getElementById('mainNav');
+    var phoneMenu = (nav && nav.classList.contains('nav-open')) ||
+      (window.innerWidth && window.innerWidth <= 1100);
+    if (phoneMenu) {
+      close();
+      if (window.qgrabCloseMobileNav) window.qgrabCloseMobileNav();
+      else if (nav) {
+        nav.classList.remove('nav-open');
+        var burger = document.getElementById('navBurger');
+        if (burger) burger.setAttribute('aria-expanded', 'false');
+      }
+      var target = document.getElementById('video-ai-tools') ||
+        document.getElementById('ai-tools') ||
+        document.getElementById('tools');
+      if (target) {
+        target.scrollIntoView({behavior: 'smooth', block: 'start'});
+        try { history.replaceState(null, '', '#video-ai-tools'); } catch (err) {}
+      } else {
+        window.location.href = '/#video-ai-tools';
+      }
+      return;
+    }
     if (panel.hidden) open(true);
     else if (pinned) close();
     else open(true); /* hover-opened: this click pins it open */
