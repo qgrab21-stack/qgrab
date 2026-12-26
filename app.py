@@ -40,6 +40,7 @@ import json
 import mimetypes
 import logging
 import os
+import plistlib
 import re
 import shutil
 import struct
@@ -2832,6 +2833,16 @@ def pick_formats(info):
     """
     best_by_height, unheighted, audio_only = {}, [], []
     video_only_heights = set()
+    video_only_best = {}
+    duration = info.get("duration") or 0
+
+    def _est_size(f):
+        """Bitrate x duration estimate in bytes (None if unknown).
+        tbr/vbr/abr are kbit/s, so bytes = kbps * seconds * 125."""
+        kbps = f.get("tbr") or ((f.get("vbr") or 0) + (f.get("abr") or 0))
+        if kbps and duration:
+            return int(kbps * duration * 125)
+        return None
     for f in info.get("formats", []):
         if not f.get("url"):
             continue
@@ -2842,13 +2853,22 @@ def pick_formats(info):
         has_v = f.get("vcodec") != "none"
         has_a = f.get("acodec") != "none"
         height = f.get("height") or 0
-        size = f.get("filesize") or f.get("filesize_approx")
+        # Exact size when the platform reports it; filesize_approx
+        # and bitrate estimates are shown with '~' (build .100 —
+        # every result-card row must show KB/MB/GB).
+        size = f.get("filesize")
+        size_est = False
+        if not size:
+            size = f.get("filesize_approx") or _est_size(f)
+            size_est = bool(size)
         item = {
             "id": f.get("format_id"),
             "ext": f.get("ext") or "mp4",
             "height": height,
             "size": size,
-            "size_h": human_size(size),
+            "size_est": size_est,
+            "size_h": (("~" if size_est else "") + human_size(size))
+                      if size else None,
             "note": f.get("format_note") or "",
         }
         if has_v and has_a:
@@ -2885,6 +2905,9 @@ def pick_formats(info):
             # offered as a "merge:" row below, whose download muxes
             # the best audio in.
             video_only_heights.add(height)
+            cur = video_only_best.get(height)
+            if cur is None or (size or 0) > (cur[0] or 0):
+                video_only_best[height] = (size, size_est)
     rows_by_height = {h: item for h, (_, item) in best_by_height.items()}
     if audio_only:
         # Split-stream heights with no muxed row of their own become
@@ -2894,13 +2917,22 @@ def pick_formats(info):
             (h for h in video_only_heights
              if h <= 1080 and h not in rows_by_height),
             reverse=True)[:4]
+        best_audio = max(audio_only, key=lambda x: x.get("size") or 0,
+                         default=None)
         for h in merge_heights:
+            v_size, v_est = video_only_best.get(h, (None, False))
+            a_size = best_audio.get("size") if best_audio else None
+            a_est = best_audio.get("size_est") if best_audio else False
+            m_size = (v_size or 0) + (a_size or 0) or None
+            m_est = bool(v_est or a_est or not v_size or not a_size)
             rows_by_height[h] = {
                 "id": f"merge:{h}",
                 "ext": "mp4",
                 "height": h,
-                "size": None,
-                "size_h": None,
+                "size": m_size,
+                "size_est": m_est and bool(m_size),
+                "size_h": (("~" if m_est else "") + human_size(m_size))
+                          if m_size else None,
                 "note": "merged on download",
                 "kind": "video+audio",
                 "label": f"{h}p",
@@ -2916,6 +2948,18 @@ def pick_formats(info):
     # Video rows (every one downloads with sound) first, then audio.
     return (combined + audio_only[:3])[:MAX_FORMATS]
 
+
+def _mp3_est_size(info):
+    """Estimated MP3 bytes: best audio bitrate (fallback 128 kbps)
+    x duration. None when duration is unknown."""
+    duration = info.get("duration") or 0
+    if not duration:
+        return None
+    abr = 0
+    for f in info.get("formats", []):
+        if f.get("url") and f.get("acodec") != "none":
+            abr = max(abr, f.get("abr") or 0)
+    return int((abr or 128) * duration * 125)
 
 def pick_captions(info):
     """Caption tracks for the Subtitles / Transcript options.
@@ -5131,6 +5175,83 @@ def download_history():
     return render_template("history.html", site_url=SITE_URL)
 
 
+@app.route("/all-tools")
+def all_tools():
+    """All Tools page (.110, owner's order): Tools par click ho to
+    Download History ki tarah alag page khule, saare card wale
+    tools categories mein (AI / Video / Audio / Image & PDF /
+    Text & Utility), har category A-Z. Card click homepage par
+    le ja kar wohi tool kholta hai (?pro= / ?tool= / ?toolkit= /
+    ?sp= activation, templates/_animjs.html)."""
+    return render_template("alltools.html", site_url=SITE_URL,
+                           active_page="all-tools")
+
+
+def _vtt_to_srt(vtt):
+    """WebVTT -> SRT text (Creator Hub Transcript tool, .112)."""
+    out = []
+    cue = 0
+    for block in re.split(r"\n\s*\n", vtt.replace("\r\n", "\n")):
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        timing = None
+        text = []
+        for ln in lines:
+            if "-->" in ln:
+                timing = ln
+            elif ln == "WEBVTT" or ln.startswith(("Kind:", "Language:",
+                                                   "NOTE")):
+                continue
+            elif timing is not None:
+                text.append(re.sub(r"<[^>]+>", "", ln))
+        if not timing or not text:
+            continue
+        cue += 1
+        timing = timing.replace(".", ",")
+        timing = re.sub(r"\s+(align|position|size|line):\S+", "", timing)
+        out.append(f"{cue}\n{timing}\n" + "\n".join(text))
+    return "\n\n".join(out) + ("\n" if out else "")
+
+
+@app.route("/api/transcript-download")
+def transcript_download():
+    """Creator Hub Transcript Downloader (.112, owner order):
+    YouTube link + language -> transcript .txt ya subtitles .srt.
+    Caption fetching wahi purana cascade hai jo download options
+    use karte hain (_fetch_caption_vtt)."""
+    url = clean_url(request.args.get("url", ""))
+    lang = (request.args.get("lang") or "en").strip()
+    fmt = (request.args.get("format") or "txt").strip().lower()
+    if not url:
+        return jsonify({"error": "Paste a YouTube link first."}), 400
+    if fmt not in ("txt", "srt"):
+        return jsonify({"error": "Choose TXT or SRT."}), 400
+    if not _CAPTION_LANG_RE.match(lang):
+        return jsonify({"error": "Bad language."}), 400
+    try:
+        vtt, title = _fetch_caption_vtt(url, lang)
+    except Exception as e:
+        app.logger.warning("transcript tool failed for %s [%s]: %s",
+                           url, lang, e)
+        return jsonify({"error": "No captions found for that video "
+                                 "in this language."}), 404
+    title = title or "video"
+    if fmt == "srt":
+        text = _vtt_to_srt(vtt)
+        if not text:
+            return jsonify({"error": "No captions found for that "
+                                     "video in this language."}), 404
+        return _send_text_download(
+            text, safe_filename(f"{title} - subtitles", "srt"),
+            "application/x-subrip")
+    text = vtt_to_transcript(vtt)
+    if not text:
+        return jsonify({"error": "No captions found for that video "
+                                 "in this language."}), 404
+    return _send_text_download(
+        text, safe_filename(f"{title} - transcript", "txt"),
+        "text/plain; charset=utf-8")
+
+
 # Candidate files for the Telegram proxy list, in priority order.
 # (1) data/proxies.json — the runtime data folder; a refreshed
 # list dropped in there always wins. (2) bundled_data/proxies.json
@@ -5328,6 +5449,7 @@ def sitemap():
                 ("/stylish-bio-fonts", "0.85", "weekly"),
                 ("/image-to-pdf", "0.85", "weekly"),
                 ("/wifi-qr-generator", "0.85", "weekly")]
+    entries += [("/all-tools", "0.9", "weekly")]
     entries += [("/telegram-proxies", "0.7", "weekly")]
     for _lc in ("ur", "hi", "ar"):
         entries.append((f"/{_lc}/", "0.85", "daily"))
@@ -5432,6 +5554,11 @@ def api_info():
         # an MP3 transcode whenever the source has any audio at all,
         # and Subtitles/Transcript whenever caption tracks exist.
         "mp3": has_audio,
+        # MP3 row size estimate (build .100): best audio bitrate
+        # (or 128 kbps) x duration, shown with '~'.
+        "mp3_size": _mp3_est_size(info) if has_audio else None,
+        "mp3_size_h": (("~" + human_size(_mp3_est_size(info)))
+                       if has_audio and _mp3_est_size(info) else None),
         "captions": pick_captions(info),
     })
 
@@ -7947,7 +8074,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.99"
+APP_VERSION = "2026-12-27.117"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -7956,6 +8083,64 @@ def api_version():
     update popup's whole decision rests on this answer being
     fresh."""
     resp = jsonify({"version": APP_VERSION})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+# ---------------------------------------------------------------------------
+# iPhone/iPad install: Apple Web Clip configuration profile (.104)
+#
+# iOS Safari never offers a beforeinstallprompt, so a website cannot
+# one-tap install there. The working route without an Apple Developer
+# account is a Web Clip profile: a small .mobileconfig that puts the
+# QGrab name + icon on the Home Screen and opens the site full-screen.
+# The profile contains ONLY the web clip payload - no DNS, VPN or any
+# setting payload. It is unsigned, so iOS may show "Not Verified";
+# that is normal for unsigned profiles and the visitor can remove the
+# icon/profile at any time (IsRemovable).
+# ---------------------------------------------------------------------------
+
+@app.route("/qgrab.mobileconfig", methods=["GET"])
+def qgrab_mobileconfig():
+    """Serve the QGrab Web Clip profile for iPhone/iPad install."""
+    icon_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "static", "icons", "icon-192.png")
+    try:
+        with open(icon_path, "rb") as fh:
+            icon_bytes = fh.read()
+    except OSError:
+        icon_bytes = b""
+    clip = {
+        "PayloadType": "com.apple.webClip.managed",
+        "PayloadVersion": 1,
+        "PayloadIdentifier": "com.qgrab.webclip",
+        "PayloadUUID": str(uuid.uuid5(uuid.NAMESPACE_URL,
+                                      "https://qgrab-lrin.onrender.com/webclip")),
+        "PayloadDisplayName": "QGrab",
+        "Label": "QGrab",
+        "URL": "https://qgrab-lrin.onrender.com/",
+        "FullScreen": True,
+        "IsRemovable": True,
+        "Precomposed": True,
+    }
+    if icon_bytes:
+        clip["Icon"] = icon_bytes
+    profile = {
+        "PayloadContent": [clip],
+        "PayloadDisplayName": "QGrab",
+        "PayloadDescription": "Adds QGrab to your Home Screen for quick access.",
+        "PayloadIdentifier": "com.qgrab.profile",
+        "PayloadOrganization": "AQ Tech Studio",
+        "PayloadRemovalDisallowed": False,
+        "PayloadType": "Configuration",
+        "PayloadUUID": str(uuid.uuid5(uuid.NAMESPACE_URL,
+                                      "https://qgrab-lrin.onrender.com/profile")),
+        "PayloadVersion": 1,
+    }
+    body = plistlib.dumps(profile, fmt=plistlib.FMT_XML)
+    resp = Response(body, mimetype="application/x-apple-aspen-config")
+    resp.headers["Content-Disposition"] = 'attachment; filename="QGrab.mobileconfig"'
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -12187,6 +12372,28 @@ def _server_error(_err):
         message="QGrab hit a problem. Please try again in a "
                 "moment."), 500
 
+
+
+# Keep-warm (.101): Render free ~15 minute khamoshi par so jata hai aur
+# apna wake-up page dikhata hai jo code se nahi badalta. Server khud
+# har 12 minute apne /healthz ko ping kare to neend kam ayegi.
+# Sirf Render par chalta hai (RENDER_EXTERNAL_URL wahan hota hai).
+def _qgrab_keep_warm():
+    import time as _time
+    import urllib.request as _urlreq
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+    if not base:
+        return
+    while True:
+        _time.sleep(12 * 60)
+        try:
+            with _urlreq.urlopen(base + "/healthz", timeout=20) as _r:
+                _r.read()
+        except Exception:
+            pass
+
+
+threading.Thread(target=_qgrab_keep_warm, daemon=True).start()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
