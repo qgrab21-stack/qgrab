@@ -833,3 +833,94 @@ html[data-theme="dark"] #searchMsg.err,html[data-theme="dark"] #tkMsg.err,html[d
     order:4!important;flex:1 1 100%!important;display:block!important;
     width:100%!important;padding:6px 0 10px!important}
 }
+
+/* ===== Phone menu sub-panels + left Language/theme (2026-12-26
+   owner order): Language aur eye-care/theme LEFT side par;
+   Language/Tools click = section poore menu mein, alag Close
+   option, bahar tap se sirf section band, menu on rahe. ===== */
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open .nav-right{
+    justify-content:flex-start!important}
+  :root:root body header #mainNav.hnav.nav-open .tmenu-btn .tchev{
+    display:block!important;margin-left:auto!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools > *:not(.tmenu){
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools .tmenu-btn{
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools .tmenu-panel{
+    display:block!important;position:static!important;width:100%!important;
+    max-height:none!important;overflow:visible!important;
+    box-shadow:none!important;border:0!important;background:transparent!important;
+    padding:4px 2px 10px!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang > *:not(.nav-right){
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .nav-right{
+    display:block!important;width:100%!important;padding:0!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .nav-right > *:not(.langmenu){
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu{
+    display:block!important;width:100%!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-btn{
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-panel{
+    display:block!important;position:static!important;width:100%!important;
+    max-height:none!important;overflow:visible!important;
+    box-shadow:none!important;border:0!important;background:transparent!important;
+    padding:4px 2px 10px!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-langs{
+    max-height:none!important;overflow:visible!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-sub-close{
+    display:block!important;width:100%!important;text-align:left!important;
+    padding:12px 11px!important;margin:0 0 8px!important;
+    font:800 .98rem var(--qg-font)!important;color:var(--qg-ink)!important;
+    background:var(--qg-chip)!important;border:1.5px solid var(--qg-line)!important;
+    border-radius:12px!important;cursor:pointer!important}
+}
+
+/* Menu Tools columns (2026-12-26 owner order): tools list
+   columns mein — phone menu mein 2, window dropdown mein 2.
+   Section headings / Close / All tools poori width par. */
+:root:root body header .tmenu-panel:not([hidden]){
+  display:grid!important;grid-template-columns:1fr 1fr!important;
+  width:min(500px,calc(100vw - 24px))!important;column-gap:6px!important}
+:root:root body header .tmenu-panel .tmenu-sec,
+:root:root body header .tmenu-panel .tmenu-all,
+:root:root body header .tmenu-panel .qg-sub-close{
+  grid-column:1 / -1!important}
+:root:root body header .tmenu-panel .tmenu-item{
+  min-width:0!important;overflow-wrap:anywhere!important}
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools .tmenu-panel:not([hidden]){
+    display:grid!important;grid-template-columns:1fr 1fr!important;
+    width:100%!important;column-gap:6px!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools .tmenu-panel .tmenu-item{
+    padding:11px 9px!important;font-size:.92rem!important}
+}
+:root:root body header .tmenu-panel .tmenu-item{
+  white-space:normal!important;line-height:1.3!important;
+  text-overflow:clip!important}
+
+/* Menu Language columns (2026-12-26 owner order): language list
+   bhi Tools ki tarah horizontal columns mein — phone menu mein
+   2 columns, window dropdown mein 2 columns. Pehle ek lambi
+   single list thi (30 languages), ab aadhi height. */
+:root:root body header .langmenu-panel:not([hidden]){
+  width:min(420px,calc(100vw - 24px))!important}
+:root:root body header .langmenu-langs{
+  display:grid!important;grid-template-columns:1fr 1fr!important;
+  column-gap:6px!important;max-height:min(75dvh,600px)!important;
+  overflow-y:auto!important}
+:root:root body header .langmenu-langs a{
+  min-width:0!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;line-height:1.3!important;
+  padding:9px 10px!important}
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-panel{
+    width:100%!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-langs{
+    display:grid!important;grid-template-columns:1fr 1fr!important;
+    column-gap:6px!important;max-height:none!important;
+    overflow:visible!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-langs a{
+    padding:11px 9px!important;font-size:.95rem!important}
+}
