@@ -130,40 +130,6 @@
         });
       });
 
-    /* nav dropdown picks: activate in place when the target
-       section lives on this page; anywhere else, leave the
-       plain href alone — it navigates to the homepage with
-       the activation parameter the on-load handler reads. */
-    document.querySelectorAll(
-      '.tmenu-panel a[data-ai-tool], .tmenu-panel a[data-tk-tool],' +
-      ' .tmenu-panel a[data-sp-tool]').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        var ai = a.getAttribute('data-ai-tool');
-        var tk = a.getAttribute('data-tk-tool');
-        var sp = a.getAttribute('data-sp-tool');
-        var id = 'video-ai-tools';
-        if (!document.getElementById(id)) return;
-        e.preventDefault();
-        if (window.qgrabCloseToolsMenu) window.qgrabCloseToolsMenu();
-        if (window.qgrabCloseMobileNav) window.qgrabCloseMobileNav();
-        scrollToId(id);
-        if (ai) activateAI(ai);
-        else if (tk) activateTK(tk);
-        else activateSP(sp);
-        try { history.replaceState(null, '', '#' + id); } catch (err) {}
-      });
-    });
-    var allLink = document.querySelector('.tmenu-panel .tmenu-all');
-    if (allLink && document.getElementById('video-ai-tools')) {
-      allLink.addEventListener('click', function (e) {
-        e.preventDefault();
-        if (window.qgrabCloseToolsMenu) window.qgrabCloseToolsMenu();
-        if (window.qgrabCloseMobileNav) window.qgrabCloseMobileNav();
-        scrollToId('video-ai-tools');
-        try { history.replaceState(null, '', '#video-ai-tools'); }
-        catch (err) {}
-      });
-    }
   } catch (e) {}
 
   /* --- Mobile nav (round 6): under the phone breakpoint the
@@ -216,7 +182,7 @@
     }
   } catch (e) {}
 
-  /* --- cross-page tool activation: ?tool= / ?toolkit= / ?sp=
+  /* --- cross-page tool activation: ?tool= / ?toolkit= / ?sp= / ?pro=
      The hash in the URL does the scrolling; these run the
      activation once the page has settled. Unknown values and
      pages without the sections are ignored. --- */
@@ -236,6 +202,28 @@
     if ((wantSP === 'script' || wantSP === 'prompts') &&
         document.getElementById('script-prompt')) {
       activateSP(wantSP);
+    }
+    /* All Tools page (.110) ke Professional card: ?pro=<tool>
+       homepage par wohi card click kar ke tool kholta hai.
+       Card Show More ke peeche chhupa ho to pehle Show More
+       khulta hai. Script to Post card JS se baad mein judta
+       hai, is liye kuch dair retry hota hai. */
+    var wantPro = params.get('pro');
+    if (wantPro) {
+      var tries = 0;
+      (function openPro() {
+        var card = document.querySelector(
+          '#qmPills .qm-pill[data-tool="' + wantPro + '"]');
+        if (card) {
+          if (card.style.display === 'none') {
+            var more = document.getElementById('qmShowMore');
+            if (more && more.style.display !== 'none') more.click();
+          }
+          card.click();
+          return;
+        }
+        if (++tries < 20) setTimeout(openPro, 400);
+      })();
     }
   } catch (e) {}
 

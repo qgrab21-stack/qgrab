@@ -1,0 +1,888 @@
+{# Naye tools (.112, owner order): Creator Hub ke 13 naye tools.
+   Sab browser mein chalte hain (file device par rehti hai,
+   server par bojh nahi), sirf Transcript server se aata hai
+   kyun ke captions wahi se milte hain. PDF tools ke liye
+   pdf-lib / pdf.js sirf tab load hote hain jab tool khule. #}
+<style>
+.nt-overlay{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,10,24,.55);backdrop-filter:blur(3px)}
+.nt-overlay.open{display:flex}
+.nt-sheet{background:var(--card,#fff);color:var(--text,#0f172a);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px 26px;box-shadow:0 -12px 40px rgba(0,0,0,.35)}
+@media(min-width:700px){.nt-overlay{align-items:center}.nt-sheet{border-radius:22px}}
+.nt-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.nt-head h3{font-size:1.2rem;font-weight:800;flex:1}
+.nt-close{border:0;background:rgba(99,102,241,.14);color:inherit;width:38px;height:38px;border-radius:50%;font-size:18px;font-weight:800;cursor:pointer;flex:none}
+.nt-sub{color:var(--muted,#5a6474);font-size:.9rem;margin-bottom:14px}
+.nt-tool{display:none}
+.nt-tool.on{display:block}
+.nt-tool label{display:block;font-size:.85rem;font-weight:700;margin:12px 0 5px}
+.nt-tool input[type=text],.nt-tool input[type=url],.nt-tool input[type=number],.nt-tool select,.nt-tool textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line,#d7deea);border-radius:10px;background:var(--bg,#fff);color:var(--text,#0f172a);font-size:.95rem;box-sizing:border-box}
+.nt-tool input[type=file]{width:100%;padding:12px;border:1.5px dashed rgba(99,102,241,.55);border-radius:12px;background:rgba(99,102,241,.07);color:inherit;font-size:.92rem;box-sizing:border-box}
+.nt-tool input[type=range]{width:100%}
+.nt-row{display:flex;gap:10px}.nt-row>div{flex:1;min-width:0}
+.nt-go{width:100%;margin-top:16px;border:0;border-radius:12px;padding:14px;font-size:1rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b82f6,#8b5cf6);cursor:pointer}
+.nt-go[disabled]{opacity:.55;cursor:wait}
+.nt-status{margin-top:12px;font-size:.9rem;font-weight:600;text-align:center;min-height:1.2em}
+.nt-preview{margin-top:14px;text-align:center}
+.nt-preview img,.nt-preview video{max-width:100%;max-height:320px;border-radius:12px;background:repeating-conic-gradient(#d9d9d9 0 25%,#f4f4f4 0 50%) 0 0/18px 18px}
+.nt-dl{display:none;margin-top:12px;text-align:center;padding:13px;border-radius:12px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff!important;font-weight:800;text-decoration:none}
+.nt-pages{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.nt-pages figure{margin:0;text-align:center}
+.nt-pages img{width:100%;border-radius:8px;border:1px solid var(--line,#d7deea)}
+.nt-pages a{display:block;margin-top:6px;font-weight:800;font-size:.88rem}
+.nt-note{font-size:.82rem;color:var(--muted,#5a6474);margin-top:10px;text-align:center}
+</style>
+<div class="nt-overlay" id="ntOverlay" role="dialog" aria-modal="true">
+ <div class="nt-sheet">
+  <div class="nt-head"><h3 id="ntTitle">Tool</h3><button type="button" class="nt-close" aria-label="Close">&#10005;</button></div>
+  <p class="nt-sub" id="ntSub"></p>
+
+  <div class="nt-tool" data-tool="image-compressor">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <div class="nt-row"><div><label>Quality <span class="nt-qval">80</span>%</label><input type="range" min="10" max="100" value="80" class="nt-quality"></div>
+    <div><label>Target size (KB, optional)</label><input type="number" min="5" placeholder="e.g. 100" class="nt-target"></div></div>
+    <label>Max width (px, optional)</label><input type="number" min="50" placeholder="Original" class="nt-maxw">
+    <button type="button" class="nt-go">Compress Image</button>
+  </div>
+
+  <div class="nt-tool" data-tool="image-converter">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Convert to</label><select class="nt-format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
+    <button type="button" class="nt-go">Convert Image</button>
+  </div>
+
+  <div class="nt-tool" data-tool="background-remover">
+    <label>Choose image (plain background works best)</label><input type="file" accept="image/*" class="nt-file">
+    <label>Strength <span class="nt-qval">40</span></label><input type="range" min="10" max="90" value="40" class="nt-quality">
+    <button type="button" class="nt-go">Remove Background</button>
+    <p class="nt-note">Works best on a plain, single-colour background. Result is a transparent PNG.</p>
+  </div>
+
+  <div class="nt-tool" data-tool="social-image-resizer">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Size</label><select class="nt-preset">
+      <option value="1080x1080">Instagram Post 1080x1080</option>
+      <option value="1080x1350">Instagram Portrait 1080x1350</option>
+      <option value="1080x1920">Story / Reel 1080x1920</option>
+      <option value="1280x720">YouTube Thumbnail 1280x720</option>
+      <option value="1200x630">Facebook Post 1200x630</option>
+      <option value="820x312">Facebook Cover 820x312</option>
+      <option value="1500x500">X / Twitter Header 1500x500</option>
+      <option value="800x800">Profile Picture 800x800</option>
+    </select>
+    <button type="button" class="nt-go">Resize Image</button>
+  </div>
+
+  <div class="nt-tool" data-tool="photo-collage">
+    <label>Choose photos (2 or more)</label><input type="file" accept="image/*" multiple class="nt-file">
+    <label>Columns</label><select class="nt-cols"><option>2</option><option>3</option><option>4</option></select>
+    <button type="button" class="nt-go">Make Collage</button>
+  </div>
+
+  <div class="nt-tool" data-tool="watermark-maker">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Watermark text</label><input type="text" class="nt-text" placeholder="e.g. QGrab" value="QGrab">
+    <div class="nt-row"><div><label>Opacity <span class="nt-qval">45</span>%</label><input type="range" min="10" max="100" value="45" class="nt-quality"></div>
+    <div><label>Position</label><select class="nt-pos"><option value="br">Bottom Right</option><option value="bl">Bottom Left</option><option value="center">Center</option><option value="tile">All Over</option></select></div></div>
+    <button type="button" class="nt-go">Add Watermark</button>
+  </div>
+
+  <div class="nt-tool" data-tool="meme-generator">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Top text</label><input type="text" class="nt-top" placeholder="TOP TEXT">
+    <label>Bottom text</label><input type="text" class="nt-bottom" placeholder="BOTTOM TEXT">
+    <button type="button" class="nt-go">Make Meme</button>
+  </div>
+
+  <div class="nt-tool" data-tool="pdf-tools">
+    <label>Choose PDF file(s)</label><input type="file" accept="application/pdf" multiple class="nt-file">
+    <label>What to do</label><select class="nt-mode">
+      <option value="merge">Merge PDFs into one</option>
+      <option value="split">Split — extract pages</option>
+      <option value="compress">Compress PDF</option>
+    </select>
+    <label>Pages for split (e.g. 1-3,5)</label><input type="text" class="nt-pages-input" placeholder="Leave empty for all pages separately">
+    <button type="button" class="nt-go">Process PDF</button>
+    <p class="nt-note">Merge needs 2+ PDFs. Split and Compress use the first PDF.</p>
+  </div>
+
+  <div class="nt-tool" data-tool="pdf-to-jpg">
+    <label>Choose PDF</label><input type="file" accept="application/pdf" class="nt-file">
+    <button type="button" class="nt-go">Convert Pages to JPG</button>
+    <div class="nt-pages"></div>
+  </div>
+
+  <div class="nt-tool" data-tool="video-compressor">
+    <label>Choose video</label><input type="file" accept="video/*" class="nt-file">
+    <label>Size</label><select class="nt-vsize"><option value="854">480p — smaller</option><option value="640">360p — much smaller</option><option value="1280">720p — balanced</option></select>
+    <button type="button" class="nt-go">Compress Video</button>
+    <p class="nt-note">Compression runs in your browser and takes about as long as the video.</p>
+  </div>
+
+  <div class="nt-tool" data-tool="video-trimmer">
+    <label>Choose video</label><input type="file" accept="video/*" class="nt-file">
+    <div class="nt-row"><div><label>Start (seconds)</label><input type="number" min="0" step="0.1" value="0" class="nt-start"></div>
+    <div><label>End (seconds)</label><input type="number" min="0" step="0.1" value="5" class="nt-end"></div></div>
+    <button type="button" class="nt-go">Trim Video</button>
+    <p class="nt-note">Trimming runs in your browser and takes about as long as the selected part.</p>
+  </div>
+
+  <div class="nt-tool" data-tool="transcript-downloader">
+    <label>YouTube video link</label><input type="url" class="nt-url" placeholder="Paste YouTube link">
+    <div class="nt-row"><div><label>Language</label><select class="nt-lang">
+      <option value="en">English</option><option value="ur">Urdu</option>
+      <option value="hi">Hindi</option><option value="ar">Arabic</option>
+    </select></div>
+    <div><label>Format</label><select class="nt-tformat"><option value="txt">Transcript (.txt)</option><option value="srt">Subtitles (.srt)</option></select></div></div>
+    <button type="button" class="nt-go">Download Transcript</button>
+    <p class="nt-note">Works when the video has captions in that language.</p>
+  </div>
+
+  <div class="nt-tool" data-tool="audio-converter">
+    <label>Choose audio file</label><input type="file" accept="audio/*,video/*" class="nt-file">
+    <label>Convert to</label><select class="nt-aformat"><option value="wav">WAV — best quality</option><option value="webm">WebM Audio — small size</option></select>
+    <button type="button" class="nt-go">Convert Audio</button>
+  </div>
+
+  <div class="nt-status" id="ntStatus"></div>
+  <div class="nt-preview" id="ntPreview"></div>
+  <a class="nt-dl" id="ntDl" href="#" download>Download Result</a>
+ </div>
+</div>
+<script>
+(function () {
+  var overlay = document.getElementById('ntOverlay');
+  if (!overlay) return;
+  var titleEl = document.getElementById('ntTitle');
+  var subEl = document.getElementById('ntSub');
+  var statusEl = document.getElementById('ntStatus');
+  var previewEl = document.getElementById('ntPreview');
+  var dlEl = document.getElementById('ntDl');
+  var lastUrl = null;
+
+  function setStatus(msg, bad) {
+    statusEl.textContent = msg || '';
+    statusEl.style.color = bad ? '#dc2626' : '';
+  }
+  function clearResult() {
+    previewEl.innerHTML = '';
+    dlEl.style.display = 'none';
+    if (lastUrl) { URL.revokeObjectURL(lastUrl); lastUrl = null; }
+    setStatus('');
+  }
+  function offerDownload(blob, filename, previewKind) {
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(blob);
+    dlEl.href = lastUrl;
+    dlEl.setAttribute('download', filename);
+    dlEl.textContent = 'Download Result (' +
+      (blob.size > 1048576
+        ? (blob.size / 1048576).toFixed(1) + ' MB'
+        : Math.max(1, Math.round(blob.size / 1024)) + ' KB') + ')';
+    dlEl.style.display = 'block';
+    previewEl.innerHTML = '';
+    if (previewKind === 'image') {
+      var img = document.createElement('img');
+      img.src = lastUrl; img.alt = 'Result preview';
+      previewEl.appendChild(img);
+    } else if (previewKind === 'video') {
+      var v = document.createElement('video');
+      v.src = lastUrl; v.controls = true;
+      previewEl.appendChild(v);
+    } else if (previewKind === 'audio') {
+      var a = document.createElement('audio');
+      a.src = lastUrl; a.controls = true; a.style.width = '100%';
+      previewEl.appendChild(a);
+    }
+    setStatus('Done. Your file is ready.');
+  }
+  function baseName(file, fallback) {
+    var n = (file && file.name) || fallback || 'qgrab';
+    return n.replace(/\.[^.]+$/, '') || 'qgrab';
+  }
+  function loadImage(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { res({ img: img, url: url }); };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        rej(new Error('That image could not be opened.'));
+      };
+      img.src = url;
+    });
+  }
+  function canvasBlob(canvas, type, quality) {
+    return new Promise(function (res) {
+      canvas.toBlob(res, type, quality);
+    });
+  }
+  function drawCover(ctx, img, w, h) {
+    var s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+  function needFile(box) {
+    var f = box.querySelector('.nt-file');
+    if (!f || !f.files || !f.files.length) {
+      throw new Error('Please choose a file first.');
+    }
+    return f.files;
+  }
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = res;
+      s.onerror = function () {
+        rej(new Error('Tool library could not load. Check internet and try again.'));
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  /* ---------- image tools ---------- */
+  async function toolImageCompressor(box) {
+    var file = needFile(box)[0];
+    var got = await loadImage(file);
+    var img = got.img;
+    var maxw = parseInt(box.querySelector('.nt-maxw').value, 10);
+    var scale = maxw && img.naturalWidth > maxw
+      ? maxw / img.naturalWidth : 1;
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    var target = parseInt(box.querySelector('.nt-target').value, 10);
+    var q = parseInt(box.querySelector('.nt-quality').value, 10) / 100;
+    var blob = await canvasBlob(canvas, 'image/jpeg', q);
+    if (target) {
+      var lo = 0.05, hi = q;
+      for (var i = 0; i < 8 && blob.size > target * 1024; i++) {
+        hi = q; q = (lo + hi) / 2;
+        blob = await canvasBlob(canvas, 'image/jpeg', q);
+        if (blob.size <= target * 1024) break;
+      }
+    }
+    URL.revokeObjectURL(got.url);
+    offerDownload(blob, baseName(file) + '-compressed.jpg', 'image');
+  }
+
+  async function toolImageConverter(box) {
+    var file = needFile(box)[0];
+    var type = box.querySelector('.nt-format').value;
+    var got = await loadImage(file);
+    var img = got.img;
+    var canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    var ctx = canvas.getContext('2d');
+    if (type === 'image/jpeg') {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.drawImage(img, 0, 0);
+    var blob = await canvasBlob(canvas, type, 0.92);
+    URL.revokeObjectURL(got.url);
+    var ext = type === 'image/jpeg' ? 'jpg'
+      : type === 'image/png' ? 'png' : 'webp';
+    offerDownload(blob, baseName(file) + '.' + ext, 'image');
+  }
+
+  async function toolBackgroundRemover(box) {
+    var file = needFile(box)[0];
+    var strength = parseInt(box.querySelector('.nt-quality').value, 10);
+    var got = await loadImage(file);
+    var img = got.img;
+    var maxSide = 1600;
+    var scale = Math.min(1, maxSide /
+      Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.round(img.naturalWidth * scale);
+    var h = Math.round(img.naturalHeight * scale);
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(got.url);
+    var data = ctx.getImageData(0, 0, w, h);
+    var px = data.data;
+    /* Background colour = average of the four corners. */
+    var corners = [0, (w - 1) * 4, (h - 1) * w * 4,
+                   ((h - 1) * w + w - 1) * 4];
+    var br = 0, bg = 0, bb = 0;
+    corners.forEach(function (i) {
+      br += px[i]; bg += px[i + 1]; bb += px[i + 2];
+    });
+    br /= 4; bg /= 4; bb /= 4;
+    var tol = strength * 2.2;         /* hard cut distance */
+    var soft = tol + 40;              /* feather band */
+    /* Flood fill from every edge pixel so only the connected
+       background is removed, not same-colour parts inside. */
+    var seen = new Uint8Array(w * h);
+    var stack = [];
+    function dist(i) {
+      var dr = px[i] - br, dg = px[i + 1] - bg, db = px[i + 2] - bb;
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+    function push(x, y) {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      var p = y * w + x;
+      if (seen[p]) return;
+      seen[p] = 1;
+      if (dist(p * 4) < soft) stack.push(p);
+    }
+    for (var x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+    for (var y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+    while (stack.length) {
+      var p = stack.pop();
+      var i = p * 4;
+      var d = dist(i);
+      if (d <= tol) px[i + 3] = 0;
+      else px[i + 3] = Math.round(255 * (d - tol) / (soft - tol));
+      var cx = p % w, cy = (p - cx) / w;
+      push(cx + 1, cy); push(cx - 1, cy);
+      push(cx, cy + 1); push(cx, cy - 1);
+    }
+    ctx.putImageData(data, 0, 0);
+    var blob = await canvasBlob(canvas, 'image/png');
+    offerDownload(blob, baseName(file) + '-no-background.png', 'image');
+  }
+
+  async function toolSocialResizer(box) {
+    var file = needFile(box)[0];
+    var parts = box.querySelector('.nt-preset').value.split('x');
+    var w = parseInt(parts[0], 10), h = parseInt(parts[1], 10);
+    var got = await loadImage(file);
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    drawCover(canvas.getContext('2d'), got.img, w, h);
+    URL.revokeObjectURL(got.url);
+    var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+    offerDownload(blob, baseName(file) + '-' + w + 'x' + h + '.jpg',
+                  'image');
+  }
+
+  async function toolCollage(box) {
+    var files = needFile(box);
+    if (files.length < 2) throw new Error('Choose at least 2 photos.');
+    var cols = parseInt(box.querySelector('.nt-cols').value, 10);
+    var rows = Math.ceil(files.length / cols);
+    var cell = 600, gap = 12;
+    var canvas = document.createElement('canvas');
+    canvas.width = cols * cell + gap * (cols + 1);
+    canvas.height = rows * cell + gap * (rows + 1);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (var i = 0; i < files.length; i++) {
+      var got = await loadImage(files[i]);
+      var cx = gap + (i % cols) * (cell + gap);
+      var cy = gap + Math.floor(i / cols) * (cell + gap);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cx, cy, cell, cell);
+      ctx.clip();
+      ctx.translate(cx, cy);
+      drawCover(ctx, got.img, cell, cell);
+      ctx.restore();
+      URL.revokeObjectURL(got.url);
+    }
+    var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+    offerDownload(blob, 'qgrab-collage.jpg', 'image');
+  }
+
+  async function toolWatermark(box) {
+    var file = needFile(box)[0];
+    var text = box.querySelector('.nt-text').value.trim() || 'QGrab';
+    var opacity = parseInt(box.querySelector('.nt-quality').value, 10) / 100;
+    var pos = box.querySelector('.nt-pos').value;
+    var got = await loadImage(file);
+    var img = got.img;
+    var canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(got.url);
+    var size = Math.max(18, Math.round(canvas.width / 18));
+    ctx.font = '800 ' + size + 'px Arial, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,' + opacity + ')';
+    ctx.strokeStyle = 'rgba(0,0,0,' + (opacity * 0.55) + ')';
+    ctx.lineWidth = Math.max(1, size / 14);
+    var pad = Math.round(size * 0.7);
+    function stamp(x, y, align) {
+      ctx.textAlign = align;
+      ctx.strokeText(text, x, y);
+      ctx.fillText(text, x, y);
+    }
+    ctx.textBaseline = 'alphabetic';
+    if (pos === 'br') stamp(canvas.width - pad, canvas.height - pad, 'right');
+    else if (pos === 'bl') stamp(pad, canvas.height - pad, 'left');
+    else if (pos === 'center') {
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(-0.35);
+      stamp(0, size / 3, 'center');
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.rotate(-0.35);
+      var stepX = ctx.measureText(text).width + size * 2.4;
+      var stepY = size * 3.2;
+      for (var yy = -canvas.height; yy < canvas.height * 1.6; yy += stepY) {
+        for (var xx = -canvas.width; xx < canvas.width * 1.6; xx += stepX) {
+          stamp(xx, yy, 'left');
+        }
+      }
+      ctx.restore();
+    }
+    var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+    offerDownload(blob, baseName(file) + '-watermarked.jpg', 'image');
+  }
+
+  async function toolMeme(box) {
+    var file = needFile(box)[0];
+    var top = box.querySelector('.nt-top').value.trim().toUpperCase();
+    var bottom = box.querySelector('.nt-bottom').value.trim().toUpperCase();
+    if (!top && !bottom) throw new Error('Write top or bottom text first.');
+    var got = await loadImage(file);
+    var img = got.img;
+    var canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(got.url);
+    function memeText(text, y, baseline) {
+      var size = Math.round(canvas.width / 9);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = baseline;
+      do {
+        ctx.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif';
+        size -= 4;
+      } while (ctx.measureText(text).width > canvas.width * 0.94 && size > 14);
+      ctx.lineWidth = Math.max(2, size / 9);
+      ctx.strokeStyle = '#000';
+      ctx.fillStyle = '#fff';
+      ctx.strokeText(text, canvas.width / 2, y);
+      ctx.fillText(text, canvas.width / 2, y);
+    }
+    if (top) memeText(top, canvas.height * 0.03, 'top');
+    if (bottom) memeText(bottom, canvas.height * 0.97, 'bottom');
+    var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+    offerDownload(blob, baseName(file) + '-meme.jpg', 'image');
+  }
+
+  /* ---------- PDF tools ---------- */
+  var pdfLibReady = null;
+  function ensurePdfLib() {
+    if (window.PDFLib) return Promise.resolve();
+    if (!pdfLibReady) {
+      pdfLibReady = loadScript('/static/bundled/pdf-lib.min.js')
+        .catch(function () {
+          return loadScript(
+            'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');
+        });
+    }
+    return pdfLibReady;
+  }
+  function parsePages(text, total) {
+    var out = [];
+    text.split(',').forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      var m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (m) {
+        for (var i = +m[1]; i <= +m[2]; i++) out.push(i - 1);
+      } else if (/^\d+$/.test(part)) out.push(+part - 1);
+    });
+    return out.filter(function (i) { return i >= 0 && i < total; });
+  }
+  async function toolPdf(box) {
+    var files = needFile(box);
+    var mode = box.querySelector('.nt-mode').value;
+    setStatus('Loading PDF tool…');
+    await ensurePdfLib();
+    var PDFDocument = window.PDFLib.PDFDocument;
+    if (mode === 'merge') {
+      if (files.length < 2) throw new Error('Choose at least 2 PDFs to merge.');
+      var merged = await PDFDocument.create();
+      for (var i = 0; i < files.length; i++) {
+        var src = await PDFDocument.load(await files[i].arrayBuffer());
+        var pages = await merged.copyPages(src, src.getPageIndices());
+        pages.forEach(function (p) { merged.addPage(p); });
+      }
+      var bytes = await merged.save();
+      offerDownload(new Blob([bytes], { type: 'application/pdf' }),
+                    'qgrab-merged.pdf');
+      return;
+    }
+    var doc = await PDFDocument.load(await files[0].arrayBuffer());
+    if (mode === 'split') {
+      var wanted = box.querySelector('.nt-pages-input').value.trim();
+      var idx = wanted
+        ? parsePages(wanted, doc.getPageCount())
+        : doc.getPageIndices();
+      if (!idx.length) throw new Error('Those pages were not found in this PDF.');
+      var out = await PDFDocument.create();
+      var copied = await out.copyPages(doc, idx);
+      copied.forEach(function (p) { out.addPage(p); });
+      var sbytes = await out.save();
+      offerDownload(new Blob([sbytes], { type: 'application/pdf' }),
+                    baseName(files[0]) + '-pages.pdf');
+      return;
+    }
+    /* compress: re-save with object streams, strip metadata */
+    doc.setTitle(''); doc.setAuthor(''); doc.setSubject('');
+    doc.setKeywords([]); doc.setProducer('QGrab'); doc.setCreator('QGrab');
+    var cbytes = await doc.save({ useObjectStreams: true });
+    offerDownload(new Blob([cbytes], { type: 'application/pdf' }),
+                  baseName(files[0]) + '-compressed.pdf');
+  }
+
+  var pdfJsReady = null;
+  function ensurePdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    if (!pdfJsReady) {
+      pdfJsReady = loadScript('/static/bundled/pdf.min.js')
+        .then(function () {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            '/static/bundled/pdf.worker.min.js';
+        })
+        .catch(function () {
+          return loadScript(
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+          ).then(function () {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          });
+        });
+    }
+    return pdfJsReady;
+  }
+  async function toolPdfToJpg(box) {
+    var file = needFile(box)[0];
+    setStatus('Loading PDF tool…');
+    await ensurePdfJs();
+    var pdf = await window.pdfjsLib.getDocument(
+      { data: await file.arrayBuffer() }).promise;
+    var wrap = box.querySelector('.nt-pages');
+    wrap.innerHTML = '';
+    for (var n = 1; n <= pdf.numPages; n++) {
+      setStatus('Converting page ' + n + ' of ' + pdf.numPages + '…');
+      var page = await pdf.getPage(n);
+      var viewport = page.getViewport({ scale: 2 });
+      var canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+      var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+      var url = URL.createObjectURL(blob);
+      var fig = document.createElement('figure');
+      var img = document.createElement('img');
+      img.src = url; img.alt = 'Page ' + n;
+      var a = document.createElement('a');
+      a.href = url;
+      a.setAttribute('download', baseName(file) + '-page-' + n + '.jpg');
+      a.textContent = 'Download Page ' + n;
+      fig.appendChild(img); fig.appendChild(a);
+      wrap.appendChild(fig);
+    }
+    setStatus('Done. ' + pdf.numPages + ' page(s) ready below.');
+  }
+
+  /* ---------- video tools ---------- */
+  function recordVideo(file, opts) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var video = document.createElement('video');
+      video.src = url;
+      video.muted = false;
+      video.playsInline = true;
+      video.crossOrigin = 'anonymous';
+      video.onloadedmetadata = function () {
+        var start = opts.start || 0;
+        var end = opts.end || video.duration;
+        if (end <= start) {
+          URL.revokeObjectURL(url);
+          reject(new Error('End time must be after start time.'));
+          return;
+        }
+        var vw = video.videoWidth, vh = video.videoHeight;
+        if (opts.maxWidth && vw > opts.maxWidth) {
+          vh = Math.round(vh * opts.maxWidth / vw);
+          vw = opts.maxWidth;
+        }
+        vw = Math.max(2, vw - (vw % 2));
+        vh = Math.max(2, vh - (vh % 2));
+        var canvas = document.createElement('canvas');
+        canvas.width = vw; canvas.height = vh;
+        var ctx = canvas.getContext('2d');
+        var stream = canvas.captureStream(30);
+        try {
+          var vs = video.captureStream ? video.captureStream() : null;
+          if (vs) {
+            vs.getAudioTracks().forEach(function (t) {
+              stream.addTrack(t);
+            });
+          }
+        } catch (e) {}
+        var mime = '';
+        ['video/mp4', 'video/webm;codecs=vp9,opus',
+         'video/webm'].forEach(function (m) {
+          if (!mime && window.MediaRecorder &&
+              MediaRecorder.isTypeSupported(m)) mime = m;
+        });
+        if (!window.MediaRecorder) {
+          URL.revokeObjectURL(url);
+          reject(new Error('This browser cannot process video. Try Chrome.'));
+          return;
+        }
+        var rec = new MediaRecorder(stream, {
+          mimeType: mime || undefined,
+          videoBitsPerSecond: opts.bitrate || 2500000
+        });
+        var chunks = [];
+        rec.ondataavailable = function (e) {
+          if (e.data && e.data.size) chunks.push(e.data);
+        };
+        var raf = null;
+        function draw() {
+          ctx.drawImage(video, 0, 0, vw, vh);
+          if (!video.paused && !video.ended) {
+            raf = requestAnimationFrame(draw);
+          }
+        }
+        rec.onstop = function () {
+          if (raf) cancelAnimationFrame(raf);
+          video.pause();
+          URL.revokeObjectURL(url);
+          var type = mime && mime.indexOf('mp4') > -1
+            ? 'video/mp4' : 'video/webm';
+          resolve({ blob: new Blob(chunks, { type: type }),
+                    ext: type === 'video/mp4' ? 'mp4' : 'webm' });
+        };
+        video.currentTime = start;
+        video.onseeked = function () {
+          rec.start(250);
+          video.play().then(draw).catch(function (err) {
+            try { rec.stop(); } catch (e) {}
+            reject(err);
+          });
+          var check = setInterval(function () {
+            setStatus('Working… ' +
+              Math.min(100, Math.round(
+                (video.currentTime - start) / (end - start) * 100)) + '%');
+            if (video.currentTime >= end || video.ended) {
+              clearInterval(check);
+              if (rec.state !== 'inactive') rec.stop();
+            }
+          }, 250);
+        };
+      };
+      video.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('That video could not be opened.'));
+      };
+    });
+  }
+  async function toolVideoCompressor(box) {
+    var file = needFile(box)[0];
+    var maxWidth = parseInt(box.querySelector('.nt-vsize').value, 10);
+    var bitrate = maxWidth <= 640 ? 800000
+      : maxWidth <= 854 ? 1400000 : 2500000;
+    var out = await recordVideo(file,
+      { maxWidth: maxWidth, bitrate: bitrate });
+    offerDownload(out.blob,
+      baseName(file) + '-compressed.' + out.ext, 'video');
+  }
+  async function toolVideoTrimmer(box) {
+    var file = needFile(box)[0];
+    var start = parseFloat(box.querySelector('.nt-start').value) || 0;
+    var end = parseFloat(box.querySelector('.nt-end').value) || 0;
+    var out = await recordVideo(file, { start: start, end: end });
+    offerDownload(out.blob, baseName(file) + '-trimmed.' + out.ext,
+                  'video');
+  }
+
+  /* ---------- transcript ---------- */
+  async function toolTranscript(box) {
+    var url = box.querySelector('.nt-url').value.trim();
+    if (!url) throw new Error('Paste a YouTube link first.');
+    var lang = box.querySelector('.nt-lang').value;
+    var format = box.querySelector('.nt-tformat').value;
+    setStatus('Fetching transcript… this can take a little while.');
+    var resp = await fetch('/api/transcript-download?url=' +
+      encodeURIComponent(url) + '&lang=' + encodeURIComponent(lang) +
+      '&format=' + encodeURIComponent(format));
+    if (!resp.ok) {
+      var msg = 'No captions found for that video in this language.';
+      try {
+        var j = await resp.json();
+        if (j && j.error) msg = j.error;
+      } catch (e) {}
+      throw new Error(msg);
+    }
+    var blob = await resp.blob();
+    offerDownload(blob, 'transcript.' + format);
+  }
+
+  /* ---------- audio converter ---------- */
+  function encodeWav(buffer) {
+    var ch = Math.min(2, buffer.numberOfChannels);
+    var rate = buffer.sampleRate;
+    var len = buffer.length * ch * 2 + 44;
+    var ab = new ArrayBuffer(len);
+    var v = new DataView(ab);
+    function wstr(off, s) {
+      for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i));
+    }
+    wstr(0, 'RIFF'); v.setUint32(4, len - 8, true); wstr(8, 'WAVE');
+    wstr(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+    v.setUint32(24, rate, true);
+    v.setUint32(28, rate * ch * 2, true);
+    v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true);
+    wstr(36, 'data'); v.setUint32(40, len - 44, true);
+    var chans = [];
+    for (var c = 0; c < ch; c++) chans.push(buffer.getChannelData(c));
+    var off = 44;
+    for (var i = 0; i < buffer.length; i++) {
+      for (var c2 = 0; c2 < ch; c2++) {
+        var s = Math.max(-1, Math.min(1, chans[c2][i]));
+        v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        off += 2;
+      }
+    }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+  async function toolAudioConverter(box) {
+    var file = needFile(box)[0];
+    var format = box.querySelector('.nt-aformat').value;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('This browser cannot convert audio.');
+    var ctx = new AC();
+    var buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    if (format === 'wav') {
+      offerDownload(encodeWav(buffer), baseName(file) + '.wav', 'audio');
+      ctx.close();
+      return;
+    }
+    /* WebM/Opus via MediaRecorder on a buffer source. */
+    var dest = ctx.createMediaStreamDestination();
+    var src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(dest);
+    var mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+      ? 'audio/webm;codecs=opus' : 'audio/webm';
+    var rec = new MediaRecorder(dest.stream, { mimeType: mime });
+    var chunks = [];
+    rec.ondataavailable = function (e) {
+      if (e.data && e.data.size) chunks.push(e.data);
+    };
+    await new Promise(function (resolve) {
+      rec.onstop = resolve;
+      src.onended = function () {
+        setTimeout(function () {
+          if (rec.state !== 'inactive') rec.stop();
+        }, 150);
+      };
+      rec.start(250);
+      src.start();
+    });
+    ctx.close();
+    offerDownload(new Blob(chunks, { type: 'audio/webm' }),
+                  baseName(file) + '.webm', 'audio');
+  }
+
+  var handlers = {
+    'image-compressor': toolImageCompressor,
+    'image-converter': toolImageConverter,
+    'background-remover': toolBackgroundRemover,
+    'social-image-resizer': toolSocialResizer,
+    'photo-collage': toolCollage,
+    'watermark-maker': toolWatermark,
+    'meme-generator': toolMeme,
+    'pdf-tools': toolPdf,
+    'pdf-to-jpg': toolPdfToJpg,
+    'video-compressor': toolVideoCompressor,
+    'video-trimmer': toolVideoTrimmer,
+    'transcript-downloader': toolTranscript,
+    'audio-converter': toolAudioConverter
+  };
+
+  overlay.querySelectorAll('.nt-tool').forEach(function (box) {
+    var range = box.querySelector('.nt-quality');
+    var val = box.querySelector('.nt-qval');
+    if (range && val) {
+      range.addEventListener('input', function () {
+        val.textContent = range.value;
+      });
+    }
+    var go = box.querySelector('.nt-go');
+    go.addEventListener('click', async function () {
+      clearResult();
+      var pages = box.querySelector('.nt-pages');
+      if (pages) pages.innerHTML = '';
+      go.disabled = true;
+      setStatus('Working…');
+      try {
+        await handlers[box.dataset.tool](box);
+      } catch (err) {
+        setStatus(err && err.message ? err.message
+          : 'Something went wrong. Please try again.', true);
+      } finally {
+        go.disabled = false;
+      }
+    });
+  });
+
+  function openTool(slug, name, desc) {
+    var found = false;
+    overlay.querySelectorAll('.nt-tool').forEach(function (box) {
+      var on = box.dataset.tool === slug;
+      box.classList.toggle('on', on);
+      if (on) found = true;
+    });
+    if (!found) return false;
+    titleEl.textContent = name || 'Tool';
+    subEl.textContent = desc || '';
+    clearResult();
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    return true;
+  }
+  function closeTool() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  window.qgrabOpenNewTool = openTool;
+  overlay.querySelector('.nt-close').addEventListener('click', closeTool);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeTool();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeTool();
+  });
+  document.querySelectorAll('[data-newtool]').forEach(function (card) {
+    card.addEventListener('click', function (e) {
+      e.preventDefault();
+      openTool(card.dataset.newtool, card.dataset.name, card.dataset.desc);
+    });
+  });
+  /* Deep link: /all-tools?tool=image-compressor */
+  try {
+    var want = new URLSearchParams(location.search).get('tool');
+    if (want) {
+      var card = document.querySelector(
+        '[data-newtool="' + want + '"]');
+      if (card) openTool(want, card.dataset.name, card.dataset.desc);
+    }
+  } catch (e) {}
+})();
+</script>

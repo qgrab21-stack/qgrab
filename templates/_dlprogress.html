@@ -51,7 +51,7 @@
       '.qgDlPause:active{transform:scale(.97)}',
       '.qgDlGraphWrap{position:relative!important;margin-top:9px!important;border:1px solid #dbe4d8!important;border-radius:10px!important;background:#ffffff!important;overflow:hidden!important}',
       '.qgDlGraph{display:block!important;width:100%!important;height:56px!important}',
-      '.qgDlGraphSpeed{position:absolute!important;right:8px!important;top:8px!important;transform:none!important;font-size:11.5px!important;font-weight:700!important;color:#166534!important;background:rgba(255,255,255,.88)!important;border:1px solid #cdeeda!important;border-radius:999px!important;padding:2px 9px!important;pointer-events:none!important;white-space:nowrap!important}',
+      '.qgDlGraphSpeed{position:absolute!important;right:8px!important;top:8px!important;transform:none!important;font-size:11.5px!important;font-weight:700!important;color:#166534!important;background:#ffffff!important;border:1px solid #cdeeda!important;border-radius:999px!important;padding:2px 9px!important;pointer-events:none!important;white-space:nowrap!important}',
       '.qgDlDetails{margin-top:10px!important;font-size:12.5px!important;line-height:1.55!important;color:#334155!important;background:#f7f9fd!important;border:1px solid #e6ecf7!important;border-radius:10px!important;padding:9px 12px!important}',
       '.qgDlDetail{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
       '.qgDlDetail b{font-weight:400!important}',
@@ -71,7 +71,7 @@
       '.qgDlBar.qg-less .qgDlMini{display:block!important}',
       '.qgDlBar.qg-less .qgDlHead{display:none!important}'+
       '.qgDlBar.qg-less .qgDlAction{font-size:12.5px!important;margin-bottom:9px!important}'+
-      '@keyframes qgDlExpand{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'+
+      '@keyframes qgDlExpand{from{transform:translateY(-4px)}to{transform:none}}'+
       '.qgDlBar:not(.qg-less) .qgDlGraphWrap,.qgDlBar:not(.qg-less) .qgDlDetails{animation:qgDlExpand .3s ease!important}'+
       '.qgDlBar.qg-less .qgDlMini{animation:qgDlExpand .25s ease!important}',
       '.qgDlMiniRow{display:flex!important;align-items:center!important;gap:8px!important}',
@@ -101,24 +101,50 @@
       'html[data-theme="eyecare"] .qgDlSource,html[data-theme="eyecare"] .qgDlHist{color:#92400e!important}',
       'html[data-theme="eyecare"] .qgDlPause{background:#fffaf0!important;color:#3b332a!important;border-color:#cbbd9d!important}',
       'html[data-theme="eyecare"] .qgDlGraphWrap{background:#fffaf0!important;border-color:#cbbd9d!important}',
-      'html[data-theme="eyecare"] .qgDlGraphSpeed{color:#166534!important;background:rgba(255,250,240,.9)!important;border-color:#cbbd9d!important}',
+      'html[data-theme="eyecare"] .qgDlGraphSpeed{color:#166534!important;background:#fffaf0!important;border-color:#cbbd9d!important}',
       'html[data-theme="dark"] .qgDlTitlebar{background:linear-gradient(90deg,#132341,#1d2150)!important}',
       'html[data-theme="dark"] .qgDlDetails{background:#101f3d!important;border-color:#24365c!important}',
       'html[data-theme="dark"] .qgDlDetailsToggle{background:#1c2f57!important;border-color:#35507f!important;color:#93c5fd!important}',
-      'html[data-theme="dark"] .qgDlGraphSpeed{color:#86efac!important;background:rgba(11,22,44,.88)!important;border-color:#1e4d33!important}',
+      'html[data-theme="dark"] .qgDlGraphSpeed{color:#86efac!important;background:#0b162c!important;border-color:#1e4d33!important}',
       'html[data-theme="dark"] .qgDlMiniSpeed{color:#86efac!important}',
       'html[data-theme="eyecare"] .qgDlTitlebar{background:linear-gradient(90deg,#f6ecd7,#f3e3c8)!important}',
       'html[data-theme="eyecare"] .qgDlDetails{background:#fbf2df!important;border-color:#e3d3ae!important}',
       'html[data-theme="eyecare"] .qgDlDetailsToggle{background:#f3e7cf!important;border-color:#cbbd9d!important;color:#92400e!important}',
-      'html[data-theme="eyecare"] .qgDlDetailsToggle i{background:transparent!important;color:#92400e!important}'
+      'html[data-theme="eyecare"] .qgDlDetailsToggle i{background:transparent!important;color:#92400e!important}',
+      /* Build .100 owner fix: strip bilkul solid, peeche ka text kabhi na dikhe */
+      '.qgDlBar,.qgDlBody,.qgDlTitlebar,.qgDlDetails,.qgDlGraphWrap{opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important}',
+      '.qgDlBar{background:#ffffff!important;background-color:#ffffff!important}',
+      'html[data-theme="dark"] .qgDlBar,html[data-theme="dark"] .qgDlBody{background:#0f1b33!important;background-color:#0f1b33!important}',
+      'html[data-theme="eyecare"] .qgDlBar,html[data-theme="eyecare"] .qgDlBody{background:#fdf6e9!important;background-color:#fdf6e9!important}',
+      '.qgDlMiniSize{font-size:12px!important;font-weight:700!important;color:#334155!important;margin-top:3px!important}',
+      'html[data-theme="dark"] .qgDlMiniSize{color:#c7d6f2!important}',
+      'html[data-theme="eyecare"] .qgDlMiniSize{color:#5c5042!important}',
+      /* Auto-minimize (1 minute): sirf chhota indicator, click par wapas bara */
+      '.qgDlBar.qg-min{width:230px!important;max-width:calc(100vw - 24px)!important;cursor:pointer!important}',
+      '.qgDlBar.qg-min .qgDlBody{display:none!important}',
+      '.qgDlBar.qg-min .qgDlTitlebar{border-bottom:0!important;cursor:pointer!important}',
+      '.qgDlMinBtn{font-size:15px!important}',
+      /* _themehead light/eyecare mein saare div transparent kar deta hai
+         (html[data-theme] body div) — strip ke liye zyada specific
+         solid rules, warna Light mein patti transparent ho jati hai */
+      'html[data-theme="light"] body #qgDlStack .qgDlBar,html[data-theme="light"] body #qgDlStack .qgDlBody{background:#ffffff!important;background-color:#ffffff!important}',
+      'html[data-theme="light"] body #qgDlStack .qgDlTitlebar{background:linear-gradient(90deg,#eef4ff,#f4efff)!important;background-color:#eef4ff!important}',
+      'html[data-theme="light"] body #qgDlStack .qgDlDetails{background:#f7f9fd!important;background-color:#f7f9fd!important}',
+      'html[data-theme="light"] body #qgDlStack .qgDlGraphWrap,html[data-theme="light"] body #qgDlStack .qgDlGraphSpeed{background:#ffffff!important;background-color:#ffffff!important}',
+      'html[data-theme="light"] body #qgDlStack .qgDlMiniBar{background:#e8edf5!important;background-color:#e8edf5!important}',
+      'html[data-theme="light"] body #qgDlStack .qgDlMiniFill{background:linear-gradient(90deg,#22c55e,#16a34a)!important;background-color:#22c55e!important}',
+      'html[data-theme="eyecare"] body #qgDlStack .qgDlBar,html[data-theme="eyecare"] body #qgDlStack .qgDlBody{background:#fdf6e9!important;background-color:#fdf6e9!important}',
+      'html[data-theme="eyecare"] body #qgDlStack .qgDlMiniFill{background:linear-gradient(90deg,#22c55e,#16a34a)!important;background-color:#22c55e!important}',
+      'html[data-theme="dark"] body #qgDlStack .qgDlBar,html[data-theme="dark"] body #qgDlStack .qgDlBody{background:#0f1b33!important;background-color:#0f1b33!important}',
+      'html[data-theme="dark"] body #qgDlStack .qgDlMiniFill{background:linear-gradient(90deg,#22c55e,#16a34a)!important;background-color:#22c55e!important}'
     ].join('');
     document.head.appendChild(st);
   }
 
   function fmtSize(b) {
-    if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+    if (b >= 1073741824) return (b / 1073741824).toFixed(1) + ' GB';
     if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
-    if (b >= 1024) return Math.round(b / 1024) + ' KB';
+    if (b >= 1024) return (b / 1024).toFixed(1) + ' KB';
     return Math.round(b) + ' B';
   }
   function fmtSpeed(bps) {
@@ -234,8 +260,11 @@
        hisaab se bharta hai, neeche Estimated time remaining.
        Bari halat mein poora dialog (graph + details). */
     d.winTitle.textContent = d.done ? 'Download complete' :
-      (d.total ? (d.paused ? 'Paused • ' : '') + pct + '% complete' :
-        (d.paused ? 'Paused' : 'Working, Please wait...'));
+      (d.minimized ?
+        (d.total ? pct + '% • ' + fmtSize(d.got) + ' of ' + fmtSize(d.total) :
+          'Downloading…') :
+        (d.total ? (d.paused ? 'Paused • ' : '') + pct + '% complete' :
+          (d.paused ? 'Paused' : 'Working, Please wait...')));
     d.miniFill.style.width = (d.done ? 100 : pct) + '%';
     d.miniFill.classList.toggle('qg-indet',
       !d.done && !d.paused && !d.total);
@@ -252,6 +281,9 @@
       d.paused ? 'Resume download' : 'Pause download');
     d.miniSpeed.textContent = (d.paused || d.done || !d.started) ? '' :
       fmtSpeed(d.speed);
+    d.miniSize.textContent = d.total ?
+      fmtSize(d.got) + ' of ' + fmtSize(d.total) + ' • ' + pct + '%' :
+      (d.got ? fmtSize(d.got) + ' downloaded' : 'Connecting…');
     d.actionVerb.textContent = d.done ? 'Downloaded ' :
       (d.paused ? 'Paused ' :
         (!d.started ? (d.got ? 'Resuming ' : 'Connecting to download ') :
@@ -440,7 +472,7 @@
         }
         /* Pehla byte hi nahi aaya: purana direct-download rasta. */
         d.done = true;
-        clearInterval(d.timer);
+        clearInterval(d.timer); clearTimeout(d.autoMinTimer);
         publish(d, 'direct');
         d.done = true;
         d.note = 'Direct download started in your browser.';
@@ -454,7 +486,7 @@
       }
     }
     d.done = true;
-    clearInterval(d.timer);
+    clearInterval(d.timer); clearTimeout(d.autoMinTimer);
     if (!d.total) d.total = d.got;
     var blob = new Blob(d.chunks,
       d.contentType ? { type: d.contentType } : undefined);
@@ -478,7 +510,7 @@
     d.cancelled = true;
     d.paused = false;
     d.speed = 0;
-    clearInterval(d.timer);
+    clearInterval(d.timer); clearTimeout(d.autoMinTimer);
     if (d.controller) { try { d.controller.abort(); } catch (e) {} }
     if (d.resumeWaiter) { var w = d.resumeWaiter; d.resumeWaiter = null; w(); }
     publish(d, 'cancelled');
@@ -522,6 +554,7 @@
     bar.innerHTML =
       '<div class="qgDlTitlebar"><span class="qgDlWinIcon">⬇</span>' +
       '<div class="qgDlWinTitle">Downloading…</div>' +
+      '<button type="button" class="qgDlWinBtn qgDlMinBtn" title="Minimize" aria-label="Minimize download strip">—</button>' +
       '<button type="button" class="qgDlWinBtn qgDlClose" title="Cancel download" aria-label="Cancel download">✕</button></div>' +
       '<div class="qgDlBody">' +
       '<div class="qgDlAction"><span class="qgDlVerb"></span>' +
@@ -533,7 +566,8 @@
       '<div class="qgDlMiniBar"><div class="qgDlMiniFill"></div></div>' +
       '<button type="button" class="qgDlMiniPause" title="Pause" aria-label="Pause download">⏸</button></div>' +
       '<div class="qgDlMiniMeta"><div class="qgDlMiniEta">Estimated time remaining: Calculating…</div>' +
-      '<div class="qgDlMiniSpeed"></div></div></div>' +
+      '<div class="qgDlMiniSpeed"></div></div>' +
+      '<div class="qgDlMiniSize"></div></div>' +
       '<div class="qgDlGraphWrap"><canvas class="qgDlGraph" width="920" height="190"></canvas>' +
       '<div class="qgDlGraphSpeed">Speed: 0 B/s</div></div>' +
       '<div class="qgDlDetails">' +
@@ -546,8 +580,7 @@
       '<div class="qgDlFooter">' +
       '<button type="button" class="qgDlDetailsToggle" aria-expanded="false">' +
       '<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg></i><span>More details</span></button>' +
-      '<a class="qgDlHist" href="/download-history" target="_blank" ' +
-      'rel="noopener">Download History ↗</a></div></div>';
+      '<a class="qgDlHist" href="/download-history">Download History →</a></div></div>';
     stack.appendChild(bar);
 
     var d = {
@@ -570,10 +603,13 @@
       detailsToggle: bar.querySelector('.qgDlDetailsToggle'),
       detailsToggleText: bar.querySelector('.qgDlDetailsToggle span'),
       closeBtn: bar.querySelector('.qgDlClose'),
+      minBtn: bar.querySelector('.qgDlMinBtn'),
+      titlebar: bar.querySelector('.qgDlTitlebar'),
       pauseBtn: bar.querySelector('.qgDlPause'),
       miniFill: bar.querySelector('.qgDlMiniFill'),
       miniEta: bar.querySelector('.qgDlMiniEta'),
       miniSpeed: bar.querySelector('.qgDlMiniSpeed'),
+      miniSize: bar.querySelector('.qgDlMiniSize'),
       miniPauseBtn: bar.querySelector('.qgDlMiniPause'),
       id: 'dl-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
       url: dlUrl, formatId: dlFormatId,
@@ -609,8 +645,39 @@
       d.detailsOpen = !d.detailsOpen;
       render(d);
     });
-    d.closeBtn.addEventListener('click', function () {
+    d.closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
       cancelDownload(d);
+    });
+    /* Minimize: chhota indicator reh jata hai, download chalta
+       rehta hai; indicator par click = wapas bara. Download
+       start ke 1 minute baad khud minimize (owner order .100). */
+    function setMinimized(min) {
+      d.minimized = min;
+      bar.classList.toggle('qg-min', min);
+      d.minBtn.textContent = min ? '▢' : '—';
+      d.minBtn.title = min ? 'Restore' : 'Minimize';
+      render(d);
+    }
+    d.setMinimized = setMinimized;
+    d.minBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setMinimized(!d.minimized);
+    });
+    d.titlebar.addEventListener('click', function () {
+      if (d.minimized) setMinimized(false);
+    });
+    d.autoMinTimer = setTimeout(function () {
+      if (!d.done && !d.cancelled) setMinimized(true);
+    }, 60000);
+    /* Download History: strip hide karke usi tab mein history
+       page par jao (owner order .100). */
+    var histLink = bar.querySelector('.qgDlHist');
+    if (histLink) histLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      bar.style.display = 'none';
+      publish(d, d.paused ? 'paused' : 'downloading');
+      location.href = '/download-history';
     });
     registry[key] = d;
     render(d);

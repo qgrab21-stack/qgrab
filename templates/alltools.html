@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator Hub — QGrab</title>
+<meta name="description" content="Every free QGrab tool in one place — AI, video, audio, image, PDF and text tools, organized by category.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="{{ site_url }}/all-tools">
+{% for h in hreflangs %}<link rel="alternate" hreflang="{{ h.code }}" href="{{ h.url }}">
+{% endfor %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="QGrab">
+<meta property="og:title" content="Creator Hub — QGrab">
+<meta property="og:description" content="Every free QGrab tool in one place — AI, video, audio, image, PDF and text tools, organized by category.">
+<meta property="og:url" content="{{ site_url }}/all-tools">
+<meta property="og:image" content="{{ site_url }}/static/icons/qgrab-share-card.png?v=20261225">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Creator Hub — QGrab">
+<meta name="twitter:description" content="Every free QGrab tool in one place — AI, video, audio, image, PDF and text tools, organized by category.">
+<meta name="twitter:image" content="{{ site_url }}/static/icons/qgrab-share-card.png?v=20261225">
+<link rel="manifest" href="/static/manifest.webmanifest?v=20261225d">
+{% include "_themehead.html" %}
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icons/qgrab-icon-192-20261225.png">
+<link rel="apple-touch-icon" href="/static/icons/qgrab-apple-touch-20261225.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QGrab">
+<style>
+  :root{
+    --bg:#212121; --bg2:#2a2a2a; --card:#2e2e2e; --line:#424242;
+    --text:#ececec; --muted:#b8b8b8; --accent:#ff4d5e; --accent2:#ff8a5c;
+    --ok:#2fbf71;
+    --header-bg:rgba(14,16,19,.92); --err-bg:#3a1620; --err-line:#6e2434;
+    --err-text:#ffb3bc; --star:#ffb400; --star-off:#3a4254;
+    --sheen1:rgba(255,255,255,.05); --sheen2:rgba(255,255,255,.012);
+    --sh-soft:rgba(0,0,0,.26); --sh-strong:rgba(0,0,0,.4);
+    --faint:#5f6b80; --faint2:#48536a; --ad-line:#3a4254;
+    color-scheme:dark;
+  }
+  html[data-theme="light"]{
+    --bg:#ffffff; --bg2:#f1f3f7; --card:#f8f9fb; --line:#e0e5ee;
+    --text:#131720; --muted:#5a6474; --accent:#dd2a42; --accent2:#e85a30;
+    --ok:#1c9d57;
+    --header-bg:rgba(255,255,255,.92); --err-bg:#fdeeee; --err-line:#f1b3bc;
+    --err-text:#9c1c30; --star:#f59e0b; --star-off:#d9dfe9;
+    --sheen1:rgba(15,23,42,.04); --sheen2:rgba(15,23,42,.015);
+    --sh-soft:rgba(16,24,40,.08); --sh-strong:rgba(16,24,40,.16);
+    --faint:#8b95a7; --faint2:#a6aebc; --ad-line:#c9d2df;
+    color-scheme:light;
+  }
+  html[data-theme="eyecare"]{
+    --bg:#f7ead1; --bg2:#f1dfc0; --card:#fdf6e9; --line:#e3d0ab;
+    --text:#3d2f1d; --muted:#7a6748; --accent:#c2410c; --accent2:#b45309;
+    --ok:#1c7d4d;
+    --header-bg:rgba(247,234,209,.92); --err-bg:#fbe9e7; --err-line:#eec5bd;
+    --err-text:#8c2b1d; --star:#d97706; --star-off:#e7d7b8;
+    --sheen1:rgba(120,72,20,.05); --sheen2:rgba(120,72,20,.02);
+    --sh-soft:rgba(101,67,20,.12); --sh-strong:rgba(101,67,20,.22);
+    --faint:#a68d64; --faint2:#bfa87e; --ad-line:#dcc493;
+    color-scheme:light;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:860px;margin:0 auto;padding:0 16px}
+
+  /* header */
+  header{position:sticky;top:0;background:var(--header-bg);backdrop-filter:blur(8px);
+         border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;
+       min-height:58px;column-gap:16px;row-gap:6px;flex-wrap:wrap;
+       padding-top:5px;padding-bottom:5px}
+  .logo{display:flex;align-items:center;gap:9px;font-size:1.35rem;font-weight:800;letter-spacing:-.5px;color:var(--text)}
+  .logo img{width:34px;height:34px;border-radius:9px;display:block}
+  .logo .wm{white-space:nowrap}
+  .logo .wm>span{color:var(--accent)}
+  .nav nav a{color:var(--muted);margin-left:18px;font-size:.95rem}
+  .nav nav a:hover{color:var(--text)}
+
+  /* hero */
+  .hero{text-align:center;padding:40px 0 10px}
+  .hero h1{font-size:1.9rem;line-height:1.2;font-weight:800;letter-spacing:-.5px}
+  .hero h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));
+                 -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);margin:12px auto 0;max-width:560px}
+  .grab{background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:16px;margin-top:24px;box-shadow:0 12px 34px var(--sh-strong)}
+  .grab-row{display:flex;gap:10px}
+  .grab input{flex:1;min-width:0;background:var(--bg);border:1.5px solid var(--line);
+    border-radius:10px;color:var(--text);font-size:1rem;padding:14px 14px;outline:none}
+  .grab input:focus{border-color:var(--accent)}
+  .btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0;
+    border-radius:10px;font-size:1rem;font-weight:700;padding:14px 22px;cursor:pointer;white-space:nowrap}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .hint{color:var(--muted);font-size:.85rem;margin-top:10px;text-align:left}
+  @media (max-width:560px){ .grab-row{flex-direction:column} .btn{width:100%} .hero h1{font-size:1.55rem} }
+
+  /* result */
+  #result{display:none;margin-top:20px;background:var(--card);border:1px solid var(--line);
+          border-radius:16px;padding:16px;text-align:left}
+  .vid-head{display:flex;gap:14px}
+  .vid-head img{width:150px;max-width:40vw;border-radius:10px;object-fit:cover;aspect-ratio:16/9;background:#000}
+  .vid-head h2{font-size:1.02rem;line-height:1.35}
+  .meta{color:var(--muted);font-size:.85rem;margin-top:5px}
+  .formats{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .fmt{display:flex;align-items:center;justify-content:space-between;gap:10px;
+       background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .fmt .q{font-weight:700}
+  .fmt .d{color:var(--muted);font-size:.82rem}
+  .fmt a{background:var(--ok);color:#fff;font-weight:700;font-size:.9rem;
+         padding:8px 14px;border-radius:8px;white-space:nowrap}
+  #error{display:none;margin-top:16px;background:var(--err-bg);border:1px solid var(--err-line);color:var(--err-text);
+         padding:12px 14px;border-radius:10px;text-align:left;font-size:.95rem}
+  .spinner{display:none;margin:22px auto;width:34px;height:34px;border-radius:50%;
+           border:4px solid var(--line);border-top-color:var(--accent);animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .fmt a.dl-wait{opacity:.65;pointer-events:none}
+  .fmt a .dlspin{display:inline-block;width:12px;height:12px;margin-inline-end:7px;
+       border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;
+       vertical-align:-2px;animation:sp 0.8s linear infinite}
+  #dlStatus{display:none;margin-top:12px;text-align:center;color:var(--muted);
+       font-weight:600;font-size:.95rem}
+
+  /* trust chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+  .chip{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--line);
+        border-radius:999px;padding:7px 13px;font-size:.85rem;font-weight:600}
+  .chip svg{width:16px;height:16px;flex:none;color:var(--accent2)}
+
+  section{padding:44px 0 10px}
+  h2{font-size:1.45rem;font-weight:800;text-align:center;margin-bottom:8px;letter-spacing:-.3px}
+  h2::after{content:"";display:block;width:46px;height:3px;border-radius:3px;
+            background:linear-gradient(90deg,var(--accent),var(--accent2));margin:10px auto 2px}
+  .sub{color:var(--muted);text-align:center;max-width:560px;margin:0 auto 22px}
+  .prose{color:var(--muted);text-align:center;max-width:680px;margin:0 auto;font-size:.98rem}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:640px){ .steps{grid-template-columns:1fr} }
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;
+        box-shadow:0 8px 22px var(--sh-soft);transition:transform .18s ease}
+  .step:hover{transform:translateY(-3px)}
+  .step .n{width:38px;height:38px;margin:0 auto 10px;border-radius:50%;
+           background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+           display:flex;align-items:center;justify-content:center;font-weight:800}
+  .step p{color:var(--muted);font-size:.93rem}
+
+  /* link cards */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media (max-width:640px){ .cards{grid-template-columns:1fr} }
+  .fcard{background:linear-gradient(160deg,var(--sheen1),var(--sheen2));
+         border:1px solid var(--line);border-radius:16px;padding:22px;
+         box-shadow:0 10px 26px var(--sh-soft);transition:transform .18s ease,box-shadow .18s ease}
+  .fcard:hover{transform:translateY(-4px);box-shadow:0 16px 34px var(--sh-strong)}
+  .fcard h3{font-size:1.05rem;margin-bottom:6px}
+  .fcard p{color:var(--muted);font-size:.93rem}
+  .try{display:inline-block;margin-top:12px;font-weight:700}
+
+  /* faq */
+  .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;
+               padding:14px 16px;margin-bottom:10px}
+  .faq summary{cursor:pointer;font-weight:700}
+  .faq p{color:var(--muted);margin-top:8px;font-size:.95rem}
+
+  footer{border-top:1px solid var(--line);margin-top:56px;padding:38px 0 30px;
+         color:var(--muted);font-size:.88rem}
+  .foot-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:26px;text-align:left}
+  @media (max-width:720px){ .foot-grid{grid-template-columns:1fr 1fr} }
+  .foot-col h3{color:var(--text);font-size:.95rem;margin-bottom:11px}
+  .foot-col a{display:block;color:var(--muted);margin:7px 0}
+  .foot-col a:hover{color:var(--text)}
+  .foot-col p{line-height:1.65}
+  .foot-col .flogo{display:flex;align-items:center;gap:9px;font-size:1.2rem;font-weight:800;
+                   letter-spacing:-.5px;color:var(--text);margin-bottom:10px}
+  .foot-col .flogo img{width:30px;height:30px;border-radius:8px;display:block}
+  .foot-col .flogo .wm{white-space:nowrap}
+  .foot-col .flogo .wm>span{color:var(--accent)}
+  .foot-bottom{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;
+               text-align:center;font-size:.82rem;line-height:1.65}
+{% include "_extras.html" %}
+
+</style>
+<style>
+  /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
+  @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
+</style>
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=35">
+<style>/* ===== Professional Tools chhote cards (.105/.106, owner order) =====
+   Reference jaisa card style lekin chhota: animated SVG icon,
+   naam, ek line description. Poora card clickable hai, alag button nahi (.106).
+   Window 4 columns, phone 2 columns. */
+.qm-tools-search{display:flex;align-items:center;gap:8px;max-width:520px;margin:2px auto 12px;padding:9px 14px;border-radius:999px;background:#333;border:1px solid rgba(255,255,255,.14);color:#cbd5e1}
+.qm-tools-search svg{width:17px;height:17px;flex:none}
+.qm-tools-search input{flex:1;min-width:0;background:transparent!important;background-color:transparent!important;border:0!important;outline:0;color:inherit;font-size:13.5px;font-weight:600}
+.qm-tools-none{text-align:center;font-size:13px;font-weight:700;opacity:.75;margin:4px 0 10px}
+/* Show More (.108, owner order): PHONE par pehle 12 cards, WINDOW/PC par pehle 16, device pehchan kar (sirf width nahi),
+   baqi Show More se. Search mein saare matching cards dikhte hain. */
+.qm-tool-pills{gap:10px}
+.qm-tool-pills .qm-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:14px 12px 12px;border-radius:16px;min-height:178px;height:100%}
+.qm-card-ic{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#34344a,#3b3355)!important;color:#a5b4fc!important;border:1px solid rgba(165,180,252,.22);flex:none;box-shadow:0 6px 14px rgba(99,102,241,.18);transition:transform .25s ease,box-shadow .25s ease}
+.qm-card-ic svg{width:30px;height:30px}
+.qm-card-name{font-size:13px;font-weight:800;line-height:1.3}
+.qm-card-desc{font-size:11.5px;font-weight:500;line-height:1.35;opacity:.72}
+.qm-card-btn{align-self:stretch;margin-top:auto;display:block;text-align:center;padding:8px 10px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#8b5cf6)!important;color:#fff!important;font-size:12px;font-weight:800;line-height:1.25}
+.qm-card.active .qm-card-btn{background:rgba(255,255,255,.22)!important}
+html[data-theme="light"] body .qm-card .qm-card-btn,html[data-theme="eyecare"] body .qm-card .qm-card-btn{background-image:linear-gradient(135deg,#3b82f6,#8b5cf6)!important;color:#fff!important}
+.qm-card.active .qm-card.active .qm-card-ic{background:rgba(255,255,255,.22)!important;color:#fff!important;border-color:rgba(255,255,255,.25)}
+/* Hover/tap par POORA CARD still rehta hai (owner correction
+   2026-12-26): sirf andar wala logo/icon animation karta hai. */
+.qm-tool-pills .qm-card:hover,.qm-tool-pills .qm-card:focus-visible,.qm-tool-pills .qm-card:active{transform:none!important;background:#2e2e2e!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.1)!important;box-shadow:none!important}
+html[data-theme="light"] body .qm-tool-pills .qm-card:hover,html[data-theme="light"] body .qm-tool-pills .qm-card:active{background:#f1f5f9!important;color:#0f172a!important;border-color:rgba(15,23,42,.15)!important}
+html[data-theme="eyecare"] body .qm-tool-pills .qm-card:hover,html[data-theme="eyecare"] body .qm-tool-pills .qm-card:active{background:#f7f0df!important;color:#2f2a24!important;border-color:rgba(120,90,40,.20)!important}
+.qm-tool-pills .qm-card.active:hover,.qm-tool-pills .qm-card.active:active{background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899)!important;color:#fff!important}
+.qm-card:hover .qm-card-ic,.qm-card:focus-visible .qm-card-ic{transform:scale(1.14) rotate(-5deg);box-shadow:0 10px 20px rgba(99,102,241,.5)}
+.qm-card:active .qm-card-ic{transform:scale(.92) rotate(3deg)}
+.qm-card.active .qm-card-desc{opacity:.9}
+@keyframes qmIcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes qmIcBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.06)}}
+@keyframes qmIcPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes qmIcWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes qmIcSpin{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg) scale(1.05)}}
+@keyframes qmIcBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.72;transform:scale(.94)}}
+.qm-card-ic[data-anim="float"] svg{animation:qmIcFloat 2.6s ease-in-out infinite}
+.qm-card-ic[data-anim="bounce"] svg{animation:qmIcBounce 1.9s ease-in-out infinite}
+.qm-card-ic[data-anim="pulse"] svg{animation:qmIcPulse 2.2s ease-in-out infinite}
+.qm-card-ic[data-anim="wiggle"] svg{animation:qmIcWiggle 2.8s ease-in-out infinite}
+.qm-card-ic[data-anim="spin"] svg{animation:qmIcSpin 2.4s ease-in-out infinite}
+.qm-card-ic[data-anim="blink"] svg{animation:qmIcBlink 2s ease-in-out infinite}
+.qm-card-ic[data-anim="eq"] svg path{transform-origin:center bottom;animation:qmIcEq 1.1s ease-in-out infinite alternate}
+.qm-card-ic[data-anim="eq"] svg path:nth-child(2){animation-delay:.15s}
+.qm-card-ic[data-anim="eq"] svg path:nth-child(3){animation-delay:.3s}
+.qm-card-ic[data-anim="eq"] svg path:nth-child(4){animation-delay:.45s}
+@keyframes qmIcEq{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
+.qm-card-ic[data-anim="wave"] svg{animation:qmIcPulse 1.8s ease-in-out infinite}
+.qm-card-ic .qm-scanline{animation:qmIcScan 2s ease-in-out infinite}
+@keyframes qmIcScan{0%,100%{transform:translateY(-6px);opacity:.35}50%{transform:translateY(6px);opacity:1}}
+.qm-card-ic .qm-scroll-lines{animation:qmIcScroll 2.6s ease-in-out infinite}
+@keyframes qmIcScroll{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(-2px)}}
+.qm-card:hover .qm-card-ic svg{animation-duration:.7s}
+@media (prefers-reduced-motion:reduce){.qm-card-ic svg,.qm-card-ic .qm-scanline,.qm-card-ic .qm-scroll-lines{animation:none!important}}
+@media(max-width:640px){.qm-tool-pills .qm-card{min-height:168px;padding:12px 9px 10px}.qm-card-name{font-size:12.5px}.qm-card-desc{font-size:11px}.qm-card-ic{width:48px;height:48px;border-radius:14px}.qm-card-ic svg{width:27px;height:27px}}
+html[data-theme="light"] body .qm-tools-search input,html[data-theme="eyecare"] body .qm-tools-search input{background:transparent!important;background-color:transparent!important}
+html[data-theme="light"] body .qm-tools-search{background:#eef1ff;border-color:rgba(15,23,42,.14);color:#334155}
+html[data-theme="eyecare"] body .qm-tools-search{background:#f7f0df;border-color:rgba(120,90,40,.25);color:#5b4632}
+html[data-theme="light"] body .qm-card .qm-card-desc{color:#526080!important;opacity:1}
+html[data-theme="eyecare"] body .qm-card .qm-card-desc{color:#7a6248!important;opacity:1}
+html[data-theme="light"] body .qm-card .qm-card-ic{background-image:linear-gradient(135deg,#e8edff,#f1eaff)!important;color:#5b5bd6!important;border-color:rgba(99,102,241,.18)}
+html[data-theme="eyecare"] body .qm-card .qm-card-ic{background-image:linear-gradient(135deg,#f6ecd7,#f3e4ee)!important;color:#9a5b13!important;border-color:rgba(154,91,19,.20)}
+html[data-theme="light"] body .qm-card.active .qm-card-name,html[data-theme="light"] body .qm-card.active .qm-card-desc,html[data-theme="eyecare"] body .qm-card.active .qm-card-name,html[data-theme="eyecare"] body .qm-card.active .qm-card-desc{color:#fff!important}
+
+/* ===== All Tools page (.110, owner order) ===== */
+.qm-tool-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:900px){.qm-tool-pills{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.qm-tool-pills{grid-template-columns:repeat(2,1fr)}}
+.qm-pill{background:#2e2e2e;color:#f1f5f9;border:1px solid rgba(255,255,255,.1);padding:8px 14px;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer}
+a.qm-card{text-decoration:none!important}
+html[data-theme="light"] body .qm-tool-pills .qm-card{background:#f1f5f9!important;color:#0f172a!important;border-color:rgba(15,23,42,.15)!important}
+html[data-theme="eyecare"] body .qm-tool-pills .qm-card{background:#f7f0df!important;color:#2f2a24!important;border-color:rgba(120,90,40,.20)!important}
+.at-wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media(min-width:1024px){.at-wrap{padding:0 24px}}
+.at-head{text-align:center;padding:26px 0 4px}
+.at-head h1{font-size:1.9rem;font-weight:800;letter-spacing:-.5px}
+.at-head p{color:var(--muted);margin:8px auto 0;max-width:560px}
+.at-cat{padding:26px 0 6px;background:transparent!important;box-shadow:none!important;border:0!important;scroll-margin-top:96px}
+.at-cat-title{text-align:left;font-size:1.25rem;font-weight:800;margin:0 0 14px;letter-spacing:-.3px}
+.at-cat-title::after{content:"";display:block;width:46px;height:3px;border-radius:3px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);margin:7px 0 0!important}
+.at-search{margin-top:18px}
+
+/* ===== Card logo rang (.113, owner order): har logo ka apna rang,
+   box ka halka background bhi usi rang se milta julta ===== */
+html body .qm-tool-pills .qm-card .qm-card-ic{color:var(--ic,#5b5bd6)!important;background-color:color-mix(in srgb,var(--ic,#5b5bd6) 14%,transparent)!important;background-image:linear-gradient(135deg,color-mix(in srgb,var(--ic,#5b5bd6) 24%,transparent),color-mix(in srgb,var(--ic,#5b5bd6) 8%,transparent))!important;border-color:color-mix(in srgb,var(--ic,#5b5bd6) 38%,transparent)!important;box-shadow:0 6px 14px color-mix(in srgb,var(--ic,#5b5bd6) 22%,transparent)}
+html body .qm-tool-pills .qm-card:hover .qm-card-ic,html body .qm-tool-pills .qm-card:focus-visible .qm-card-ic{box-shadow:0 10px 20px color-mix(in srgb,var(--ic,#5b5bd6) 45%,transparent)}
+html[data-theme="dark"] body .qm-tool-pills .qm-card .qm-card-ic svg{filter:brightness(1.5) saturate(1.15)}
+html body .qm-tool-pills .qm-card.active .qm-card-ic{color:#fff!important;background-color:rgba(255,255,255,.22)!important;background-image:none!important;border-color:rgba(255,255,255,.25)!important}
+/* ===== Card logo solid bhara rang (.114, owner order) =====
+   Supported Platforms jaisa: logo andar se BHARA hua solid brand
+   rang, bada aur saaf, peeche safed/halka box. Patli line wala
+   halka theme-rang khatam. */
+html body .qm-tool-pills .qm-card .qm-card-ic{width:58px;height:58px;background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;border:1px solid rgba(15,23,42,.08)!important;box-shadow:0 6px 16px color-mix(in srgb,var(--ic,#5b5bd6) 30%,transparent)}
+html[data-theme="eyecare"] body .qm-tool-pills .qm-card .qm-card-ic{background:#fffdf4!important;background-color:#fffdf4!important}
+html body .qm-tool-pills .qm-card .qm-card-ic svg{width:44px!important;height:44px!important;filter:none!important}
+html body .qm-tool-pills .qm-card .qm-card-ic svg rect,html body .qm-tool-pills .qm-card .qm-card-ic svg circle,html body .qm-tool-pills .qm-card .qm-card-ic svg path[d$="z"]{fill:var(--ic,#5b5bd6)!important;stroke:var(--ic,#5b5bd6)!important;stroke-width:1.2!important;stroke-linejoin:round}
+html body .qm-tool-pills .qm-card .qm-card-ic svg path:not([d$="z"]){fill:none!important;stroke:var(--ic,#5b5bd6)!important;stroke-width:2.5!important;stroke-linecap:round;stroke-linejoin:round}
+html body .qm-tool-pills .qm-card .qm-card-ic[data-anim="eq"] svg path{stroke-width:3.4!important}
+html body .qm-tool-pills .qm-card .qm-card-ic.qm-grad svg rect,html body .qm-tool-pills .qm-card .qm-card-ic.qm-grad svg circle,html body .qm-tool-pills .qm-card .qm-card-ic.qm-grad svg path[d$="z"]{fill:var(--gradfill)!important;stroke:var(--gradfill)!important}
+html body .qm-tool-pills .qm-card .qm-card-ic.qm-grad svg path:not([d$="z"]){stroke:var(--gradfill)!important}
+html body .qm-tool-pills .qm-card[data-name="AI Comment Reply"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="AI Storyboard"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="AI Tags Generator"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="AI Thumbnail Idea Generator"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Chapters Extractor"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="HD Frame Grabber"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="SRT Subtitle Maker"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Teleprompter"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Transcript Downloader"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Video Details"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Video Tags Extractor"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Video to Script"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Watermark Blur"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="YouTube Feed Previewer"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="PDF Merge / Split / Compress"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="PDF to JPG"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Thumbnail Downloader"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Thumbnail Resizer"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Caption + Hashtags"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Earnings Calculator"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Text Summarizer"] .qm-card-ic svg > :not(:first-child),
+html body .qm-tool-pills .qm-card[data-name="Watermark Maker"] .qm-card-ic svg > :not(:first-child){fill:#ffffff!important;stroke:#ffffff!important;stroke-width:2.2!important}
+html body .qm-tool-pills .qm-card[data-name="AI Script Writer"] .qm-card-ic svg > :nth-child(n+4){fill:#ffffff!important;stroke:#ffffff!important;stroke-width:2.2!important}
+html body .qm-tool-pills .qm-card[data-name="Password Maker"] .qm-card-ic svg > :nth-child(3){fill:#ffffff!important;stroke:#ffffff!important}
+html body .qm-tool-pills .qm-card[data-name="Video Compressor"] .qm-card-ic svg > :nth-child(3){fill:none!important;stroke:#ffffff!important;stroke-width:2.4!important}
+html body .qm-tool-pills .qm-card[data-name="Image Compressor"] .qm-card-ic svg > :nth-child(2),html body .qm-tool-pills .qm-card[data-name="Image Compressor"] .qm-card-ic svg > :nth-child(3),html body .qm-tool-pills .qm-card[data-name="Image to PDF"] .qm-card-ic svg > :nth-child(2),html body .qm-tool-pills .qm-card[data-name="Image to PDF"] .qm-card-ic svg > :nth-child(3){fill:#ffffff!important;stroke:#ffffff!important;stroke-width:2.2!important}
+html body .qm-tool-pills .qm-card[data-name="Meme Generator"] .qm-card-ic svg > :not(:first-child){fill:#1f2937!important;stroke:#1f2937!important;stroke-width:2.2!important}
+html body .qm-tool-pills .qm-card[data-name="Background Remover"] .qm-card-ic svg > :nth-child(3){stroke:#ef4444!important;stroke-width:2.6!important;opacity:1!important}
+html body .qm-tool-pills .qm-card[data-name="QR Generator (URL / Wi-Fi)"] .qm-card-ic svg .qm-scanline{stroke:#ffffff!important}
+html body .qm-tool-pills .qm-card[data-name="Photo Collage"] .qm-card-ic svg rect:nth-child(2){opacity:.55}
+html body .qm-tool-pills .qm-card[data-name="Photo Collage"] .qm-card-ic svg rect:nth-child(3){opacity:.75}
+html body .qm-tool-pills .qm-card.active .qm-card-ic{background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;border-color:rgba(255,255,255,.6)!important}
+html body .qm-tool-pills .qm-card[data-name="Teleprompter"] .qm-card-ic svg .qm-scroll-lines path{stroke:#ffffff!important}
+@media(max-width:640px){html body .qm-tool-pills .qm-card .qm-card-ic{width:52px;height:52px}html body .qm-tool-pills .qm-card .qm-card-ic svg{width:40px!important;height:40px!important}}
+
+</style>
+<style>.qg-back-row{margin:10px 0 0;text-align:left!important;direction:ltr}
+  .qg-back{display:inline-flex!important;align-items:center;justify-content:center;
+    width:44px;height:44px;background:transparent!important;
+    background-color:transparent!important;background-image:none!important;
+    border:0!important;border-radius:50%!important;box-shadow:none!important;
+    color:#111827!important;opacity:1!important;text-decoration:none!important;
+    -webkit-tap-highlight-color:transparent}
+  .qg-back svg{width:26px;height:26px;display:block;color:inherit!important}
+  .qg-back:hover,.qg-back:focus-visible{background:rgba(99,102,241,.14)!important;
+    background-color:rgba(99,102,241,.14)!important;outline:none}
+  html[data-theme="light"] .qg-back{color:#111827!important}
+  html[data-theme="dark"] .qg-back{color:#ffffff!important}
+  html[data-theme="eyecare"] .qg-back{color:#3b2f1a!important}
+</style>
+<style>
+/* .117 solid logo + animation (owner order): logo halki animation kare
+   apne kaam ke hisab se, hover/tap par sirf logo, card still */
+html body .qm-tool-pills .qm-card .qm-card-ic{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;width:56px;height:56px}
+html body .qm-card-ic .qm-logo-img{width:54px;height:54px;border-radius:14px;display:block;object-fit:cover;box-shadow:0 6px 14px rgba(15,23,42,.22)}
+.qm-card-ic[data-anim="float"] .qm-logo-img{animation:qmIcFloat 2.6s ease-in-out infinite}
+.qm-card-ic[data-anim="bounce"] .qm-logo-img{animation:qmIcBounce 1.9s ease-in-out infinite}
+.qm-card-ic[data-anim="pulse"] .qm-logo-img{animation:qmIcPulse 2.2s ease-in-out infinite}
+.qm-card-ic[data-anim="wiggle"] .qm-logo-img{animation:qmIcWiggle 2.8s ease-in-out infinite}
+.qm-card-ic[data-anim="spin"] .qm-logo-img{animation:qmIcSpin 2.4s ease-in-out infinite}
+.qm-card-ic[data-anim="blink"] .qm-logo-img{animation:qmIcBlink 2s ease-in-out infinite}
+.qm-card-ic[data-anim="eq"] .qm-logo-img{animation:qmIcBounce 1.1s ease-in-out infinite}
+.qm-card-ic[data-anim="wave"] .qm-logo-img{animation:qmIcPulse 1.8s ease-in-out infinite}
+.qm-card:hover .qm-card-ic .qm-logo-img,.qm-card:focus-visible .qm-card-ic .qm-logo-img{animation-duration:.7s}
+@media(max-width:640px){html body .qm-tool-pills .qm-card .qm-card-ic{width:50px;height:50px}html body .qm-card-ic .qm-logo-img{width:48px;height:48px;border-radius:12px}}
+@media (prefers-reduced-motion:reduce){.qm-card-ic .qm-logo-img{animation:none!important}}
+</style>
+</head>
+<body class="qg-subpage">
+<!-- Creator Hub: splash/loading nahi, cards foran (.110 fast order) -->
+<header>
+  <div class="wrap nav">
+    <div class="brand-side">
+      <a class="logo" href="/"><img src="/static/icons/qgrab-cloud-logo.png?v=20261225c" alt="QGrab logo"><span class="brand-text"><span class="wm"><span class="q">Q</span>Grab</span><span class="tagline">One Platform. Endless Possibilities.</span></span></a>
+    </div>
+    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
+    <nav class="hnav" id="mainNav" aria-label="Main">
+      <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
+      {% include "_toolsmenu.html" %}
+      <a class="nav-link" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link" href="/#faq">FAQ</a>
+      <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
+      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+      <div class="nav-right">
+        {% include "_langmenu.html" %}
+      </div>
+    </nav>
+  </div>
+</header>
+<div class="at-wrap">
+  {% include "_backlink.html" %}
+  <div class="at-head">
+    <h1>Creator Hub</h1>
+    <p>Every free QGrab tool in one place — pick a category, or search by name.</p>
+    <div class="qm-tools-search at-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input type="search" id="atSearch" placeholder="Search Creator Hub…" aria-label="Search tools" autocomplete="off"></div>
+    <p class="qm-tools-none" id="atNone" style="display:none;">No matches found. Try another name.</p>
+  </div>
+<section class="at-cat" id="creator-hub-tools" data-cat="AI Studio"><h2 class="at-cat-title">AI Studio</h2><div class="qm-tool-pills"><a class="qm-pill qm-card" href="/?pro=aiBio#video-ai-tools" data-name="AI Bio &amp; Names" data-desc="Catchy bios and name ideas in seconds"><span class="qm-card-ic" data-anim="float" style="--ic:#8b5cf6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-bio-names.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Bio &amp; Names</span><span class="qm-card-desc">Catchy bios and name ideas in seconds</span><span class="qm-card-btn">Generate Bio</span></a><a class="qm-pill qm-card" href="/?tool=channel_names#ai-tools" data-name="AI Channel Name Generator" data-desc="Memorable name ideas"><span class="qm-card-ic" data-anim="pulse" style="--ic:#ec4899" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-channel-name-generator.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Channel Name Generator</span><span class="qm-card-desc">Memorable name ideas</span><span class="qm-card-btn">Generate Names</span></a><a class="qm-pill qm-card" href="/?pro=aiReply#video-ai-tools" data-name="AI Comment Reply" data-desc="Smart replies for every comment"><span class="qm-card-ic" data-anim="bounce" style="--ic:#06b6d4" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-comment-reply.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Comment Reply</span><span class="qm-card-desc">Smart replies for every comment</span><span class="qm-card-btn">Generate Reply</span></a><a class="qm-pill qm-card" href="/?tool=hashtags#ai-tools" data-name="AI Hashtag Generator" data-desc="Ready-to-paste #hashtags"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#f59e0b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-hashtag-generator.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Hashtag Generator</span><span class="qm-card-desc">Ready-to-paste #hashtags</span><span class="qm-card-btn">Generate Hashtags</span></a><a class="qm-pill qm-card" href="/?pro=aiScript#video-ai-tools" data-name="AI Script Writer" data-desc="Full video scripts from one topic"><span class="qm-card-ic" data-anim="float" style="--ic:#8b5cf6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-script-writer.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Script Writer</span><span class="qm-card-desc">Full video scripts from one topic</span><span class="qm-card-btn">Write Script</span></a><a class="qm-pill qm-card" href="/?pro=storyboard#video-ai-tools" data-name="AI Storyboard" data-desc="Scene-by-scene plans for your video"><span class="qm-card-ic" data-anim="float" style="--ic:#6366f1" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-storyboard.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Storyboard</span><span class="qm-card-desc">Scene-by-scene plans for your video</span><span class="qm-card-btn">Create Storyboard</span></a><a class="qm-pill qm-card" href="/?tool=tags#ai-tools" data-name="AI Tags Generator" data-desc="SEO tags for your video"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#10b981" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-tags-generator.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Tags Generator</span><span class="qm-card-desc">SEO tags for your video</span><span class="qm-card-btn">Generate Tags</span></a><a class="qm-pill qm-card" href="/?tool=thumbnail_ideas#ai-tools" data-name="AI Thumbnail Idea Generator" data-desc="Text, colors &amp; layout concepts"><span class="qm-card-ic" data-anim="blink" style="--ic:#f59e0b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-thumbnail-idea-generator.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Thumbnail Idea Generator</span><span class="qm-card-desc">Text, colors &amp; layout concepts</span><span class="qm-card-btn">Get Thumbnail Ideas</span></a><a class="qm-pill qm-card" href="/?tool=titles#ai-tools" data-name="AI Title Generator" data-desc="10 catchy video titles"><span class="qm-card-ic" data-anim="float" style="--ic:#ec4899" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-title-generator.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Title Generator</span><span class="qm-card-desc">10 catchy video titles</span><span class="qm-card-btn">Generate Titles</span></a><a class="qm-pill qm-card" href="/?sp=prompts#video-ai-tools" data-name="AI Video Prompts" data-desc="Ready prompts for AI video tools"><span class="qm-card-ic" data-anim="spin" style="--ic:#a855f7" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-video-prompts.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Video Prompts</span><span class="qm-card-desc">Ready prompts for AI video tools</span><span class="qm-card-btn">Create Prompts</span></a></div></section>
+<section class="at-cat" data-cat="Video Studio"><h2 class="at-cat-title">Video Studio</h2><div class="qm-tool-pills"><a class="qm-pill qm-card" href="/?pro=chapters#video-ai-tools" data-name="Chapters Extractor" data-desc="Timestamps and chapters from a video"><span class="qm-card-ic" data-anim="float" style="--ic:#ef4444" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/chapters-extractor.png" alt="" loading="lazy"></span><span class="qm-card-name">Chapters Extractor</span><span class="qm-card-desc">Timestamps and chapters from a video</span><span class="qm-card-btn">Extract Chapters</span></a><a class="qm-pill qm-card" href="/?pro=frameGrab#video-ai-tools" data-name="HD Frame Grabber" data-desc="Save sharp frames from any video"><span class="qm-card-ic" data-anim="pulse" style="--ic:#3b82f6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/hd-frame-grabber.png" alt="" loading="lazy"></span><span class="qm-card-name">HD Frame Grabber</span><span class="qm-card-desc">Save sharp frames from any video</span><span class="qm-card-btn">Grab Frame</span></a><a class="qm-pill qm-card" href="/?pro=silence#video-ai-tools" data-name="Silence Cut Finder" data-desc="Find silent parts to cut faster"><span class="qm-card-ic" data-anim="blink" style="--ic:#64748b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/silence-cut-finder.png" alt="" loading="lazy"></span><span class="qm-card-name">Silence Cut Finder</span><span class="qm-card-desc">Find silent parts to cut faster</span><span class="qm-card-btn">Find Silence</span></a><a class="qm-pill qm-card" href="/?pro=srtMaker#video-ai-tools" data-name="SRT Subtitle Maker" data-desc="Make subtitle files for videos"><span class="qm-card-ic" data-anim="float" style="--ic:#f97316" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/srt-subtitle-maker.png" alt="" loading="lazy"></span><span class="qm-card-name">SRT Subtitle Maker</span><span class="qm-card-desc">Make subtitle files for videos</span><span class="qm-card-btn">Create Subtitles</span></a><a class="qm-pill qm-card" href="/?pro=teleprompter#video-ai-tools" data-name="Teleprompter" data-desc="Read scripts smoothly on camera"><span class="qm-card-ic" data-anim="float" style="--ic:#06b6d4" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/teleprompter.png" alt="" loading="lazy"></span><span class="qm-card-name">Teleprompter</span><span class="qm-card-desc">Read scripts smoothly on camera</span><span class="qm-card-btn">Start Teleprompter</span></a><a class="qm-pill qm-card" href="/all-tools?tool=transcript-downloader" data-newtool="transcript-downloader" data-type="Video" data-typename="Creator Essentials" data-name="Transcript Downloader" data-desc="YouTube transcript TXT or SRT"><span class="qm-card-ic" data-anim="bounce" style="--ic:#22c55e" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/transcript-downloader.png" alt="" loading="lazy"></span><span class="qm-card-name">Transcript Downloader</span><span class="qm-card-desc">YouTube transcript TXT or SRT</span><span class="qm-card-btn">Download Transcript</span></a><a class="qm-pill qm-card" href="/all-tools?tool=video-compressor" data-newtool="video-compressor" data-type="Video" data-typename="Creator Essentials" data-name="Video Compressor" data-desc="Smaller video for sharing"><span class="qm-card-ic" data-anim="pulse" style="--ic:#ef4444" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/video-compressor.png" alt="" loading="lazy"></span><span class="qm-card-name">Video Compressor</span><span class="qm-card-desc">Smaller video for sharing</span><span class="qm-card-btn">Compress Video</span></a><a class="qm-pill qm-card" href="/?toolkit=details#video-toolkit" data-name="Video Details" data-desc="Title, views, likes &amp; more"><span class="qm-card-ic" data-anim="pulse" style="--ic:#ff0033" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/video-details.png" alt="" loading="lazy"></span><span class="qm-card-name">Video Details</span><span class="qm-card-desc">Title, views, likes &amp; more</span><span class="qm-card-btn">Get Video Details</span></a><a class="qm-pill qm-card" href="/?toolkit=tags#video-toolkit" data-name="Video Tags Extractor" data-desc="The video&#x27;s tags list"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#f43f5e" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/video-tags-extractor.png" alt="" loading="lazy"></span><span class="qm-card-name">Video Tags Extractor</span><span class="qm-card-desc">The video&#x27;s tags list</span><span class="qm-card-btn">Extract Tags</span></a><a class="qm-pill qm-card" href="/?pro=gifMaker#video-ai-tools" data-name="Video to GIF / Sticker" data-desc="Short clips for GIFs and stickers"><span class="qm-card-ic" data-anim="bounce" style="--ic:#a855f7" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/video-to-gif-sticker.png" alt="" loading="lazy"></span><span class="qm-card-name">Video to GIF / Sticker</span><span class="qm-card-desc">Short clips for GIFs and stickers</span><span class="qm-card-btn">Convert to GIF</span></a><a class="qm-pill qm-card" href="/?sp=script#video-ai-tools" data-name="Video to Script" data-desc="Full script from any video link"><span class="qm-card-ic" data-anim="float" style="--ic:#3b82f6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/video-to-script.png" alt="" loading="lazy"></span><span class="qm-card-name">Video to Script</span><span class="qm-card-desc">Full script from any video link</span><span class="qm-card-btn">Create Script</span></a><a class="qm-pill qm-card" href="/all-tools?tool=video-trimmer" data-newtool="video-trimmer" data-type="Video" data-typename="Creator Essentials" data-name="Video Trimmer" data-desc="Cut the part you need"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#f97316" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/video-trimmer.png" alt="" loading="lazy"></span><span class="qm-card-name">Video Trimmer</span><span class="qm-card-desc">Cut the part you need</span><span class="qm-card-btn">Trim Video</span></a><a class="qm-pill qm-card" href="/?pro=blurTool#video-ai-tools" data-name="Watermark Blur" data-desc="Blur logos and watermarks out"><span class="qm-card-ic" data-anim="blink" style="--ic:#64748b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/watermark-blur.png" alt="" loading="lazy"></span><span class="qm-card-name">Watermark Blur</span><span class="qm-card-desc">Blur logos and watermarks out</span><span class="qm-card-btn">Blur Watermark</span></a><a class="qm-pill qm-card" href="/?pro=ytPreview#video-ai-tools" data-name="YouTube Feed Previewer" data-desc="See your thumbnail in the feed"><span class="qm-card-ic" data-anim="pulse" style="--ic:#ff0033" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/youtube-feed-previewer.png" alt="" loading="lazy"></span><span class="qm-card-name">YouTube Feed Previewer</span><span class="qm-card-desc">See your thumbnail in the feed</span><span class="qm-card-btn">Preview Thumbnail</span></a></div></section>
+<section class="at-cat" data-cat="Audio Studio"><h2 class="at-cat-title">Audio Studio</h2><div class="qm-tool-pills"><a class="qm-pill qm-card" href="/all-tools?tool=audio-converter" data-newtool="audio-converter" data-type="Audio" data-typename="Creator Essentials" data-name="Audio Converter" data-desc="Convert audio to WAV or WebM"><span class="qm-card-ic" data-anim="spin" style="--ic:#10b981" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/audio-converter.png" alt="" loading="lazy"></span><span class="qm-card-name">Audio Converter</span><span class="qm-card-desc">Convert audio to WAV or WebM</span><span class="qm-card-btn">Convert Audio</span></a><a class="qm-pill qm-card" href="/?pro=bassBoost#video-ai-tools" data-name="Bass Booster EQ" data-desc="Boost bass and shape your sound"><span class="qm-card-ic" data-anim="eq" style="--ic:#22c55e" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/bass-booster-eq.png" alt="" loading="lazy"></span><span class="qm-card-name">Bass Booster EQ</span><span class="qm-card-desc">Boost bass and shape your sound</span><span class="qm-card-btn">Boost Bass</span></a><a class="qm-pill qm-card" href="/?pro=converter#video-ai-tools" data-name="MP4 to Audio" data-desc="Extract clean audio from a video"><span class="qm-card-ic" data-anim="bounce" style="--ic:#1db954" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/mp4-to-audio.png" alt="" loading="lazy"></span><span class="qm-card-name">MP4 to Audio</span><span class="qm-card-desc">Extract clean audio from a video</span><span class="qm-card-btn">Convert to Audio</span></a><a class="qm-pill qm-card" href="/?pro=podcast#video-ai-tools" data-name="Podcast Noise Filter" data-desc="Clean voice, less background noise"><span class="qm-card-ic" data-anim="wave" style="--ic:#8b5cf6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/podcast-noise-filter.png" alt="" loading="lazy"></span><span class="qm-card-name">Podcast Noise Filter</span><span class="qm-card-desc">Clean voice, less background noise</span><span class="qm-card-btn">Remove Noise</span></a><a class="qm-pill qm-card" href="/?pro=ringtone#video-ai-tools" data-name="Ringtone &amp; Audio Cutter" data-desc="Cut any part into a ringtone"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#f59e0b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ringtone-audio-cutter.png" alt="" loading="lazy"></span><span class="qm-card-name">Ringtone &amp; Audio Cutter</span><span class="qm-card-desc">Cut any part into a ringtone</span><span class="qm-card-btn">Cut Ringtone</span></a><a class="qm-pill qm-card" href="/?pro=slowed#video-ai-tools" data-name="Slowed + Reverb" data-desc="Dreamy slowed songs with reverb"><span class="qm-card-ic" data-anim="wave" style="--ic:#06b6d4" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/slowed-reverb.png" alt="" loading="lazy"></span><span class="qm-card-name">Slowed + Reverb</span><span class="qm-card-desc">Dreamy slowed songs with reverb</span><span class="qm-card-btn">Slow Down Audio</span></a><a class="qm-pill qm-card" href="/?pro=voiceRec#video-ai-tools" data-name="Voiceover Recorder" data-desc="Record voiceover, download instantly"><span class="qm-card-ic" data-anim="pulse" style="--ic:#ec4899" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/voiceover-recorder.png" alt="" loading="lazy"></span><span class="qm-card-name">Voiceover Recorder</span><span class="qm-card-desc">Record voiceover, download instantly</span><span class="qm-card-btn">Record Voice</span></a></div></section>
+<section class="at-cat" data-cat="Image &amp; PDF Studio"><h2 class="at-cat-title">Image &amp; PDF Studio</h2><div class="qm-tool-pills"><a class="qm-pill qm-card" href="/all-tools?tool=background-remover" data-newtool="background-remover" data-type="Image" data-typename="Creator Essentials" data-name="Background Remover" data-desc="Transparent PNG in one tap"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#06b6d4" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/background-remover.png" alt="" loading="lazy"></span><span class="qm-card-name">Background Remover</span><span class="qm-card-desc">Transparent PNG in one tap</span><span class="qm-card-btn">Remove Background</span></a><a class="qm-pill qm-card" href="/all-tools?tool=image-compressor" data-newtool="image-compressor" data-type="Image" data-typename="Creator Essentials" data-name="Image Compressor" data-desc="Smaller image, same look"><span class="qm-card-ic" data-anim="pulse" style="--ic:#3b82f6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/image-compressor.png" alt="" loading="lazy"></span><span class="qm-card-name">Image Compressor</span><span class="qm-card-desc">Smaller image, same look</span><span class="qm-card-btn">Compress Image</span></a><a class="qm-pill qm-card" href="/all-tools?tool=image-converter" data-newtool="image-converter" data-type="Image" data-typename="Creator Essentials" data-name="Image Converter" data-desc="JPG, PNG and WebP convert"><span class="qm-card-ic" data-anim="spin" style="--ic:#6366f1" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/image-converter.png" alt="" loading="lazy"></span><span class="qm-card-name">Image Converter</span><span class="qm-card-desc">JPG, PNG and WebP convert</span><span class="qm-card-btn">Convert Image</span></a><a class="qm-pill qm-card" href="/?pro=imgPdf#video-ai-tools" data-name="Image to PDF" data-desc="Turn photos into one clean PDF"><span class="qm-card-ic" data-anim="float" style="--ic:#e11d48" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/image-to-pdf.png" alt="" loading="lazy"></span><span class="qm-card-name">Image to PDF</span><span class="qm-card-desc">Turn photos into one clean PDF</span><span class="qm-card-btn">Convert to PDF</span></a><a class="qm-pill qm-card" href="/all-tools?tool=meme-generator" data-newtool="meme-generator" data-type="Image" data-typename="Creator Essentials" data-name="Meme Generator" data-desc="Top and bottom meme text"><span class="qm-card-ic" data-anim="bounce" style="--ic:#eab308" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/meme-generator.png" alt="" loading="lazy"></span><span class="qm-card-name">Meme Generator</span><span class="qm-card-desc">Top and bottom meme text</span><span class="qm-card-btn">Make Meme</span></a><a class="qm-pill qm-card" href="/all-tools?tool=pdf-tools" data-newtool="pdf-tools" data-type="PDF" data-typename="Creator Essentials" data-name="PDF Merge / Split / Compress" data-desc="Merge, split and shrink PDFs"><span class="qm-card-ic" data-anim="float" style="--ic:#e11d48" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/pdf-merge-split-compress.png" alt="" loading="lazy"></span><span class="qm-card-name">PDF Merge / Split / Compress</span><span class="qm-card-desc">Merge, split and shrink PDFs</span><span class="qm-card-btn">Process PDF</span></a><a class="qm-pill qm-card" href="/all-tools?tool=pdf-to-jpg" data-newtool="pdf-to-jpg" data-type="PDF" data-typename="Creator Essentials" data-name="PDF to JPG" data-desc="Every PDF page as an image"><span class="qm-card-ic" data-anim="float" style="--ic:#f43f5e" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/pdf-to-jpg.png" alt="" loading="lazy"></span><span class="qm-card-name">PDF to JPG</span><span class="qm-card-desc">Every PDF page as an image</span><span class="qm-card-btn">Convert to JPG</span></a><a class="qm-pill qm-card" href="/all-tools?tool=photo-collage" data-newtool="photo-collage" data-type="Image" data-typename="Creator Essentials" data-name="Photo Collage" data-desc="Join photos into one grid"><span class="qm-card-ic" data-anim="float" style="--ic:#ec4899" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/photo-collage.png" alt="" loading="lazy"></span><span class="qm-card-name">Photo Collage</span><span class="qm-card-desc">Join photos into one grid</span><span class="qm-card-btn">Make Collage</span></a><a class="qm-pill qm-card" href="/all-tools?tool=social-image-resizer" data-newtool="social-image-resizer" data-type="Image" data-typename="Creator Essentials" data-name="Social Image Resizer" data-desc="Perfect sizes for every platform"><span class="qm-card-ic" data-anim="pulse" style="--ic:#06b6d4" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/social-image-resizer.png" alt="" loading="lazy"></span><span class="qm-card-name">Social Image Resizer</span><span class="qm-card-desc">Perfect sizes for every platform</span><span class="qm-card-btn">Resize Image</span></a><a class="qm-pill qm-card" href="/?toolkit=thumbnail#video-toolkit" data-name="Thumbnail Downloader" data-desc="Full-size video thumbnail"><span class="qm-card-ic" data-anim="bounce" style="--ic:#ff0033" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/thumbnail-downloader.png" alt="" loading="lazy"></span><span class="qm-card-name">Thumbnail Downloader</span><span class="qm-card-desc">Full-size video thumbnail</span><span class="qm-card-btn">Download Thumbnail</span></a><a class="qm-pill qm-card" href="/?pro=thumbResize#video-ai-tools" data-name="Thumbnail Resizer" data-desc="Perfect sizes for every platform"><span class="qm-card-ic" data-anim="pulse" style="--ic:#f97316" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/thumbnail-resizer.png" alt="" loading="lazy"></span><span class="qm-card-name">Thumbnail Resizer</span><span class="qm-card-desc">Perfect sizes for every platform</span><span class="qm-card-btn">Resize Thumbnail</span></a><a class="qm-pill qm-card" href="/all-tools?tool=watermark-maker" data-newtool="watermark-maker" data-type="Image" data-typename="Creator Essentials" data-name="Watermark Maker" data-desc="Protect photos with your name"><span class="qm-card-ic" data-anim="bounce" style="--ic:#8b5cf6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/watermark-maker.png" alt="" loading="lazy"></span><span class="qm-card-name">Watermark Maker</span><span class="qm-card-desc">Protect photos with your name</span><span class="qm-card-btn">Add Watermark</span></a></div></section>
+<section class="at-cat" data-cat="Text &amp; Utility"><h2 class="at-cat-title">Text &amp; Utility</h2><div class="qm-tool-pills"><a class="qm-pill qm-card" href="/?pro=captionBox#video-ai-tools" data-name="Caption + Hashtags" data-desc="Ready captions with trending tags"><span class="qm-card-ic" data-anim="float" style="--ic:#6366f1" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/caption-hashtags.png" alt="" loading="lazy"></span><span class="qm-card-name">Caption + Hashtags</span><span class="qm-card-desc">Ready captions with trending tags</span><span class="qm-card-btn">Generate Caption</span></a><a class="qm-pill qm-card" href="/?pro=earnings#video-ai-tools" data-name="Earnings Calculator" data-desc="Estimate views, RPM and income"><span class="qm-card-ic" data-anim="bounce" style="--ic:#16a34a" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/earnings-calculator.png" alt="" loading="lazy"></span><span class="qm-card-name">Earnings Calculator</span><span class="qm-card-desc">Estimate views, RPM and income</span><span class="qm-card-btn">Calculate Earnings</span></a><a class="qm-pill qm-card" href="/?toolkit=hashtags#video-toolkit" data-name="Hashtag Extractor" data-desc="Every #hashtag, one copy"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#0ea5e9" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/hashtag-extractor.png" alt="" loading="lazy"></span><span class="qm-card-name">Hashtag Extractor</span><span class="qm-card-desc">Every #hashtag, one copy</span><span class="qm-card-btn">Extract Hashtags</span></a><a class="qm-pill qm-card" href="/?tool=keywords#ai-tools" data-name="Keyword Suggestions" data-desc="Topics viewers search for"><span class="qm-card-ic" data-anim="pulse" style="--ic:#f59e0b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/keyword-suggestions.png" alt="" loading="lazy"></span><span class="qm-card-name">Keyword Suggestions</span><span class="qm-card-desc">Topics viewers search for</span><span class="qm-card-btn">Get Keywords</span></a><a class="qm-pill qm-card" href="/?pro=passGen#video-ai-tools" data-name="Password Maker" data-desc="Strong passwords in one tap"><span class="qm-card-ic" data-anim="pulse" style="--ic:#334155" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/password-maker.png" alt="" loading="lazy"></span><span class="qm-card-name">Password Maker</span><span class="qm-card-desc">Strong passwords in one tap</span><span class="qm-card-btn">Generate Password</span></a><a class="qm-pill qm-card" href="/?pro=qrGen#video-ai-tools" data-name="QR Generator (URL / Wi-Fi)" data-desc="QR codes for links and Wi-Fi"><span class="qm-card-ic" data-anim="float" style="--ic:#111827" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/qr-generator-url-wi-fi.png" alt="" loading="lazy"></span><span class="qm-card-name">QR Generator (URL / Wi-Fi)</span><span class="qm-card-desc">QR codes for links and Wi-Fi</span><span class="qm-card-btn">Create QR Code</span></a><a class="qm-pill qm-card" href="/?pro=vault#video-ai-tools" data-name="Saved Prompts Vault" data-desc="Your saved prompts, always handy"><span class="qm-card-ic" data-anim="pulse" style="--ic:#b45309" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/saved-prompts-vault-0.png" alt="" loading="lazy"></span><span class="qm-card-name">Saved Prompts Vault&nbsp;(0)</span><span class="qm-card-desc">Your saved prompts, always handy</span><span class="qm-card-btn">Open Vault</span></a><a class="qm-pill qm-card" href="/?pro=scriptPost#video-ai-tools" data-name="Script to Post / Hooks" data-desc="Turn a script into posts and hooks"><span class="qm-card-ic" data-anim="float" style="--ic:#229ed9" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/script-to-post-hooks.png" alt="" loading="lazy"></span><span class="qm-card-name">Script to Post / Hooks</span><span class="qm-card-desc">Turn a script into posts and hooks</span><span class="qm-card-btn">Create Post</span></a><a class="qm-pill qm-card" href="/?pro=fancyFont#video-ai-tools" data-name="Stylish Bio Fonts" data-desc="Fancy fonts for bios and names"><span class="qm-card-ic" data-anim="wiggle" style="--ic:#ec4899" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/stylish-bio-fonts.png" alt="" loading="lazy"></span><span class="qm-card-name">Stylish Bio Fonts</span><span class="qm-card-desc">Fancy fonts for bios and names</span><span class="qm-card-btn">Generate Fonts</span></a><a class="qm-pill qm-card" href="/?pro=aiSummary#video-ai-tools" data-name="Text Summarizer" data-desc="Long text into short clear points"><span class="qm-card-ic" data-anim="float" style="--ic:#64748b" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/text-summarizer.png" alt="" loading="lazy"></span><span class="qm-card-name">Text Summarizer</span><span class="qm-card-desc">Long text into short clear points</span><span class="qm-card-btn">Summarize Text</span></a><a class="qm-pill qm-card" href="/?pro=viralHooks#video-ai-tools" data-name="Viral Hooks &amp; Trends" data-desc="Hooks that stop the scroll"><span class="qm-card-ic" data-anim="blink" style="--ic:#f97316" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/viral-hooks-trends.png" alt="" loading="lazy"></span><span class="qm-card-name">Viral Hooks &amp; Trends</span><span class="qm-card-desc">Hooks that stop the scroll</span><span class="qm-card-btn">Get Viral Hooks</span></a><a class="qm-pill qm-card" href="/?pro=wordCount#video-ai-tools" data-name="Word Counter" data-desc="Words, characters and reading time"><span class="qm-card-ic" data-anim="float" style="--ic:#10b981" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/word-counter.png" alt="" loading="lazy"></span><span class="qm-card-name">Word Counter</span><span class="qm-card-desc">Words, characters and reading time</span><span class="qm-card-btn">Count Words</span></a></div></section>
+  {% include "_footer.html" %}
+</div>
+{% include "_assistant.html" %}
+{% include "_appupdatejs.html" %}
+{% include "_asstfallback.html" %}
+{% include "_assistantjs.html" %}
+{% include "_subscribejs.html" %}
+{% include "_invitejs.html" %}
+{% include "_animjs.html" %}
+<script>
+/* All Tools search (.110): naam likho to matching cards,
+   category heading sirf tab jab us mein card mile. */
+(function () {
+  var inp = document.getElementById('atSearch');
+  var none = document.getElementById('atNone');
+  if (!inp) return;
+  inp.addEventListener('input', function () {
+    var q = inp.value.trim().toLowerCase();
+    var shown = 0;
+    document.querySelectorAll('.at-cat').forEach(function (sec) {
+      var inCat = 0;
+      sec.querySelectorAll('.qm-card').forEach(function (c) {
+        var hay = ((c.dataset.name || '') + ' ' + (c.dataset.desc || '') +
+                   ' ' + c.textContent).toLowerCase();
+        var ok = !q || hay.indexOf(q) > -1;
+        c.style.display = ok ? '' : 'none';
+        if (ok) { inCat++; shown++; }
+      });
+      sec.style.display = inCat ? '' : 'none';
+    });
+    if (none) none.style.display = shown ? 'none' : 'block';
+  });
+})();
+</script>
+<script>
+/* Category rule (.112, owner order):
+   - Jis category mein sirf ek tool ho, us ki alag category
+     nahi banti; aise akelay tools 'Creator Essentials' mein ikatthe
+     rehte hain, warna page bohat lamba ho jata hai.
+   - Creator Essentials mein para ek tool, agar usi type ke kul 5 tools ho
+     jayen to un paanchon ki alag separate category ban jati
+     hai (data-type se pehchan hoti hai).
+   - Baqi categories (AI / Video / Audio / Image & PDF / Text)
+     waisi hi rehti hain. Naye tools par bhi yehi rule. */
+(function () {
+  var singles = [];
+  document.querySelectorAll('.at-cat').forEach(function (sec) {
+    var cards = sec.querySelectorAll('.qm-card');
+    if (cards.length === 1) {
+      var card = cards[0];
+      if (!card.dataset.type) {
+        card.dataset.type = sec.dataset.cat || 'Essential';
+        card.dataset.typename = sec.dataset.cat || 'Creator Essentials';
+      }
+      singles.push(card);
+      sec.remove();
+    }
+  });
+  if (!singles.length) return;
+  var byType = {};
+  singles.forEach(function (c) {
+    var t = c.dataset.type || 'Essential';
+    (byType[t] = byType[t] || []).push(c);
+  });
+  var mixed = [];
+  function makeSection(title, cards) {
+    cards.sort(function (a, b) {
+      return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+    });
+    var sec = document.createElement('section');
+    sec.className = 'at-cat';
+    sec.dataset.cat = title;
+    sec.innerHTML = '<h2 class="at-cat-title"></h2>' +
+      '<div class="qm-tool-pills"></div>';
+    sec.querySelector('.at-cat-title').textContent = title;
+    var grid = sec.querySelector('.qm-tool-pills');
+    cards.forEach(function (c) { grid.appendChild(c); });
+    var cats = document.querySelectorAll('.at-cat');
+    var last = cats[cats.length - 1];
+    if (last) last.after(sec);
+    else document.querySelector('.at-wrap').appendChild(sec);
+  }
+  Object.keys(byType).sort().forEach(function (t) {
+    var group = byType[t];
+    if (group.length >= 5) {
+      makeSection(group[0].dataset.typename || t, group);
+    } else {
+      mixed = mixed.concat(group);
+    }
+  });
+  if (mixed.length) makeSection('Creator Essentials', mixed);
+})();
+</script>
+{% include "_newtools.html" %}
+{% include "_backnav.html" %}
+</body>
+</html>

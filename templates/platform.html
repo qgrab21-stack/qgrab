@@ -197,6 +197,8 @@
 <link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=35">
 </head>
 <body class="qg-subpage">
+{% include "_splash.html" %}
+{% include "_installbanner.html" %}
 
 <header>
   <div class="wrap nav">
@@ -219,6 +221,7 @@
 </header>
 
 <div class="wrap">
+  {% include "_backlink.html" %}
   {% macro tool_cta(page) %}
     <div class="grab" style="text-align:center">
       <p style="color:var(--muted);max-width:520px;margin:0 auto 14px">{{ page.cta_text }}</p>
@@ -548,7 +551,7 @@ form.addEventListener('submit', async (e) => {
     }
     if (data.mp3 || auds.length) {
       heading(I18N.group_mp3);
-      if (data.mp3) fmtRow(I18N.mp3, 'MP3 · ' + I18N.kind_a, dlUrl('mp3'));
+      if (data.mp3) fmtRow(I18N.mp3, I18N.kind_a + (data.mp3_size_h ? ' · ' + data.mp3_size_h : ''), dlUrl('mp3'), data.mp3_size);
       for (const f of auds) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
     }
     if (hasCaps) {
@@ -612,5 +615,6 @@ form.addEventListener('submit', async (e) => {
 {% include "_invitejs.html" %}
 {% include "_animjs.html" %}
 {% include "_dlprogress.html" %}
+{% include "_backnav.html" %}
 </body>
 </html>

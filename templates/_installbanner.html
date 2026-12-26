@@ -1,0 +1,224 @@
+<!-- QGrab Install App banner (.104): neeche safed gol-kono wala banner,
+     QGrab logo as-is, platform ke hisab se text. PC/Android par asal
+     PWA install prompt (beforeinstallprompt). iPhone/iPad par asal
+     Install button Apple Web Clip profile (/qgrab.mobileconfig)
+     download karta hai, sath Settings wali chhoti guide dikhti hai.
+     Header wala Download App button bhi yehi shared system
+     (window.QGInstall) use karta hai. -->
+<style>
+  #qgInstallBanner{position:fixed!important;left:50%!important;bottom:16px!important;
+    transform:translate(-50%,140%)!important;width:min(680px,calc(100vw - 24px))!important;
+    z-index:2147482000!important;display:flex!important;align-items:center!important;gap:14px!important;
+    margin:0!important;padding:14px 16px!important;border-radius:20px!important;
+    background:#ffffff!important;background-color:#ffffff!important;
+    border:1px solid rgba(15,23,42,.10)!important;
+    box-shadow:0 18px 50px rgba(15,23,42,.22)!important;
+    font-family:'Sora','Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif!important;
+    opacity:0!important;pointer-events:none!important;
+    transition:transform .45s ease,opacity .45s ease!important}
+  #qgInstallBanner.qg-ib-show{transform:translate(-50%,0)!important;opacity:1!important;pointer-events:auto!important}
+  html[data-theme="dark"] body #qgInstallBanner{
+    background:#2e2e2e!important;background-color:#2e2e2e!important;
+    border-color:rgba(255,255,255,.14)!important;box-shadow:0 18px 50px rgba(0,0,0,.5)!important}
+  html[data-theme="eyecare"] body #qgInstallBanner{
+    background:#fff8ea!important;background-color:#fff8ea!important;
+    border-color:rgba(101,67,20,.18)!important;box-shadow:0 18px 50px rgba(101,67,20,.22)!important}
+  #qgInstallBanner .qg-ib-logo{width:52px!important;height:52px!important;flex:0 0 52px!important;
+    object-fit:contain!important;border-radius:14px!important;background:transparent!important}
+  #qgInstallBanner .qg-ib-text{flex:1 1 auto!important;min-width:0!important;background:transparent!important}
+  #qgInstallBanner .qg-ib-title{color:#0b1446!important;font-size:17px!important;font-weight:800!important;
+    line-height:1.25!important;margin:0!important;background:transparent!important}
+  #qgInstallBanner .qg-ib-sub{color:#526080!important;font-size:13.5px!important;font-weight:600!important;
+    line-height:1.4!important;margin:3px 0 0!important;background:transparent!important}
+  #qgInstallBanner .qg-ib-guide{color:#1769ff!important;font-size:12.5px!important;font-weight:700!important;
+    line-height:1.45!important;margin:5px 0 0!important;background:transparent!important;display:none!important}
+  #qgInstallBanner .qg-ib-guide.qg-ib-guide-show{display:block!important}
+  html[data-theme="dark"] body #qgInstallBanner .qg-ib-title{color:#f4f6ff!important}
+  html[data-theme="dark"] body #qgInstallBanner .qg-ib-sub{color:#c3cbe8!important}
+  html[data-theme="eyecare"] body #qgInstallBanner .qg-ib-title{color:#2f2a24!important}
+  html[data-theme="eyecare"] body #qgInstallBanner .qg-ib-sub{color:#6f6353!important}
+  html[data-theme="dark"] body #qgInstallBanner .qg-ib-guide{color:#8ab4ff!important}
+  html[data-theme="eyecare"] body #qgInstallBanner .qg-ib-guide{color:#8a5a12!important}
+  html body #qgInstallBanner button#qgInstallBannerBtn,html[data-theme="light"] body #qgInstallBanner button#qgInstallBannerBtn,html[data-theme="dark"] body #qgInstallBanner button#qgInstallBannerBtn,html[data-theme="eyecare"] body #qgInstallBanner button#qgInstallBannerBtn{flex:0 0 auto!important;border:none!important;cursor:pointer!important;
+    background:linear-gradient(135deg,#1769ff,#8b20f5)!important;background-color:#1769ff!important;color:#ffffff!important;
+    font-family:inherit!important;font-size:15px!important;font-weight:800!important;
+    padding:12px 26px!important;border-radius:999px!important;
+    box-shadow:0 10px 26px rgba(72,22,235,.30)!important}
+  #qgInstallBanner .qg-ib-close{flex:0 0 auto!important;width:36px!important;height:36px!important;
+    border-radius:50%!important;cursor:pointer!important;background:transparent!important;
+    border:1px solid rgba(15,23,42,.16)!important;color:#526080!important;
+    font-size:15px!important;line-height:1!important;padding:0!important}
+  html[data-theme="dark"] body #qgInstallBanner .qg-ib-close{
+    border-color:rgba(255,255,255,.25)!important;color:#c3cbe8!important}
+  html[data-theme="eyecare"] body #qgInstallBanner .qg-ib-close{
+    border-color:rgba(101,67,20,.30)!important;color:#6f6353!important}
+  @media (max-width:560px){
+    #qgInstallBanner{bottom:10px!important;width:calc(100vw - 16px)!important;
+      gap:10px!important;padding:12px!important;border-radius:18px!important}
+    #qgInstallBanner .qg-ib-logo{width:44px!important;height:44px!important;flex-basis:44px!important}
+    #qgInstallBanner .qg-ib-title{font-size:15.5px!important}
+    #qgInstallBanner .qg-ib-sub{font-size:12.5px!important}
+    html body #qgInstallBanner button#qgInstallBannerBtn,html[data-theme="light"] body #qgInstallBanner button#qgInstallBannerBtn,html[data-theme="dark"] body #qgInstallBanner button#qgInstallBannerBtn,html[data-theme="eyecare"] body #qgInstallBanner button#qgInstallBannerBtn{padding:11px 18px!important;font-size:14px!important}
+    #qgInstallBanner .qg-ib-close{width:32px!important;height:32px!important}
+  }
+</style>
+<div id="qgInstallBanner" role="dialog" aria-label="Install QGrab App" aria-hidden="true">
+  <img class="qg-ib-logo" src="/static/icons/qgrab-cloud-logo.png?v=20261225c" alt="QGrab logo">
+  <div class="qg-ib-text">
+    <p class="qg-ib-title">Install QGrab App</p>
+    <p class="qg-ib-sub" id="qgInstallBannerSub">Add QGrab to your home screen for quick access</p>
+    <p class="qg-ib-guide" id="qgInstallBannerGuide">After tapping Install: open Settings &#8594; Profile Downloaded &#8594; Install.</p>
+  </div>
+  <button type="button" class="qg-ib-install" id="qgInstallBannerBtn">Install</button>
+  <button type="button" class="qg-ib-close" id="qgInstallBannerClose" aria-label="Close install banner">&#10005;</button>
+</div>
+<script>
+(function () {
+  'use strict';
+  if (window.QGInstall) return;
+
+  var banner = document.getElementById('qgInstallBanner');
+  var sub = document.getElementById('qgInstallBannerSub');
+  var installBtn = document.getElementById('qgInstallBannerBtn');
+  var guide = document.getElementById('qgInstallBannerGuide');
+  var closeBtn = document.getElementById('qgInstallBannerClose');
+  if (!banner || !sub || !installBtn || !closeBtn) return;
+
+  var DISMISS_KEY = 'qg_install_banner_dismissed_until';
+  var INSTALLED_KEY = 'qg_install_banner_installed';
+  var SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+  var deferredInstall = null;
+  var wantShow = false;
+  var previewForce = /[?&]qgInstallPreview=1(?:&|$)/.test(location.search);
+
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var platform = isIOS ? 'ios' : (isAndroid ? 'android' : 'desktop');
+
+  function isInstalled() {
+    try {
+      if (localStorage.getItem(INSTALLED_KEY) === '1') return true;
+    } catch (e) {}
+    if (navigator.standalone === true) return true;
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.matchMedia('(display-mode: fullscreen)').matches ||
+             window.matchMedia('(display-mode: minimal-ui)').matches;
+    } catch (e) { return false; }
+  }
+  function isSnoozed() {
+    try {
+      var until = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
+      return until > Date.now();
+    } catch (e) { return false; }
+  }
+  function snooze() {
+    try { localStorage.setItem(DISMISS_KEY, String(Date.now() + SNOOZE_MS)); } catch (e) {}
+  }
+  function markInstalled() {
+    try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (e) {}
+  }
+
+  function downloadActive() {
+    var stack = document.getElementById('qgDlStack');
+    if (!stack || !stack.children.length) return false;
+    for (var i = 0; i < stack.children.length; i++) {
+      var el = stack.children[i];
+      if (el.offsetParent !== null || el.getClientRects().length) return true;
+    }
+    return false;
+  }
+
+  function setText() {
+    if (platform === 'ios') {
+      sub.textContent = 'Add QGrab to your home screen for quick access';
+      installBtn.style.display = '';
+      if (guide) guide.classList.add('qg-ib-guide-show');
+    } else if (platform === 'android') {
+      sub.textContent = 'Add QGrab to your home screen for quick access';
+      installBtn.style.display = '';
+    } else {
+      sub.textContent = 'Add QGrab to your desktop for quick access';
+      installBtn.style.display = '';
+    }
+  }
+
+  function render() {
+    var show = wantShow && !downloadActive();
+    banner.classList.toggle('qg-ib-show', show);
+    banner.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+  function maybeShow() {
+    if (isInstalled() || isSnoozed()) { wantShow = false; render(); return; }
+    if (deferredInstall || platform === 'ios' || previewForce) {
+      wantShow = true;
+    }
+    render();
+  }
+  function hide() { wantShow = false; render(); }
+
+  setInterval(function () { if (wantShow) render(); }, 1000);
+
+  function installIOS() {
+    // Apple Web Clip profile download. Banner band nahi karte aur
+    // snooze bhi nahi: agar banda Settings wala step miss kar de to
+    // guide yahin dikhti rahe, dobara tap kar sake.
+    setText();
+    if (guide) guide.classList.add('qg-ib-guide-show');
+    window.location.href = '/qgrab.mobileconfig';
+    return true;
+  }
+
+  async function promptInstall() {
+    if (platform === 'ios') return installIOS();
+    if (!deferredInstall) return false;
+    var ev = deferredInstall;
+    deferredInstall = null;
+    ev.prompt();
+    var choice = null;
+    try { choice = await ev.userChoice; } catch (e) {}
+    if (choice && choice.outcome === 'accepted') {
+      markInstalled();
+    } else {
+      snooze();
+    }
+    hide();
+    document.dispatchEvent(new CustomEvent('qg-install-prompt-done'));
+    return true;
+  }
+
+  window.QGInstall = {
+    platform: platform,
+    canPrompt: function () { return !!deferredInstall; },
+    canInstall: function () { return !!deferredInstall || platform === 'ios'; },
+    installIOS: installIOS,
+    isInstalled: isInstalled,
+    prompt: promptInstall,
+    showBanner: function () { setText(); maybeShow(); }
+  };
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    document.dispatchEvent(new CustomEvent('qg-install-available'));
+    setTimeout(maybeShow, 2500);
+  });
+  window.addEventListener('appinstalled', function () {
+    markInstalled();
+    deferredInstall = null;
+    hide();
+    document.dispatchEvent(new CustomEvent('qg-install-prompt-done'));
+  });
+
+  installBtn.addEventListener('click', function () { promptInstall(); });
+  closeBtn.addEventListener('click', function () { snooze(); hide(); });
+
+  setText();
+  if (platform === 'ios' || previewForce) {
+    window.addEventListener('load', function () { setTimeout(maybeShow, 2500); });
+    setTimeout(maybeShow, 3500);
+  }
+})();
+</script>

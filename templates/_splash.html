@@ -1,0 +1,100 @@
+<!-- QGrab loading splash (.102): background bilkul website jaisa —
+     Light mein website wala light gradient blobs, Night mein website
+     wala night background, Eye Care mein eye-care wala. Logo as-is,
+     naam, tagline, gol spinner. Page ready hote hi smooth gayab. -->
+<style>
+  #qgSplash{position:fixed!important;inset:0!important;z-index:2147483000!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:14px!important;margin:0!important;padding:24px!important;
+    background:
+      radial-gradient(ellipse 34rem 20rem at 0% 0%,rgba(0,178,255,.55),transparent 70%),
+      radial-gradient(ellipse 38rem 26rem at 100% 0%,rgba(72,22,235,.50),transparent 72%),
+      linear-gradient(180deg,#eef1ff,#fbfaff 70%,#f3f1ff)!important;
+    opacity:1;transition:opacity .45s ease;
+    font-family:'Sora','Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+  html[data-theme="dark"] #qgSplash{
+    background:
+      radial-gradient(circle at 18% 0%,rgba(59,130,246,.18),transparent 45%),
+      radial-gradient(circle at 82% 8%,rgba(236,72,153,.15),transparent 42%),
+      #212121!important}
+  html[data-theme="eyecare"] #qgSplash{
+    background:
+      radial-gradient(ellipse 34rem 20rem at 0% 0%,rgba(217,164,65,.20),transparent 70%),
+      radial-gradient(ellipse 38rem 26rem at 100% 0%,rgba(180,120,60,.16),transparent 72%),
+      linear-gradient(180deg,#f6efe0,#fbf6ea 70%,#f4eee1)!important}
+  #qgSplash.qg-splash-hide{opacity:0!important;pointer-events:none!important}
+  #qgSplash .qg-splash-logo{width:104px!important;height:104px!important;object-fit:contain!important;
+    border-radius:26px!important;box-shadow:0 18px 50px rgba(50,62,170,.28)!important;
+    animation:qgSplashPulse 1.6s ease-in-out infinite!important;background:transparent!important}
+  #qgSplash .qg-splash-name{color:#0b1446!important;font-size:38px!important;font-weight:800!important;
+    letter-spacing:-.5px!important;line-height:1.1!important;margin:6px 0 0!important;text-align:center!important;background:transparent!important}
+  #qgSplash .qg-splash-name .q{color:#1747e0!important}
+  #qgSplash .qg-splash-tag{color:#28355f!important;font-size:15px!important;font-weight:600!important;
+    margin:0!important;text-align:center!important;background:transparent!important}
+  html[data-theme="dark"] #qgSplash .qg-splash-name{color:#f4f6ff!important}
+  html[data-theme="dark"] #qgSplash .qg-splash-name .q{color:#5ea8ff!important}
+  html[data-theme="dark"] #qgSplash .qg-splash-tag{color:#c3cbe8!important}
+  html[data-theme="eyecare"] #qgSplash .qg-splash-name{color:#2f2a24!important}
+  html[data-theme="eyecare"] #qgSplash .qg-splash-name .q{color:#b45309!important}
+  html[data-theme="eyecare"] #qgSplash .qg-splash-tag{color:#5c5040!important}
+  #qgSplash .qg-splash-spin{width:42px!important;height:42px!important;margin-top:18px!important;
+    border-radius:50%!important;background:transparent!important;
+    border:4px solid rgba(23,71,224,.18)!important;border-top-color:#1769ff!important;
+    border-right-color:#8b20f5!important;animation:qgSplashSpin .8s linear infinite!important}
+  html[data-theme="dark"] #qgSplash .qg-splash-spin{
+    border-color:rgba(147,183,255,.25)!important;border-top-color:#5ea8ff!important;
+    border-right-color:#a855f7!important}
+  html[data-theme="eyecare"] #qgSplash .qg-splash-spin{
+    border-color:rgba(180,120,60,.22)!important;border-top-color:#b45309!important;
+    border-right-color:#d97706!important}
+  @keyframes qgSplashSpin{to{transform:rotate(360deg)}}
+  @keyframes qgSplashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  @media (max-width:480px){
+    #qgSplash .qg-splash-logo{width:88px!important;height:88px!important}
+    #qgSplash .qg-splash-name{font-size:32px!important}
+    #qgSplash .qg-splash-tag{font-size:13.5px!important}
+  }
+</style>
+<div id="qgSplash" role="status" aria-label="QGrab is loading">
+  <img class="qg-splash-logo" src="/static/icons/qgrab-cloud-logo.png?v=20261225c" alt="QGrab logo">
+  <div class="qg-splash-name"><span class="q">Q</span>Grab</div>
+  <p class="qg-splash-tag">One Platform. Endless Possibilities.</p>
+  <div class="qg-splash-spin" aria-hidden="true"></div>
+</div>
+<script>
+(function () {
+  var splash = document.getElementById('qgSplash');
+  if (!splash) return;
+  /* Back/forward se wapas aane par splash dobara nahi (.110
+     owner order: back click karte hi foran page, no loading). */
+  try {
+    var nav = performance.getEntriesByType &&
+      performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'back_forward') {
+      splash.parentNode.removeChild(splash);
+      return;
+    }
+  } catch (e) {}
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && splash.parentNode) {
+      splash.parentNode.removeChild(splash);
+    }
+  });
+  var shownAt = Date.now();
+  var done = false;
+  function hide() {
+    if (done) return;
+    done = true;
+    var wait = Math.max(0, 500 - (Date.now() - shownAt));
+    setTimeout(function () {
+      splash.classList.add('qg-splash-hide');
+      setTimeout(function () {
+        if (splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 500);
+    }, wait);
+  }
+  if (document.readyState === 'complete') hide();
+  else window.addEventListener('load', hide);
+  setTimeout(hide, 3000);
+})();
+</script>

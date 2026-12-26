@@ -1,0 +1,133 @@
+<script>
+/* Instant back + dono corner swipe (.112, owner order):
+   back arrow click karte hi foran homepage, koi loading/splash
+   dobara nahi. LEFT corner se swipe par bhi back, RIGHT corner
+   se swipe par bhi back. Swipe karte hi usi corner se ek arrow
+   nikalta hai jo dikhata hai ke back ja rahe hain, phir back
+   ho jata hai. Sirf kinare (edge) se shuru hone wala swipe
+   back karta hai — normal scroll, tap aur card click kharab
+   nahi hote. */
+(function () {
+  function goBack() {
+    var ref = document.referrer || '';
+    var sameSite = false;
+    try { sameSite = !!ref && new URL(ref).origin === location.origin; }
+    catch (e) {}
+    if (sameSite && window.history.length > 1) window.history.back();
+    else window.location.href = '/';
+  }
+  window.qgrabGoBack = goBack;
+  document.querySelectorAll('.qg-back').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      goBack();
+    });
+  });
+  /* Homepage pehle se tayyar rakho taake fallback bhi foran ho. */
+  try {
+    var pf = document.createElement('link');
+    pf.rel = 'prefetch';
+    pf.href = '/';
+    document.head.appendChild(pf);
+  } catch (e) {}
+
+  /* Swipe arrow indicator: corner se nikalne wala gola arrow. */
+  var arrow = document.createElement('div');
+  arrow.className = 'qg-swipe-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" ' +
+    'stroke-linejoin="round"><path d="M19 12H5"/>' +
+    '<path d="m11 18-6-6 6-6"/></svg>';
+  var st = document.createElement('style');
+  st.textContent =
+    '.qg-swipe-arrow{position:fixed;top:50%;z-index:99999;width:52px;' +
+    'height:52px;margin-top:-26px;border-radius:50%;display:flex;' +
+    'align-items:center;justify-content:center;color:#fff!important;' +
+    'background:linear-gradient(135deg,#3b82f6,#8b5cf6)!important;' +
+    'box-shadow:0 10px 26px rgba(99,102,241,.55);opacity:0;' +
+    'pointer-events:none;transition:opacity .18s ease,transform .18s ease}' +
+    '.qg-swipe-arrow svg{width:26px;height:26px;display:block}' +
+    '.qg-swipe-arrow.from-left{left:10px;transform:translateX(-70px)}' +
+    '.qg-swipe-arrow.from-right{right:10px;transform:translateX(70px)}';
+  document.head.appendChild(st);
+  arrow.style.setProperty('background',
+    'linear-gradient(135deg,#3b82f6,#8b5cf6)', 'important');
+  arrow.style.setProperty('color', '#fff', 'important');
+  document.body.appendChild(arrow);
+
+  function showArrow(side, progress) {
+    var p = Math.max(0, Math.min(1, progress));
+    arrow.className = 'qg-swipe-arrow from-' + side;
+    arrow.style.opacity = String(0.25 + 0.75 * p);
+    var off = (1 - p) * 70;
+    arrow.style.transform = 'translateX(' +
+      (side === 'left' ? -off : off) + 'px) scale(' +
+      (0.8 + 0.2 * p) + ')';
+  }
+  function hideArrow() {
+    arrow.style.opacity = '0';
+    arrow.style.transform = '';
+  }
+
+  /* Dono edge swipe: kinare (pehle/aakhri 28px) se shuru ho,
+     andar ki taraf 70px se zyada jaye aur vertical harkat kam
+     ho to back. Beech se shuru hone wala swipe/scroll aam
+     rehta hai. */
+  var sx = 0, sy = 0, side = null, tracking = false, done = false;
+  document.addEventListener('touchstart', function (e) {
+    done = false;
+    if (!e.touches || e.touches.length !== 1) {
+      tracking = false; side = null; return;
+    }
+    var t = e.touches[0];
+    sx = t.clientX; sy = t.clientY;
+    if (sx <= 28) side = 'left';
+    else if (sx >= window.innerWidth - 28) side = 'right';
+    else side = null;
+    tracking = !!side;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!tracking || done) return;
+    var t = e.touches && e.touches[0];
+    if (!t) return;
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    var inward = side === 'left' ? dx : -dx;
+    if (Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx)) {
+      tracking = false; hideArrow(); return;
+    }
+    if (inward > 8) showArrow(side, inward / 70);
+    else hideArrow();
+  }, { passive: true });
+  function finish(e) {
+    if (!tracking) { hideArrow(); return; }
+    tracking = false;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) { hideArrow(); return; }
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    var inward = side === 'left' ? dx : -dx;
+    if (inward > 70 && Math.abs(dy) < 70) {
+      done = true;
+      showArrow(side, 1);
+      setTimeout(function () {
+        hideArrow();
+        /* Creator Hub mein tool khula ho to pehle wo band ho,
+           ye bhi ek back step hai. */
+        var open = document.querySelector('.nt-overlay.open');
+        if (open) {
+          var closeBtn = open.querySelector('.nt-close');
+          if (closeBtn) { closeBtn.click(); return; }
+        }
+        goBack();
+      }, 140);
+    } else {
+      hideArrow();
+    }
+    side = null;
+  }
+  document.addEventListener('touchend', finish, { passive: true });
+  document.addEventListener('touchcancel', function () {
+    tracking = false; side = null; hideArrow();
+  }, { passive: true });
+})();
+</script>

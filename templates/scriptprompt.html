@@ -146,6 +146,7 @@
 <link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=35">
 </head>
 <body class="qg-subpage">
+{% include "_splash.html" %}
 
 <header>
   <div class="wrap nav">
@@ -168,6 +169,7 @@
 </header>
 
 <div class="wrap">
+  {% include "_backlink.html" %}
   <div class="hero" id="script-prompt">
     <h1>Video to <span class="grad">Script + AI Prompts</span></h1>
     <p>{{ t.sp_sub }}</p>
@@ -197,5 +199,6 @@ const I18N = {{ js_strings | tojson }};
 {% include "_subscribejs.html" %}
 {% include "_invitejs.html" %}
 {% include "_animjs.html" %}
+{% include "_backnav.html" %}
 </body>
 </html>
