@@ -191,6 +191,24 @@
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
 <link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=32">
+
+<style>
+  /* Back arrow (2026-12-26): Telegram Proxies se Home wapas, left side, sab modes visible */
+  .qg-back-row{margin:18px 0 0;text-align:left!important;direction:ltr}
+  .qg-back{display:inline-flex!important;align-items:center;gap:8px;
+    background:#111827!important;background-color:#111827!important;
+    color:#ffffff!important;border:2px solid #8b5cf6!important;
+    border-radius:999px;padding:9px 16px 9px 12px;font-weight:800;
+    font-size:15px;line-height:1;text-decoration:none!important;
+    opacity:1!important;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+  .qg-back-arrow{font-size:22px;line-height:.8;font-weight:900}
+  .qg-back:hover,.qg-back:focus-visible{background:#1e293b!important;
+    background-color:#1e293b!important;color:#ffffff!important;outline:none}
+  html[data-theme="light"] .qg-back,html[data-theme="dark"] .qg-back,
+  html[data-theme="eyecare"] .qg-back{background:#111827!important;
+    background-color:#111827!important;background-image:none!important;
+    color:#ffffff!important;opacity:1!important}
+</style>
 </head>
 <body class="qg-subpage">
 
@@ -214,6 +232,7 @@
   </div>
 </header>
 <div class="wrap">
+  <div class="qg-back-row"><a class="qg-back" href="/" aria-label="Back to Home"><span class="qg-back-arrow" aria-hidden="true">←</span><span>Back</span></a></div>
   <h1 class="hero-h">Telegram Proxies — Add your Telegram proxy and run without VPN</h1>
   <p class="sub">Free MTProto proxies for Telegram. Tap <b>Connect in
      Telegram</b> on any proxy below and Telegram opens with the connect
