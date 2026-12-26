@@ -225,6 +225,7 @@
 
   function render(d) {
     var pct = d.total ? Math.min(100, Math.round(d.got / d.total * 100)) : 0;
+    if (!d.done && d.got > 0 && pct >= 100) pct = 99;
     if (d.done) pct = 100;
     var name = fileName(d);
     var source = sourceName(d);
@@ -260,7 +261,8 @@
     d.actionSource.textContent = source;
     d.percent.textContent = d.done ? '100% complete' :
       (d.total ? (d.paused ? 'Paused • ' : '') + pct + '% complete' :
-        (d.paused ? 'Paused' : 'Downloading…'));
+        (d.paused ? 'Paused • ' + fmtSize(d.got) + ' downloaded' :
+          (d.got ? 'Downloading… ' + fmtSize(d.got) : 'Downloading…')));
     d.pauseBtn.style.display = d.done ? 'none' : '';
     d.pauseBtn.textContent = d.paused ? '▶' : '⏸';
     d.pauseBtn.title = d.paused ? 'Resume' : 'Pause';
@@ -276,7 +278,7 @@
     d.remainingLine.textContent = d.total ?
       'Remaining: ' + fmtSize(Math.max(0, d.total - d.got)) +
         ' of ' + fmtSize(d.total) :
-      'Downloaded: ' + fmtSize(d.got);
+      'Remaining: Calculating…';
     d.downloadedLine.textContent = 'Downloaded: ' + fmtSize(d.got) +
       (d.total ? ' of ' + fmtSize(d.total) : '');
     d.formatLine.textContent = 'Format: ' + (d.format || 'Video') +
@@ -392,6 +394,12 @@
       d.chunks.push(r.value);
       d.got += r.value.length;
       var now = Date.now();
+      if (d.lastT && now - d.lastT >= 200) {
+        var inst = (d.got - d.lastGot) * 1000 / (now - d.lastT);
+        d.speed = d.speed ? d.speed * 0.6 + inst * 0.4 : inst;
+        d.lastT = now;
+        d.lastGot = d.got;
+      }
       if (now - lastRender >= 100) { lastRender = now; render(d); }
     }
     render(d);
@@ -571,7 +579,7 @@
       url: dlUrl, formatId: dlFormatId,
       title: '', thumb: '', platform: '', format: '',
       datasetSize: a.dataset.size || '',
-      got: 0, total: 0, speed: 0, lastT: 0, lastGot: 0,
+      got: 0, total: Number(a.dataset.size) || 0, speed: 0, lastT: 0, lastGot: 0,
       started: false, paused: false, pausedAbort: false, done: false, cancelled: false,
       detailsOpen: false, speeds: [], note: '',
       chunks: [], filename: '', contentType: '',

@@ -203,7 +203,7 @@
     <div class="brand-side">
       <a class="logo" href="/"><img src="/static/icons/qgrab-cloud-logo.png?v=20261225c" alt="QGrab logo"><span class="brand-text"><span class="wm"><span class="q">Q</span>Grab</span><span class="tagline">One Platform. Endless Possibilities.</span></span></a>
     </div>
-    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
       <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
@@ -438,10 +438,61 @@ function kindText(f){
   if (f.kind === 'video') return I18N.kind_v;
   return I18N.kind_a;
 }
+/* Platform mismatch guidance (2026-12-26 owner order): galat
+   section mein link aaye (masalan YouTube link Facebook section
+   mein) to process NAHI karna — professional guidance do ke ye
+   kis platform ka link hai aur sahi section konsa hai. */
+const QG_EXPECTED = {{ page.key | tojson }};
+const QG_PLATFORMS = {
+  youtube: ['YouTube', '/youtube-video-downloader'],
+  tiktok: ['TikTok', '/tiktok-video-downloader'],
+  facebook: ['Facebook', '/facebook-video-downloader'],
+  instagram: ['Instagram', '/instagram-video-downloader'],
+  pinterest: ['Pinterest', '/pinterest-video-downloader'],
+  telegram: ['Telegram', '/telegram-video-downloader'],
+  vk: ['VK', '/vk-video-downloader'],
+  twitch: ['Twitch', '/twitch-video-downloader'],
+  soundcloud: ['SoundCloud', '/soundcloud-downloader'],
+  vimeo: ['Vimeo', '/vimeo-video-downloader'],
+  reddit: ['Reddit', '/reddit-video-downloader'],
+  dailymotion: ['Dailymotion', '/dailymotion-video-downloader']
+};
+function qgDetectPlatform(url){
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); }
+  catch (e) { return null; }
+  if (host.indexOf('youtube') !== -1 || host === 'youtu.be' || host.slice(-9) === '.youtu.be') return 'youtube';
+  if (host.indexOf('tiktok') !== -1) return 'tiktok';
+  if (host.indexOf('facebook') !== -1 || host === 'fb.watch' || host === 'fb.com') return 'facebook';
+  if (host.indexOf('instagram') !== -1) return 'instagram';
+  if (host.indexOf('pinterest') !== -1 || host === 'pin.it') return 'pinterest';
+  if (host === 't.me' || host.indexOf('telegram') !== -1) return 'telegram';
+  if (host.indexOf('vk.com') !== -1 || host.indexOf('vkvideo') !== -1 || host.slice(-6) === '.vk.ru') return 'vk';
+  if (host.indexOf('twitch') !== -1) return 'twitch';
+  if (host.indexOf('soundcloud') !== -1) return 'soundcloud';
+  if (host.indexOf('vimeo') !== -1) return 'vimeo';
+  if (host.indexOf('reddit') !== -1 || host === 'redd.it') return 'reddit';
+  if (host.indexOf('dailymotion') !== -1 || host === 'dai.ly') return 'dailymotion';
+  return null;
+}
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const url = input.value.trim();
   if (!url) return;
+  const detected = qgDetectPlatform(url);
+  if (detected && QG_PLATFORMS[QG_EXPECTED] && detected !== QG_EXPECTED) {
+    const want = QG_PLATFORMS[detected];
+    const here = QG_PLATFORMS[QG_EXPECTED][0];
+    result.style.display = 'none';
+    spinner.style.display = 'none';
+    errBox.innerHTML = 'This is a <strong>' + want[0] + '</strong> link, ' +
+      'but you are in the <strong>' + here + '</strong> section. ' +
+      'Please paste it in the <a href="' + want[1] + '">' + want[0] +
+      ' Video Downloader</a> section to download it.';
+    errBox.style.display = 'block';
+    errBox.scrollIntoView({behavior:'smooth', block:'nearest'});
+    return;
+  }
   errBox.style.display = 'none';
   result.style.display = 'none';
   spinner.style.display = 'block';

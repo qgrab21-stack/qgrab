@@ -179,12 +179,31 @@
     if (burger && mainNav) {
       var closeMobileNav = function () {
         mainNav.classList.remove('nav-open');
+        burger.classList.remove('open');
         burger.setAttribute('aria-expanded', 'false');
+        if (window.qgrabClosePhoneSub) window.qgrabClosePhoneSub();
       };
       window.qgrabCloseMobileNav = closeMobileNav;
       burger.addEventListener('click', function () {
         var open = mainNav.classList.toggle('nav-open');
+        /* Teen lines X (close) mein morph (owner order) */
+        burger.classList.toggle('open', open);
         burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!open && window.qgrabClosePhoneSub)
+          window.qgrabClosePhoneSub();
+      });
+      /* Bahar tap sequence (owner order): section (Language/
+         Tools) khula ho to pehla bahar tap sirf section band
+         karta hai (menu khula rehta hai — _toolsmenu handler
+         e.__qgSubClosed mark karta hai), dusra bahar tap poora
+         menu band karta hai. */
+      document.addEventListener('click', function (e) {
+        if (e.__qgSubClosed) return;
+        if (!mainNav.classList.contains('nav-open')) return;
+        if (mainNav.classList.contains('qg-sub')) return;
+        var t = e.target;
+        if (t && (mainNav.contains(t) || burger.contains(t))) return;
+        closeMobileNav();
       });
       mainNav.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ?

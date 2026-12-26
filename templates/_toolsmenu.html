@@ -1,6 +1,7 @@
 <div class="tmenu">
   <button type="button" class="nav-link tmenu-btn" id="toolsMenuBtn" aria-haspopup="true" aria-expanded="false"><span data-i18n="nav_tools">{{ t.nav_tools }}</span> <svg class="tchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="tmenu-panel" id="toolsMenuPanel" role="menu" hidden>
+    <button type="button" class="qg-sub-close" id="toolsClose" aria-label="Close">✕ Close</button>
     <div class="tmenu-sec">AI Tools</div>
     <a class="tmenu-item" role="menuitem" href="/?tool=titles#ai-tools" data-ai-tool="titles">AI Title Generator</a>
     <a class="tmenu-item" role="menuitem" href="/?tool=tags#ai-tools" data-ai-tool="tags">AI Tags Generator</a>
@@ -83,7 +84,8 @@
   function phoneMenuOpen() {
     var nav = document.getElementById('mainNav');
     return !!(nav && nav.classList.contains('nav-open') &&
-      window.innerWidth && window.innerWidth <= 1100);
+      ((window.innerWidth && window.innerWidth <= 1100) ||
+       document.documentElement.classList.contains('view-mobile')));
   }
   window.qgrabPhoneMenuOpen = phoneMenuOpen;
   window.qgrabOpenPhoneSub = function (name) {
@@ -135,6 +137,7 @@
       return;
     }
     if (!(e.target && nav.contains(e.target))) {
+      e.__qgSubClosed = true;
       window.qgrabClosePhoneSub();
     }
   });
@@ -160,6 +163,12 @@
       if (!pinned && !panel.hidden) close();
     });
   }
+  var toolsCloseBtn = document.getElementById('toolsClose');
+  if (toolsCloseBtn) toolsCloseBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (window.qgrabClosePhoneSub) window.qgrabClosePhoneSub('tools');
+    close();
+  });
   panel.addEventListener('click', function (e) {
     e.stopPropagation();
     var a = e.target && e.target.closest ? e.target.closest('a') : null;

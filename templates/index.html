@@ -543,7 +543,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     <div class="brand-side">
       <a class="logo" href="/"><img src="/static/icons/qgrab-cloud-logo.png?v=20261225c" alt="QGrab logo"><span class="brand-text"><span class="wm"><span class="q">Q</span>Grab</span><span class="tagline">One Platform. Endless Possibilities.</span></span></a>
     </div>
-    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
       <a class="nav-link on" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
@@ -627,7 +627,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
         <a class="pchip" href="/soundcloud-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" fill="#FF5500" aria-hidden="true"><rect x="1.2" y="11" width="1.7" height="6" rx=".85"/><rect x="3.9" y="9.5" width="1.7" height="7.5" rx=".85"/><rect x="6.6" y="10.5" width="1.7" height="6.5" rx=".85"/><path d="M10.4 17V7.6c.6-.2 1.3-.3 2-.3 2.6 0 4.8 1.7 5.6 4 .3-.1.6-.1.9-.1 2 0 3.6 1.6 3.6 3.6S21 17 19 17h-8.6z"/></svg>SoundCloud</a>
         <a class="pchip" href="/twitch-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" fill="#9146FF" aria-hidden="true"><path fill-rule="evenodd" d="M5.6 2 3 6.4V21h5.2v2.6h2.9L13.7 21h4.4L22 16.9V2H5.6zm14.6 13.9-2.9 2.9h-4.6l-2.3 2.3v-2.3H7.2V4.3h13v11.6z"/><path d="M15.9 7.5h1.9v5.2h-1.9zM11.2 7.5h1.9v5.2h-1.9z"/></svg>Twitch</a>
         <a class="pchip" href="/telegram-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.9 6.2 5.6 10.9c-.85.32-.83 1.53.03 1.82l3 .99 1.15 3.6c.24.72 1.14.92 1.72.41l2.35-2.07 2.9 2.14c.64.47 1.6.13 1.77-.64l1.63-9.4c.16-.9-.72-1.6-1.6-1.28Z" fill="#fff" transform="scale(0.92) translate(1,1)"/></svg>Telegram</a>
-        <span class="pchip"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0077FF"/><text x="12" y="15.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffffff" font-family="Arial, sans-serif">VK</text></svg>VK</span>
+        <a class="pchip" href="/vk-video-downloader"><svg class="pchip-ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="#0077FF"/><text x="12" y="15.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffffff" font-family="Arial, sans-serif">VK</text></svg>VK</a>
       </div>
       <div class="tchip-row" aria-label="Why QGrab">
         <span class="tchip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><span><strong>100% Free</strong><small>No Account Needed</small></span></span>
@@ -2085,7 +2085,7 @@ form.addEventListener('submit', async (e) => {
 <!-- QGRAB MEGA SUITE: 7 daily-use tools, zero conflict with existing IDs -->
 <style id="qgrab-mega-styles">
 .qm-launch-strip{max-width:820px;margin:18px auto;padding:14px 18px;background:rgba(42,42,42,.95);border:1px solid rgba(139,92,246,.35);border-radius:22px;box-shadow:0 10px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}
-.qm-tools-heading{text-align:center;margin:16px 0 12px}.qm-tools-heading strong{display:block;font-size:21px;line-height:1.25}.qm-tools-heading span{display:block;font-size:13px;opacity:.72;margin-top:4px}
+.qm-tools-heading{text-align:center;margin:16px 0 12px}.qm-tools-heading strong{display:block;font-size:21px;line-height:1.25}.qm-tools-heading span{display:block;font-size:14px;font-weight:800;opacity:1;margin-top:4px}
 .qm-strip-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .qm-speed-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700}
 .qm-tool-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.qm-tool-pills .qm-pill{width:100%;text-align:left;display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:42px;line-height:1.25}@media(max-width:900px){.qm-tool-pills{grid-template-columns:repeat(3,1fr)}}@media(max-width:640px){.qm-tool-pills{grid-template-columns:repeat(2,1fr)}}
