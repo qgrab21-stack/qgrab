@@ -2448,15 +2448,17 @@ document.addEventListener('click',async function(e){
 var a=e.target.closest('a[href*="/download?"]');if(!a)return;
 if(a.dataset.qgProg)return;e.preventDefault();
 var bar=document.getElementById('qgDlBar');
-if(!bar){bar=document.createElement('div');bar.id='qgDlBar';bar.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#2a2a2a;border:1px solid rgba(139,92,246,.5);border-radius:14px;padding:12px 16px;color:#fff;font-size:13px;box-shadow:0 10px 32px rgba(0,0,0,.5)';
-bar.innerHTML='<div id="qgDlTxt">Downloading...</div><div style="height:8px;background:#1e293b;border-radius:99px;margin-top:8px;overflow:hidden"><div id="qgDlFill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899);transition:width .2s"></div></div>';
+if(!bar){bar=document.createElement('div');bar.id='qgDlBar';bar.style.cssText='position:fixed;left:14px;bottom:14px;width:min(320px,calc(100vw - 28px));z-index:99999;background:#0f172a;border:1px solid rgba(139,92,246,.65);border-radius:14px;padding:10px 14px;color:#fff;font-size:12.5px;font-weight:700;line-height:1.35;box-shadow:0 10px 32px rgba(0,0,0,.45);pointer-events:none';
+bar.innerHTML='<div id="qgDlTxt" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">⬇ Downloading...</div><div style="height:6px;background:rgba(255,255,255,.18);border-radius:99px;margin-top:7px;overflow:hidden"><div id="qgDlFill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899);transition:width .2s"></div></div>';
 document.body.appendChild(bar);}
+bar.style.display='block';
 var txt=document.getElementById('qgDlTxt'),fill=document.getElementById('qgDlFill');
+fill.style.width='0%';txt.textContent='⬇ Downloading...';
 try{var t0=Date.now();var res=await fetch(a.href);if(!res.ok)throw new Error('bad');
 var total=Number(res.headers.get('content-length'))||0;var reader=res.body.getReader();var chunks=[],got=0;
 while(true){var r=await reader.read();if(r.done)break;chunks.push(r.value);got+=r.value.length;
 var mb=(got/1048576).toFixed(1);var speed=(got/1048576/Math.max(0.1,(Date.now()-t0)/1000)).toFixed(1);
-if(total){var pct=Math.round(got/total*100);fill.style.width=pct+'%';txt.textContent='⬇ Downloading '+pct+'% • '+mb+' MB • '+speed+' MB/s';}
+if(total){var pct=Math.round(got/total*100);fill.style.width=pct+'%';txt.textContent='⬇ '+pct+'% • '+mb+' / '+(total/1048576).toFixed(1)+' MB • '+speed+' MB/s';}
 else{fill.style.width='60%';txt.textContent='⬇ Downloading '+mb+' MB • '+speed+' MB/s';}}
 var blob=new Blob(chunks);var url=URL.createObjectURL(blob);
 var cd=res.headers.get('content-disposition')||'';var m=cd.match(/filename="?([^";]+)"?/);
