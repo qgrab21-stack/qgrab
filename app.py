@@ -3502,6 +3502,63 @@ PLATFORM_PAGES = {
              "your browser without logging in, then try again."),
         ],
     },
+    "vk": {
+        "path": "/vk-video-downloader",
+        "name": "VK",
+        "title": "VK Video Downloader — Download VK Videos Free — QGrab",
+        "description": "Download public VK videos free online with "
+                       "QGrab. Paste a public VK video link, pick a "
+                       "quality and save the file to your device — "
+                       "QGrab never adds a watermark.",
+        "h1": "VK Video Downloader",
+        "tagline": "Download public VK videos for free. Paste the "
+                   "video link, pick the quality you want, and save "
+                   "the file to your phone or computer. No VK "
+                   "account needed.",
+        "placeholder": "Paste a VK link here… e.g. "
+                       "https://vk.com/video…",
+        "steps": [
+            ("Copy the VK link",
+             "Open the video on VK and copy its link — Share → "
+             "Copy link in the app, or copy the address bar in a "
+             "browser."),
+            ("Paste it here",
+             "Paste the link into the box at the top of this page and "
+             "press the Download button."),
+            ("Pick a quality & save",
+             "Choose the quality you want and the download starts "
+             "right away."),
+        ],
+        "sections": [
+            ("Download Public VK Videos",
+             "Paste a link to a public VK video and QGrab lists the "
+             "qualities the video offers, so you can pick a smaller "
+             "file for your phone or a sharper one for a bigger "
+             "screen — then save it straight to your device."),
+            ("Public Videos Only",
+             "QGrab can only fetch videos that are publicly visible. "
+             "Private videos, and videos shared only with friends, "
+             "cannot be downloaded by any tool without logging in — "
+             "and QGrab never asks for your VK password."),
+            ("Free, With Nothing to Install",
+             "QGrab runs entirely in your browser, on phones, tablets "
+             "and computers alike. There is no account to create and "
+             "no app or software to download first, and using the "
+             "downloader is completely free."),
+        ],
+        "faq": [
+            ("Is the VK video downloader free?",
+             "Yes. QGrab is completely free to use — no account, no "
+             "sign-up and nothing to install."),
+            ("Do I need a VK account to use this?",
+             "No. You only need the link to a public VK video — no "
+             "login and no VK app are required."),
+            ("Why did my VK link fail?",
+             "Private videos may not work, and platforms change their "
+             "systems from time to time. Check that the link opens in "
+             "your browser, then try again."),
+        ],
+    },
     "instagram": {
         "path": "/instagram-video-downloader",
         "name": "Instagram",
@@ -3967,6 +4024,7 @@ def _platform_view(key):
     lang = _current_lang()
     t = i18n.get_strings(lang)
     page = dict(PLATFORM_PAGES[key])
+    page["key"] = key
     tr = i18n.platform_strings(lang, key)
     if tr:
         # Translated body copy; <title>/meta description stay English.
@@ -5229,6 +5287,11 @@ def dailymotion_downloader():
 @app.route("/telegram-video-downloader")
 def telegram_downloader():
     return _platform_view("telegram")
+
+
+@app.route("/vk-video-downloader")
+def vk_downloader():
+    return _platform_view("vk")
 
 
 @app.route("/video-script-generator")
@@ -7884,7 +7947,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.98"
+APP_VERSION = "2026-12-26.99"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -11822,7 +11885,15 @@ def _download_impl():
     # which would truncate/extend the file if it were off).
     _known_total = target.get("filesize") or \
         target.get("filesize_approx")
-    if _known_total and "Content-Length" not in resp_headers:
+    if not _known_total:
+        # No exact size (some routes report none): estimate from
+        # bitrate x duration so the progress bar can still show
+        # a real percentage instead of sitting on "Connecting".
+        _tbr = target.get("tbr") or target.get("vbr") or 0
+        _dur = info.get("duration") or 0
+        if _tbr and _dur:
+            _known_total = int(float(_tbr) * 1000 / 8 * float(_dur))
+    if _known_total:
         resp_headers["X-QGrab-Total"] = str(int(_known_total))
 
     def stream():
