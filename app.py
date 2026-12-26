@@ -1459,7 +1459,7 @@ def _http_get_text(url, headers=None, timeout=15):
         return resp.read().decode("utf-8", "replace")
 
 
-def _http_post_json(url, payload, headers=None, timeout=15):
+def _http_post_json(url, payload, headers=None, timeout=15, proxy=None):
     """POST a JSON body and parse the JSON answer: impersonated
     curl_cffi first, urllib as the fallback — the same two-step as
     _http_get_text, for the one API that needs a POST (Serper).
@@ -1474,7 +1474,9 @@ def _http_post_json(url, payload, headers=None, timeout=15):
         try:
             resp = _cffi_requests.post(
                 url, data=body, headers=hdrs, impersonate="chrome",
-                timeout=timeout)
+                timeout=timeout,
+                proxies=({"http": proxy, "https": proxy}
+                         if proxy else None))
             try:
                 if resp.status_code >= 400:
                     err = _MediaFetchError(resp.status_code)
@@ -1493,7 +1495,10 @@ def _http_post_json(url, payload, headers=None, timeout=15):
                 "json POST (impersonated) failed for %s: %s", url, e)
     req = urllib.request.Request(url, data=body, headers=hdrs,
                                  method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler(
+            {"http": proxy, "https": proxy} if proxy else {}))
+    with opener.open(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8", "replace"))
 
 
@@ -1932,8 +1937,6 @@ _COBALT_DEFAULT_INSTANCES = (
     "https://api.cobalt.liubquanti.click",
     "https://rue-cobalt.xenon.zone",
     "https://cobaltapi.cjs.nz",
-    "https://api.dl.woof.monster",
-    "https://cobalt-api.kwiatekmiki.com",
 )
 
 
@@ -1946,61 +1949,108 @@ def _cobalt_instances():
     return env or list(_COBALT_DEFAULT_INSTANCES)
 
 
+def _cobalt_attempt(url, base, proxy=None):
+    data = _http_post_json(
+        base + "/", {"url": url, "videoQuality": "720"},
+        headers={"Accept": "application/json",
+                 "User-Agent": "Mozilla/5.0"},
+        timeout=12, proxy=proxy)
+    status = (data or {}).get("status")
+    formats = []
+    if status in ("tunnel", "redirect") and data.get("url"):
+        formats.append({
+            "format_id": "cobalt", "url": data["url"],
+            "ext": "mp4", "protocol": "https",
+            "vcodec": "avc1", "acodec": "mp4a",
+            "height": 0, "filesize": None, "format_note": ""})
+    elif status == "picker":
+        for i, item in enumerate(data.get("picker") or []):
+            if item.get("url"):
+                formats.append({
+                    "format_id": f"cobalt-{i}",
+                    "url": item["url"], "ext": "mp4",
+                    "protocol": "https", "vcodec": "avc1",
+                    "acodec": "mp4a", "height": 0,
+                    "filesize": None, "format_note": ""})
+    if not formats:
+        raise yt_dlp.utils.DownloadError(
+            f"Cobalt via {base}: {status or 'no answer'}")
+    fname = (data.get("filename") or "").strip()
+    m = re.search(r"\((\d{3,4})p[,)]", fname)
+    if m and formats[0].get("height") == 0:
+        formats[0]["height"] = int(m.group(1))
+    title = re.sub(r"\s*\(\d{3,4}p[^)]*\)\s*\.\w+$",
+                   "", fname).strip() or "Video"
+    vid = _youtube_video_id(url)
+    thumb = (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+             if vid else None)
+    app.logger.info("cobalt succeeded via %s proxy=%s for %s",
+                    base, bool(proxy), url)
+    return {"id": vid, "title": title, "thumbnail": thumb,
+            "duration": None, "uploader": None,
+            "webpage_url": url, "extractor_key": "Cobalt",
+            "formats": formats, "_qgrab_source": "cobalt"}
+
+
 def _extract_info_cobalt(url):
+    """Cobalt attempts in PARALLEL across egress IPs (2026-12-26
+    live fail fix): the one no-auth instance rate-limits per
+    source IP (5 req/180 s), and Render's single IP burned that
+    quota with repeated tests + round-2 re-races, so live cobalt
+    always answered rate-limited while the same call worked from
+    elsewhere. Direct + WARP (when ready) + 3 free proxies race
+    together — each egress has its own quota, fastest wins. No
+    cookies ever go to cobalt/free proxies. Dead instances
+    (woof.monster, kwiatekmiki: connection refused) removed;
+    sequential 15 s instance walk replaced (it alone could eat
+    the whole 18 s race budget)."""
     instances = _cobalt_instances()
     if not instances:
         raise yt_dlp.utils.DownloadError("No Cobalt instance configured.")
+    first = [(instances[0], None)]
+    try:
+        if _warp_ready():
+            first.append((instances[0], _WARP_PROXY))
+    except Exception:
+        pass
+    for base in instances[1:]:
+        first.append((base, None))
+    hedged = []
+    try:
+        for proxy in _free_proxies(4):
+            hedged.append((instances[0], proxy))
+    except Exception:
+        pass
     last_error = None
-    for base in instances:
-        try:
-            data = _http_post_json(
-                base + "/", {"url": url, "videoQuality": "720"},
-                headers={"Accept": "application/json",
-                         "User-Agent": "Mozilla/5.0"},
-                timeout=15)
-            status = (data or {}).get("status")
-            formats = []
-            if status in ("tunnel", "redirect") and data.get("url"):
-                formats.append({
-                    "format_id": "cobalt", "url": data["url"],
-                    "ext": "mp4", "protocol": "https",
-                    "vcodec": "avc1", "acodec": "mp4a",
-                    "height": 0, "filesize": None, "format_note": ""})
-            elif status == "picker":
-                for i, item in enumerate(data.get("picker") or []):
-                    if item.get("url"):
-                        formats.append({
-                            "format_id": f"cobalt-{i}",
-                            "url": item["url"], "ext": "mp4",
-                            "protocol": "https", "vcodec": "avc1",
-                            "acodec": "mp4a", "height": 0,
-                            "filesize": None, "format_note": ""})
-            if formats:
-                # Cobalt filename carries the real title + quality:
-                # "Title (720p, h264).mp4" — use both instead of a
-                # placeholder, and the standard YouTube thumbnail.
-                fname = (data.get("filename") or "").strip()
-                m = re.search(r"\((\d{3,4})p[,)]", fname)
-                if m and formats[0].get("height") == 0:
-                    formats[0]["height"] = int(m.group(1))
-                title = re.sub(r"\s*\(\d{3,4}p[^)]*\)\s*\.\w+$",
-                               "", fname).strip() or "Video"
-                vid = _youtube_video_id(url)
-                thumb = (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-                         if vid else None)
-                app.logger.info(
-                    "cobalt fallback succeeded via %s for %s",
-                    base, url)
-                return {"id": vid,
-                        "title": title, "thumbnail": thumb,
-                        "duration": None, "uploader": None,
-                        "webpage_url": url, "extractor_key": "Cobalt",
-                        "formats": formats, "_qgrab_source": "cobalt"}
-            raise yt_dlp.utils.DownloadError(
-                f"Cobalt via {base}: {status or 'no answer'}")
-        except Exception as e:
-            last_error = e
-            app.logger.info("cobalt failed via %s: %s", base, e)
+    ex = ThreadPoolExecutor(max_workers=8)
+    try:
+        futures = {ex.submit(_cobalt_attempt, url, base, proxy)
+                   for base, proxy in first}
+        deadline = time.monotonic() + 14
+        hedge_at = time.monotonic() + 3
+        while futures and time.monotonic() < deadline:
+            if hedged and time.monotonic() >= hedge_at:
+                for base, proxy in hedged:
+                    futures.add(ex.submit(
+                        _cobalt_attempt, url, base, proxy))
+                hedged = []
+            done = [f for f in list(futures) if f.done()]
+            if not done:
+                time.sleep(0.05)
+                continue
+            for fut in done:
+                futures.discard(fut)
+                try:
+                    return fut.result()
+                except Exception as e:
+                    last_error = e
+                    app.logger.info("cobalt attempt failed: %s", e)
+            # All first-wave attempts failed fast (e.g. direct
+            # rate-limited): start hedged egress NOW, no wait.
+            if hedged and not futures:
+                hedge_at = 0
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     raise last_error or yt_dlp.utils.DownloadError("Cobalt failed.")
 
 
@@ -2452,10 +2502,11 @@ def _youtube_routes(url):
                    lambda: _extract_info_invidious(url)))
     routes.append(("piped", 4.8, lambda: _extract_info_piped(url)))
     if _cobalt_instances():
-        # t=0: verified working free route on its own IP, answers
-        # in ~1-3 s — usually beats every blocked direct route.
-        routes.append(("cobalt", 0.0,
-                       lambda: _extract_info_cobalt(url)))
+        # t=0 AND first in the list: race concurrency is 2 (memory),
+        # so list order decides who actually starts — cobalt must
+        # not queue behind the blocked direct clients.
+        routes.insert(0, ("cobalt", 0.0,
+                          lambda: _extract_info_cobalt(url)))
     # Cloudflare WARP routes (free tunnel, Cloudflare egress IP):
     # only once the tunnel health-check passes; bootstrap runs in
     # the background from the first YouTube request.
@@ -2592,7 +2643,8 @@ def _extract_info_uncached(url):
         app.logger.info(
             "all %d routes failed for %s (%s); round 2 top routes",
             len(routes), url, last_error)
-        top = [(n, 0.0, f) for n, d, f in routes if d <= 1.2]
+        top = [(n, 0.0, f) for n, d, f in routes
+               if d <= 1.2 and n != "cobalt"]  # cobalt quota: no re-race
         top += [(n, 0.0, f) for n, d, f in routes
                 if n.startswith("freeproxy:")][:3]
         info, result = _race_routes(
@@ -7768,7 +7820,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-26.78"
+APP_VERSION = "2026-12-26.79"
 
 
 @app.route("/api/version", methods=["GET"])
