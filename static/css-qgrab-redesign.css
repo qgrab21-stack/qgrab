@@ -924,3 +924,55 @@ html[data-theme="dark"] #searchMsg.err,html[data-theme="dark"] #tkMsg.err,html[d
   :root:root body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-langs a{
     padding:11px 9px!important;font-size:.95rem!important}
 }
+
+/* ===== Fail-points fix .99 (2026-12-26 live check) =====
+   1) Hamburger teen lines menu khulne par X mein morph.
+   2) Language/Tools panels par Close button TOP-RIGHT, har
+      halat mein (phone sub-panel + window dropdown dono).
+   3) Menu khula ho to Language/theme LEFT side par.
+   4) Sub-panels forced Mobile View mein bhi (chaudi screen
+      par bhi), sirf <=1100px par nahi. */
+:root:root header .nav-burger .burger-ic{width:20px!important;height:20px!important;flex:none!important}
+:root:root header .nav-burger .burger-ic .bl{transition:transform .25s ease,opacity .2s ease!important;transform-origin:12px 12px!important}
+:root:root header .nav-burger.open .burger-ic .bl1{transform:translateY(5px) rotate(45deg)!important}
+:root:root header .nav-burger.open .burger-ic .bl2{opacity:0!important}
+:root:root header .nav-burger.open .burger-ic .bl3{transform:translateY(-5px) rotate(-45deg)!important}
+:root:root body header .langmenu-panel:not([hidden]),
+:root:root body header .tmenu-panel:not([hidden]){padding-top:44px!important}
+:root:root body header .qg-sub-close{
+  position:absolute!important;top:8px!important;right:8px!important;left:auto!important;
+  width:auto!important;display:inline-flex!important;align-items:center!important;
+  padding:7px 13px!important;margin:0!important;z-index:5!important;
+  font:800 .88rem var(--qg-font)!important;color:var(--qg-ink)!important;
+  background:var(--qg-chip)!important;border:1.5px solid var(--qg-line)!important;
+  border-radius:999px!important;cursor:pointer!important;text-align:center!important}
+:root:root body header .tmenu-panel .qg-sub-close{grid-column:1 / -1!important;justify-self:end!important}
+:root:root body header #mainNav.hnav.nav-open .nav-right{
+  justify-content:flex-start!important}
+:root:root body header #mainNav.hnav.nav-open .nav-right .langmenu{order:1!important}
+:root:root body header #mainNav.hnav.nav-open .nav-right .theme-toggle{order:2!important}
+:root:root body header #mainNav.hnav.nav-open .nav-right .qg-dl-wrap{order:3!important}
+/* Forced Mobile View (chaudi screen): wahi sub-panel behaviour */
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools > *:not(.tmenu){display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools .tmenu-btn{display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools .tmenu-panel{
+  display:grid!important;grid-template-columns:1fr 1fr!important;position:relative!important;
+  width:100%!important;max-height:none!important;overflow:visible!important;
+  box-shadow:none!important;border:0!important;background:transparent!important;padding:44px 2px 10px!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-lang > *:not(.nav-right){display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-lang .nav-right{display:block!important;width:100%!important;padding:0!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-lang .nav-right > *:not(.langmenu){display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu{display:block!important;width:100%!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-btn{display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-lang .langmenu-panel{
+  display:block!important;position:relative!important;width:100%!important;
+  max-height:none!important;overflow:visible!important;
+  box-shadow:none!important;border:0!important;background:transparent!important;padding:44px 2px 10px!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right{
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-start!important;width:100%!important;gap:10px!important}
+/* .99 close top-right: phone sub-panel purani full-width rule se jeetna */
+:root:root body header #mainNav.hnav.nav-open .qg-sub-close{
+  position:absolute!important;top:8px!important;right:8px!important;left:auto!important;
+  width:auto!important;display:inline-flex!important;text-align:center!important;
+  padding:7px 13px!important;margin:0!important}
