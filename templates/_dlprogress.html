@@ -1,0 +1,40 @@
+<script id="qgrab-dl-progress">
+document.addEventListener('click',async function(e){
+var a=e.target.closest('a[href*="/download?"]');if(!a)return;
+if(a.dataset.qgProg)return;e.preventDefault();
+var oldBar=document.getElementById('qgDlBar');if(oldBar)oldBar.remove();
+if(!document.getElementById('qgDlBarStyle')){var st=document.createElement('style');st.id='qgDlBarStyle';st.textContent='#qgDlBar{position:fixed!important;left:18px!important;bottom:18px!important;width:min(340px,calc(100vw - 36px))!important;z-index:2147483000!important;background:#111827!important;background-color:#111827!important;opacity:1!important;visibility:visible!important;border:2px solid #8b5cf6!important;border-radius:14px!important;padding:12px 16px!important;color:#ffffff!important;font-size:15px!important;font-weight:800!important;line-height:1.35!important;box-shadow:0 12px 36px rgba(0,0,0,.55)!important;pointer-events:none!important}#qgDlTxt{color:#ffffff!important;opacity:1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#qgDlSpd{color:#7dd3fc!important;opacity:1!important;font-size:13.5px!important;font-weight:800!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}#qgDlTrack{height:10px!important;background:#334155!important;background-color:#334155!important;opacity:1!important;border-radius:99px;margin-top:8px;overflow:hidden}#qgDlFill{height:100%!important;width:0%;background:linear-gradient(90deg,#22c55e,#3b82f6,#8b5cf6)!important;opacity:1!important;transition:width .2s}html[data-theme="light"] #qgDlBar,html[data-theme="dark"] #qgDlBar,html[data-theme="eyecare"] #qgDlBar{background:#111827!important;background-color:#111827!important;background-image:none!important;color:#ffffff!important;opacity:1!important}html[data-theme="light"] #qgDlTxt,html[data-theme="dark"] #qgDlTxt,html[data-theme="eyecare"] #qgDlTxt{color:#ffffff!important;opacity:1!important}html[data-theme="light"] #qgDlSpd,html[data-theme="dark"] #qgDlSpd,html[data-theme="eyecare"] #qgDlSpd{color:#7dd3fc!important;opacity:1!important}html[data-theme="light"] #qgDlTrack,html[data-theme="dark"] #qgDlTrack,html[data-theme="eyecare"] #qgDlTrack{background:#334155!important;background-color:#334155!important;background-image:none!important;opacity:1!important}html[data-theme="light"] #qgDlFill,html[data-theme="dark"] #qgDlFill,html[data-theme="eyecare"] #qgDlFill{background:linear-gradient(90deg,#22c55e,#3b82f6,#8b5cf6)!important;opacity:1!important}';document.head.appendChild(st);}
+var bar=document.createElement('div');bar.id='qgDlBar';
+bar.innerHTML='<div id="qgDlTxt">⬇ Downloading...</div><div id="qgDlSpd">⚡ Speed check ho rahi hai...</div><div id="qgDlTrack"><div id="qgDlFill"></div></div>';
+document.body.appendChild(bar);
+var txt=document.getElementById('qgDlTxt'),spd=document.getElementById('qgDlSpd'),fill=document.getElementById('qgDlFill');
+fill.style.width='0%';
+function fmtSize(b){if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';if(b>=1048576)return (b/1048576).toFixed(1)+' MB';if(b>=1024)return Math.round(b/1024)+' KB';return b+' B';}
+function fmtSpeed(bps){if(bps>=1073741824)return (bps/1073741824).toFixed(2)+' GB/s';if(bps>=1048576)return (bps/1048576).toFixed(1)+' MB/s';if(bps>=1024)return Math.round(bps/1024)+' KB/s';return Math.max(0,Math.round(bps))+' B/s';}
+function fmtEta(sec){if(!isFinite(sec)||sec<0)return '';if(sec<60)return ' • baqi '+Math.max(1,Math.round(sec))+' sec';var m=Math.floor(sec/60),s=Math.round(sec%60);return ' • baqi '+m+' min'+(s?' '+s+' sec':'');}
+var got=0,total=0,speed=0,lastT=0,lastGot=0,started=false,done=false;
+function render(){
+if(!started){txt.textContent='⬇ Server se connect ho raha hai...';spd.textContent='⚡ Speed check ho rahi hai...';return;}
+if(total){var pct=Math.min(100,Math.round(got/total*100));fill.style.width=pct+'%';
+txt.textContent='⬇ '+pct+'% • '+fmtSize(got)+' / '+fmtSize(total);
+spd.textContent='⚡ '+fmtSpeed(speed)+(speed>0?fmtEta((total-got)/speed):'');}
+else{fill.style.width='60%';txt.textContent='⬇ Downloading '+fmtSize(got);
+spd.textContent='⚡ '+fmtSpeed(speed);}}
+var timer=setInterval(function(){if(done)return;var now=Date.now();
+if(started&&lastT&&now-lastT>=400){var inst=(got-lastGot)*1000/(now-lastT);speed=speed?speed*0.6+inst*0.4:inst;lastT=now;lastGot=got;}
+render();},400);
+render();
+try{var res=await fetch(a.href);if(!res.ok)throw new Error('bad');
+total=Number(res.headers.get('content-length'))||0;var reader=res.body.getReader();var chunks=[];
+while(true){var r=await reader.read();if(r.done)break;
+if(!started){started=true;lastT=Date.now();lastGot=0;}
+chunks.push(r.value);got+=r.value.length;render();}
+done=true;clearInterval(timer);
+var blob=new Blob(chunks);var url=URL.createObjectURL(blob);
+var cd=res.headers.get('content-disposition')||'';var m=cd.match(/filename="?([^";]+)"?/);
+var link=document.createElement('a');link.href=url;link.download=m?m[1]:'qgrab-download';document.body.appendChild(link);link.click();link.remove();
+fill.style.width='100%';txt.textContent='✅ Download complete!';spd.textContent='⚡ '+fmtSize(got)+' download ho gaya';
+setTimeout(function(){bar.remove();},4000);
+}catch(err){done=true;clearInterval(timer);txt.textContent='Direct download shuru kar raha hun...';spd.textContent='';a.dataset.qgProg='1';a.click();setTimeout(function(){bar.remove();},3000);}
+});
+</script>
