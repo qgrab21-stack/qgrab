@@ -10,7 +10,7 @@
       radial-gradient(ellipse 34rem 20rem at 0% 0%,rgba(0,178,255,.55),transparent 70%),
       radial-gradient(ellipse 38rem 26rem at 100% 0%,rgba(72,22,235,.50),transparent 72%),
       linear-gradient(180deg,#eef1ff,#fbfaff 70%,#f3f1ff)!important;
-    opacity:1;transition:opacity .45s ease;
+    opacity:1;transition:opacity .15s ease;
     font-family:'Sora','Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif!important}
   html[data-theme="dark"] #qgSplash{
     background:
@@ -70,10 +70,15 @@
   try {
     var nav = performance.getEntriesByType &&
       performance.getEntriesByType('navigation')[0];
-    if (nav && nav.type === 'back_forward') {
+    /* .122: splash sirf session ki pehli visit par. Andar ke
+       pages (History waghera) par dobara nahi — wahi blinking
+       loading thi jo owner ne video mein dikhai. */
+    if ((nav && nav.type === 'back_forward') ||
+        sessionStorage.getItem('qgSplashSeen')) {
       splash.parentNode.removeChild(splash);
       return;
     }
+    sessionStorage.setItem('qgSplashSeen', '1');
   } catch (e) {}
   window.addEventListener('pageshow', function (e) {
     if (e.persisted && splash.parentNode) {
@@ -85,16 +90,16 @@
   function hide() {
     if (done) return;
     done = true;
-    var wait = Math.max(0, 500 - (Date.now() - shownAt));
+    var wait = 0;
     setTimeout(function () {
       splash.classList.add('qg-splash-hide');
       setTimeout(function () {
         if (splash.parentNode) splash.parentNode.removeChild(splash);
-      }, 500);
+      }, 160);
     }, wait);
   }
-  if (document.readyState === 'complete') hide();
-  else window.addEventListener('load', hide);
-  setTimeout(hide, 3000);
+  if (document.readyState !== 'loading') hide();
+  else document.addEventListener('DOMContentLoaded', hide);
+  setTimeout(hide, 1500);
 })();
 </script>
