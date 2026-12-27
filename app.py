@@ -155,7 +155,7 @@ YDL_OPTS = {
 # measured live finish in 2-15 s, well inside this.
 _EXTRACT_BUDGET_SECONDS = 18
 
-MAX_FORMATS = 14
+MAX_FORMATS = 20
 
 
 def clean_url(raw):
@@ -1954,9 +1954,9 @@ def _cobalt_instances():
     return env or list(_COBALT_DEFAULT_INSTANCES)
 
 
-def _cobalt_attempt(url, base, proxy=None):
+def _cobalt_attempt(url, base, proxy=None, quality="720"):
     data = _http_post_json(
-        base + "/", {"url": url, "videoQuality": "720"},
+        base + "/", {"url": url, "videoQuality": str(quality)},
         headers={"Accept": "application/json",
                  "User-Agent": "Mozilla/5.0"},
         timeout=12, proxy=proxy)
@@ -1964,7 +1964,7 @@ def _cobalt_attempt(url, base, proxy=None):
     formats = []
     if status in ("tunnel", "redirect") and data.get("url"):
         formats.append({
-            "format_id": "cobalt", "url": data["url"],
+            "format_id": f"cobalt-{quality}", "url": data["url"],
             "ext": "mp4", "protocol": "https",
             "vcodec": "avc1", "acodec": "mp4a",
             "height": 0, "filesize": None, "format_note": ""})
@@ -2058,6 +2058,130 @@ def _extract_info_cobalt(url):
         ex.shutdown(wait=False, cancel_futures=True)
     raise last_error or yt_dlp.utils.DownloadError("Cobalt failed.")
 
+# Cobalt caps at 1080p H.264 (verified live 2026-12-27:
+# 2160 request returned the 1080p file); 1440p+ rows come
+# from the yt-dlp/Surfshark full-format routes + merge.
+_COBALT_QUALITIES = (144, 240, 360, 480, 1080)
+
+
+def _probe_remote_size(url, timeout=4):
+    """Real byte size of a direct/tunnel URL via a 1-byte range
+    request (Content-Range total), else Content-Length. None if
+    the server will not say — the row then shows no size rather
+    than a made-up one."""
+    try:
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "Mozilla/5.0",
+                          "Range": "bytes=0-0"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            cr = r.headers.get("Content-Range") or ""
+            m = re.search(r"/(\d+)\s*$", cr)
+            if m and int(m.group(1)) > 0:
+                return int(m.group(1))
+            cl = r.headers.get("Content-Length")
+            if cl and r.status == 200:
+                return int(cl)
+    except Exception:
+        pass
+    return None
+
+
+def _cobalt_enrich(url, info):
+    """Owner order 2026-12-27: EVERY resolution the video has
+    (144p..4320p/8K), not just Cobalt's single 720p row. When
+    Cobalt is the only route that answered, ask it once per
+    quality in parallel, each attempt on a different egress
+    (direct / WARP / free proxies — per-IP quota) and instance.
+    Cobalt answers with the best file at or below the requested
+    quality and names it "(720p, ...)", so dedupe is by the
+    ACTUAL height in the filename: a 720p-max video yields one
+    720p row, a 4K video yields the full ladder. Sizes are
+    probed from the tunnel URL itself. Best-effort: any failure
+    just leaves the rows already present."""
+    instances = _cobalt_instances()
+    if not instances:
+        return info
+    have = {f.get("height") or 0 for f in info.get("formats") or []}
+    egress = [None]
+    try:
+        if _warp_ready():
+            egress.append(_WARP_PROXY)
+    except Exception:
+        pass
+    try:
+        egress += _free_proxies(6)
+    except Exception:
+        pass
+    jobs = []
+    for i, q in enumerate(_COBALT_QUALITIES):
+        if q in have:
+            continue
+        jobs.append((q, instances[i % len(instances)],
+                     egress[i % len(egress)]))
+    if not jobs:
+        return info
+    def _one_quality(q, base, proxy):
+        # Rotated egress first (own quota); the known no-auth
+        # instance direct as fallback — free proxies often die
+        # on SSL, and a dead proxy must not lose the quality.
+        tries = [(base, proxy), (instances[0], None),
+                 (instances[0], proxy)]
+        seen, last = set(), None
+        for b, px in tries:
+            if (b, px) in seen:
+                continue
+            seen.add((b, px))
+            try:
+                return _cobalt_attempt(url, b, px, q)
+            except Exception as e:
+                last = e
+                if getattr(e, "code", None) in (401, 403, 429):
+                    break  # quota/auth: retrying burns more quota
+        raise last
+    found = {}
+    ex = ThreadPoolExecutor(max_workers=min(8, len(jobs)))
+    try:
+        futs = {ex.submit(_one_quality, q, base, proxy): q
+                for q, base, proxy in jobs}
+        deadline = time.monotonic() + 12
+        for fut in list(futs):
+            try:
+                got = fut.result(
+                    timeout=max(0.1, deadline - time.monotonic()))
+            except Exception as e:
+                app.logger.info("cobalt enrich %sp failed: %s",
+                                futs[fut], e)
+                continue
+            for f in got.get("formats") or []:
+                h = f.get("height") or 0
+                if h and h not in have and h not in found:
+                    found[h] = f
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    if not found:
+        return info
+    # Probe real sizes in parallel (1-byte range each).
+    ex = ThreadPoolExecutor(max_workers=min(8, len(found)))
+    try:
+        futs = {ex.submit(_probe_remote_size, f["url"]): f
+                for f in found.values()}
+        for fut, f in futs.items():
+            try:
+                f["filesize"] = fut.result(timeout=5)
+            except Exception:
+                f["filesize"] = None
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    info = dict(info)
+    info["formats"] = list(info.get("formats") or []) + \
+        [found[h] for h in sorted(found)]
+    if not info.get("duration"):
+        info["duration"] = None
+    app.logger.info("cobalt enrich: heights now %s for %s",
+                    sorted({f.get("height") or 0
+                            for f in info["formats"]}), url)
+    return info
+
 
 # ---------------------------------------------------------------------------
 # All-routes hedged race (2026-12-26, "jitne route hon sab lagao,
@@ -2092,6 +2216,13 @@ def _info_max_height(info):
     heights = [f.get("height") or 0
                for f in (info or {}).get("formats") or []]
     return max(heights) if heights else 0
+
+
+def _info_heights(info):
+    """Distinct real video heights an extraction offers."""
+    return {f.get("height") or 0
+            for f in (info or {}).get("formats") or []
+            if (f.get("height") or 0) and f.get("vcodec") != "none"}
 
 
 def _permanent_error(error):
@@ -2220,17 +2351,30 @@ def _race_routes(url, routes, deadline):
                         f"route {name} returned no formats")
                     continue
                 height = _info_max_height(info)
+                n_heights = len(_info_heights(info))
                 app.logger.info(
-                    "route %s won for %s in %.1fs (max %sp)",
-                    name, url, time.monotonic() - start, height)
-                if height >= 720 or site != "youtube":
+                    "route %s won for %s in %.1fs (max %sp, "
+                    "%d heights)", name, url,
+                    time.monotonic() - start, height, n_heights)
+                # .123 owner order: show EVERY resolution. A
+                # "rich" extraction (>=3 heights, e.g. yt-dlp /
+                # Surfshark / Invidious full format list) wins at
+                # once. A "thin" one (Cobalt's single 720p row)
+                # is only a fallback: hold it on grace while the
+                # full-format routes finish, so one 720p row can
+                # never hide 144p..8K again.
+                if n_heights >= 3 or (site != "youtube"
+                                      and height >= 720):
                     with _route_winner_lock:
                         _route_winner[site] = name
                     return info, name
-                if best is None or height > _info_max_height(best[0]):
+                if best is None or (n_heights, height) > (
+                        len(_info_heights(best[0])),
+                        _info_max_height(best[0])):
                     best = (info, name)
                     if grace_until is None:
-                        grace_until = time.monotonic() + 2.5
+                        grace_until = time.monotonic() + (
+                            7.0 if site == "youtube" else 3.0)
             if best is not None and not futures and not pending:
                 break
     finally:
@@ -2238,8 +2382,9 @@ def _race_routes(url, routes, deadline):
         # timeouts); never make the winner wait for them.
         ex.shutdown(wait=False, cancel_futures=True)
     if best is not None:
-        with _route_winner_lock:
-            _route_winner[site] = best[1]
+        if len(_info_heights(best[0])) >= 3:
+            with _route_winner_lock:
+                _route_winner[site] = best[1]
         return best
     return None, last_error
 
@@ -2807,6 +2952,9 @@ def _extract_info_uncached(url):
     info, result = _race_routes(url, routes, deadline)
     _trim_memory()
     if info is not None:
+        if (site_of(url) == "youtube"
+                and len(_info_heights(info)) < 3):
+            info = _cobalt_enrich(url, info)
         return info
     last_error = result
     # Round 2: platforms refuse in bursts and recover. Re-race
@@ -2832,6 +2980,8 @@ def _extract_info_uncached(url):
         info, result = _race_routes(
             url, top, time.monotonic() + (12 if _yt_public else 5))
         if info is not None:
+            if _yt_public and len(_info_heights(info)) < 3:
+                info = _cobalt_enrich(url, info)
             return info
         last_error = result or last_error
     if last_error is not None:
@@ -3002,7 +3152,12 @@ def pick_formats(info):
         }
         if has_v and has_a:
             item["kind"] = "video+audio"
-            item["label"] = f"{height}p" if height else (f.get("format_note") or "Video")
+            item["label"] = (
+                f"{height}p (4K)" if height == 2160 else
+                f"{height}p (8K)" if height == 4320 else
+                f"{height}p (2K)" if height == 1440 else
+                f"{height}p") if height else (
+                f.get("format_note") or "Video")
             if height:
                 # One row per height: keep the best muxed encode. A
                 # watermark-free variant beats a watermarked one
@@ -3041,21 +3196,25 @@ def pick_formats(info):
             # the best audio in.
             video_only_heights.add(height)
             cur = video_only_best.get(height)
-            if cur is None or (size or 0) > (cur[0] or 0):
-                video_only_best[height] = (size, size_est)
+            _avc = str(f.get("vcodec") or "").startswith(
+                ("avc1", "avc", "h264"))
+            _rank = (1 if _avc else 0, size or 0)
+            if cur is None or _rank > cur[2]:
+                video_only_best[height] = (size, size_est, _rank)
     rows_by_height = {h: item for h, (_, item) in best_by_height.items()}
     if audio_only:
         # Split-stream heights with no muxed row of their own become
-        # merge rows, best heights first, capped at 1080p (files and
-        # merge time stay sane) and at 4 rows — the pre-rule shape.
+        # merge rows — .123 owner order: EVERY height the video
+        # really has (144p..2160p/4K..4320p/8K), no 1080p cap.
         merge_heights = sorted(
             (h for h in video_only_heights
-             if h <= 1080 and h not in rows_by_height),
-            reverse=True)[:4]
+             if h not in rows_by_height),
+            reverse=True)[:9]
         best_audio = max(audio_only, key=lambda x: x.get("size") or 0,
                          default=None)
         for h in merge_heights:
-            v_size, v_est = video_only_best.get(h, (None, False))
+            v_size, v_est = video_only_best.get(
+                h, (None, False, (0, 0)))[:2]
             a_size = best_audio.get("size") if best_audio else None
             a_est = best_audio.get("size_est") if best_audio else False
             m_size = (v_size or 0) + (a_size or 0) or None
@@ -3070,7 +3229,9 @@ def pick_formats(info):
                           if m_size else None,
                 "note": "merged on download",
                 "kind": "video+audio",
-                "label": f"{h}p",
+                "label": (f"{h}p (4K)" if h == 2160 else
+                          f"{h}p (8K)" if h == 4320 else
+                          f"{h}p (2K)" if h == 1440 else f"{h}p"),
             }
     combined = [rows_by_height[h]
                 for h in sorted(rows_by_height, reverse=True)]
@@ -6311,6 +6472,50 @@ def _download_merged_from_info(info, height):
     return resp
 
 
+def _ensure_playable_mp4(path, tmpdir):
+    """Owner shart 2026-12-27: har resolution download bhi ho
+    aur PLAY bhi ho. YouTube serves 1440p+ only as VP9/AV1,
+    which aam players (Media Player Classic) nahi chalate
+    ('Cannot render the file'). Probe the merged file; if the
+    video is not H.264 or audio is not AAC, transcode to
+    H.264 + AAC MP4 (faststart). Already-playable files pass
+    through untouched. Returns the path to serve."""
+    ffprobe = shutil.which("ffprobe")
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffprobe or not ffmpeg or not os.path.exists(path):
+        return path
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "quiet", "-show_entries",
+             "stream=codec_type,codec_name", "-of", "csv=p=0", path],
+            capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return path
+    vcodec = acodec = ""
+    for line in out.splitlines():
+        parts = [x.strip() for x in line.split(",")]
+        if len(parts) >= 2 and parts[1] == "video":
+            vcodec = parts[0]
+        elif len(parts) >= 2 and parts[1] == "audio":
+            acodec = parts[0]
+    if vcodec == "h264" and acodec in ("aac", ""):
+        return path
+    final = os.path.join(tmpdir, "playable.mp4")
+    app.logger.info("transcoding %s/%s -> h264/aac for playability",
+                    vcodec, acodec)
+    proc = subprocess.run(
+        [ffmpeg, "-y", "-i", path, "-c:v", "libx264",
+         "-preset", "veryfast", "-crf", "20", "-pix_fmt",
+         "yuv420p", "-c:a", "aac", "-b:a", "160k",
+         "-movflags", "+faststart", final],
+        capture_output=True, timeout=1800)
+    if proc.returncode == 0 and os.path.exists(final) \
+            and os.path.getsize(final) > 0:
+        return final
+    app.logger.info("playability transcode failed, serving original")
+    return path
+
+
 def download_merged(url, height):
     """Download best video (<= height) + best audio and merge with ffmpeg.
 
@@ -6387,6 +6592,7 @@ def download_merged(url, height):
                                url, last_error)
         abort(502, "Could not prepare that merged download.")
 
+    path = _ensure_playable_mp4(path, tmpdir)
     filename = safe_filename(info.get("title"), "mp4")
     resp = send_file(path, as_attachment=True, download_name=filename,
                      mimetype="video/mp4")
@@ -8218,7 +8424,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-27.122"
+APP_VERSION = "2026-12-27.123"
 
 
 @app.route("/api/version", methods=["GET"])
