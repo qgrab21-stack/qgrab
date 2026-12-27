@@ -68,10 +68,10 @@ function fillLangSelect(sel,def){
   var want=cur||def||siteLang();
   if(locale&&want.indexOf('-')<0){
     var hit=LANGS.filter(function(l){return l[0]===want;})[0];
-    want=hit?hit[3]:'ur-PK';
+    want=hit?hit[3]:'en-US';
   }
   sel.value=want;
-  if(!sel.value)sel.value=locale?'ur-PK':(def||'en');
+  if(!sel.value)sel.value=locale?'en-US':(def||'en');
   sel.setAttribute('aria-label','Language');
   sel.title='Language';
 }
@@ -101,7 +101,7 @@ function injectLangSelects(){
 }
 function scan(){
   document.querySelectorAll('select[id$="Lang"]').forEach(function(sel){
-    fillLangSelect(sel,sel.id==='qmBoardLang'||sel.id==='qmScLang'?'ur':siteLang());
+    fillLangSelect(sel,siteLang());
   });
   injectLangSelects();
 }
@@ -115,7 +115,7 @@ window.qgAiText=function(tool,topic,lang,out,fallback){
   return fetch('/api/ai-tools/generate',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({tool:tool,input:String(topic).slice(0,300),lang:lang})})
-  .then(function(r){return r.text();}).then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}})
+  .then(function(r){return r.text();}).then(function(x){try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}})
   .then(function(d){
     if(d&&d.ok&&d.items&&d.items.length)out.textContent=d.items.join('\n\n');
     else if(d&&d.error==='topic_needed')out.textContent='This link\u2019s topic could not be read \u2014 please type the topic instead, e.g. motivation or lofi songs.';

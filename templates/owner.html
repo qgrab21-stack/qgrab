@@ -47,23 +47,23 @@
     <img src="/static/icons/qgrab-icon-192-20261225.png" alt="QGrab">
     <div>
       <h1>QGrab Owner</h1>
-      <p class="sub">New ratings &amp; problem reports — sab ek jagah, unseen badge ke sath.</p>
+      <p class="sub">New ratings &amp; problem reports — all in one place, with unseen badges.</p>
     </div>
   </header>
   <div class="card">
     <div class="row">
-      <input type="password" id="key" placeholder="Owner key likho" autocomplete="current-password">
-      <button id="loadBtn" type="button">Check karo</button>
-      <button id="seenBtn" type="button" class="ghost">Sab seen kar do</button>
+      <input type="password" id="key" placeholder="Enter owner key" autocomplete="current-password">
+      <button id="loadBtn" type="button">Check</button>
+      <button id="seenBtn" type="button" class="ghost">Mark all as seen</button>
       <button id="testBtn" type="button" class="ghost">Test notification</button>
     </div>
     <div id="status"></div>
     <p class="note" style="margin-top:14px">
-      Instant notification ke liye server (Render) par in mein se koi ek set karo —
-      <code>QGRAB_NOTIFY_WEBHOOK_URL</code> ya
-      <code>QGRAB_TELEGRAM_BOT_TOKEN</code> + <code>QGRAB_TELEGRAM_CHAT_ID</code> ya
+      To enable instant notifications, set one of the following on the server (Render) —
+      <code>QGRAB_NOTIFY_WEBHOOK_URL</code> or
+      <code>QGRAB_TELEGRAM_BOT_TOKEN</code> + <code>QGRAB_TELEGRAM_CHAT_ID</code> or
       <code>QGRAB_NOTIFY_EMAIL</code> + SMTP settings.
-      Jab tak set nahi, har naya rate/report yahan <b>NEW</b> badge ke sath dikhega — kuch gum nahi hoga.
+      Until one is set, every new rating and report will appear here with a <b>NEW</b> badge — nothing will be lost.
     </p>
   </div>
   <div class="stats">
@@ -73,9 +73,9 @@
     <div class="stat"><b id="notifyState" style="font-size:17px">–</b><span>Instant notification</span></div>
   </div>
   <h2>Ratings</h2>
-  <div id="ratings"><div class="empty">Owner key likh kar “Check karo” dabao.</div></div>
+  <div id="ratings"><div class="empty">Enter your owner key and press “Check”.</div></div>
   <h2>Problem Reports</h2>
-  <div id="reports"><div class="empty">Owner key likh kar “Check karo” dabao.</div></div>
+  <div id="reports"><div class="empty">Enter your owner key and press “Check”.</div></div>
 </div>
 <script>
 (function () {
@@ -105,7 +105,7 @@
         (x.text ? '<div class="msg">' + esc(x.text) + '</div>' : '') +
         '<div class="meta">' + esc(x.name || 'No name') + ' · ' + esc(x.date || '') + '</div></div>';
     }).join('');
-    document.getElementById('ratings').innerHTML = r || '<div class="empty">Abhi koi rating nahi aayi.</div>';
+    document.getElementById('ratings').innerHTML = r || '<div class="empty">No ratings yet.</div>';
     var p = (data.reports || []).map(function (x) {
       var cats = (x.categories && x.categories.length ? x.categories : [x.category]).join(', ');
       return '<div class="item' + (x.seen ? '' : ' new') + '">' +
@@ -113,27 +113,27 @@
         '<div class="msg">' + esc(x.message || '') + '</div>' +
         '<div class="meta">' + esc(x.ts || '') + (x.page ? ' · ' + esc(x.page) : '') + '</div></div>';
     }).join('');
-    document.getElementById('reports').innerHTML = p || '<div class="empty">Abhi koi report nahi aayi.</div>';
+    document.getElementById('reports').innerHTML = p || '<div class="empty">No reports yet.</div>';
   }
   function load() {
-    if (!keyEl.value.trim()) { setStatus('Pehle owner key likho dear.', 'err'); return; }
+    if (!keyEl.value.trim()) { setStatus('Please enter your owner key first.', 'err'); return; }
     sessionStorage.setItem('qgrabOwnerKey', keyEl.value.trim());
-    setStatus('Check ho raha hai…', '');
+    setStatus('Checking…', '');
     fetch('/api/owner/inbox', {headers: headers()})
       .then(function (res) {
-        if (res.status === 404) throw new Error('Owner key server par set nahi hai (SUPPORT_INBOX_KEY).');
-        if (res.status === 401) throw new Error('Owner key galat hai.');
+        if (res.status === 404) throw new Error('The owner key is not set on the server (SUPPORT_INBOX_KEY).');
+        if (res.status === 401) throw new Error('Incorrect owner key.');
         if (!res.ok) throw new Error('Server error: ' + res.status);
         return res.json();
       })
-      .then(function (data) { render(data); setStatus('Ho gaya — neeche sab latest hai.', 'ok'); })
+      .then(function (data) { render(data); setStatus('Done — the latest items are shown below.', 'ok'); })
       .catch(function (e) { setStatus(e.message, 'err'); });
   }
   document.getElementById('loadBtn').addEventListener('click', load);
   keyEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
   document.getElementById('seenBtn').addEventListener('click', function () {
     fetch('/api/owner/mark-seen', {method: 'POST', headers: headers(), body: JSON.stringify({kind: 'all'})})
-      .then(function (res) { if (!res.ok) throw new Error('Seen nahi hua: ' + res.status); load(); })
+      .then(function (res) { if (!res.ok) throw new Error('Could not mark as seen: ' + res.status); load(); })
       .catch(function (e) { setStatus(e.message, 'err'); });
   });
   document.getElementById('testBtn').addEventListener('click', function () {
@@ -142,8 +142,8 @@
       .then(function (data) {
         var ch = data.notify_channels || {};
         var on = Object.keys(ch).filter(function (k) { return ch[k]; });
-        setStatus(on.length ? ('Test bhej diya: ' + on.join(', '))
-                            : 'Koi notification channel set nahi hai — upar wali note dekho.',
+        setStatus(on.length ? ('Test sent: ' + on.join(', '))
+                            : 'No notification channel is set — see the note above.',
                   on.length ? 'ok' : 'err');
       })
       .catch(function (e) { setStatus(e.message, 'err'); });

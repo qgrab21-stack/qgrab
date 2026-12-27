@@ -194,7 +194,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=39">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
 </head>
 <body class="qg-subpage">
 {% include "_splash.html" %}
@@ -506,7 +506,7 @@ form.addEventListener('submit', async (e) => {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({url})
     });
-    const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
+    const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}});
     if (!r.ok) throw new Error(data.error || I18N.err_link);
     document.getElementById('rTitle').textContent = data.title;
     const bits = [];

@@ -535,7 +535,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=39">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
 <link rel="prefetch" href="/all-tools" as="document">
 <script type="speculationrules">{"prerender":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}],"prefetch":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}]}</script>
 <style>
@@ -1056,7 +1056,7 @@ function fetchInfo(url){
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({url})
   }).then(async (r) => {
-    const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
+    const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}});
     if (!r.ok) throw new Error(data.error || I18N.err_link);
     return data;
   });
@@ -1529,7 +1529,7 @@ form.addEventListener('submit', async (e) => {
     try {
       const r = await fetch('/api/search?platform=' + encodeURIComponent(platform) +
                              '&q=' + encodeURIComponent(q));
-      const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
+      const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}});
       if (r.status === 400) throw new Error(data.error || 'Bad search.');
       if (!data.ok) {
         st.note = 'Search is not available for ' + name + ' yet — paste the video link in the downloader above to download it.';
@@ -1749,7 +1749,7 @@ form.addEventListener('submit', async (e) => {
     try {
       const r = await fetch('/api/video-details?url=' +
                             encodeURIComponent(url));
-      const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});
+      const data = await r.text().then(x=>{try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}});
       if (!r.ok || !data.ok) {
         throw new Error(data.error || 'Could not load that video.');
       }
@@ -2100,14 +2100,14 @@ form.addEventListener('submit', async (e) => {
         const link = urlInput ? urlInput.value.trim() : '';
         const start = document.getElementById('clipStart').value.trim() || '00:00';
         const end = document.getElementById('clipEnd').value.trim();
-        if (!link) return alert('Pehle upar video ka link paste karein!');
-        if (!end) return alert('End time likhein (jaise 00:30)!');
+        if (!link) return alert('Please paste a video link above first.');
+        if (!end) return alert('Please enter an end time (for example, 00:30).');
         const section = `*${start}-${end}`;
         window.location.href = `/download?url=${encodeURIComponent(link)}&format_id=best&section=${encodeURIComponent(section)}`;
       });
       document.getElementById('startBatchBtn').addEventListener('click', async () => {
         const lines = document.getElementById('batchUrls').value.split('\n').map(l => l.trim()).filter(l => l.startsWith('http')).slice(0, 10);
-        if (lines.length === 0) return alert('Kam az kam ek valid link paste karein!');
+        if (lines.length === 0) return alert('Please paste at least one valid link.');
         const statusEl = document.getElementById('batchStatus');
         for (let i = 0; i < lines.length; i++) {
           statusEl.textContent = `Downloading ${i + 1} of ${lines.length}...`;
@@ -2304,7 +2304,7 @@ if(!anchor||document.getElementById('qgrabMegaStrip'))return;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var box=document.createElement('section');box.id='qgrabMegaStrip';box.className='qm-launch-strip';
 box.innerHTML='<div class="qm-strip-top"><strong style="font-size:14.5px;color:#fff;">⚡ QGrab Pro Creator &amp; Media Suite</strong><span class="qm-speed-pill" id="qmPingBadge">🟢 Server Speed: Checking...</span></div>'
-+'<div class="qm-tools-heading"><strong>Professional Tools for Content Creators</strong><span>Video, audio, AI aur social media ke liye — jo chahiye, select karo.</span></div>'
++'<div class="qm-tools-heading"><strong>Professional Tools for Content Creators</strong><span>Professional tools for video, audio, AI and social media — select what you need.</span></div>'
 +'<div class="qm-tools-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>'+'<input type="search" id="qmToolsSearch" placeholder="Search tools&#8230;" aria-label="Search tools" autocomplete="off"></div>'+'<p class="qm-tools-none" id="qmToolsNone" style="display:none;">No tools found. Try another name.</p>'
 +'<div class="qm-tool-pills" id="qmPills">'
 +'<button type="button" class="qm-pill qm-card" data-tool="aiBio" data-name="AI Bio & Names" data-desc="Catchy bios and name ideas in seconds"><span class="qm-card-ic" data-anim="float" style="--ic:#8b5cf6" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/ai-bio-names.png" alt="" loading="lazy"></span><span class="qm-card-name">AI Bio &amp; Names</span></button>'
@@ -2377,12 +2377,12 @@ document.getElementById('qmChannelName').oninput=function(e){document.getElement
 else if(tool==='ringtone'){
 ws.innerHTML='<strong style="font-size:15px;">🎵 MP3 Ringtone &amp; Audio Cutter</strong><p style="font-size:12.5px;color:#94a3b8;">Paste any video/song link and select start &amp; end time to download a trimmed MP3 ringtone.</p>'
 +'<div class="qm-row"><input type="text" id="qmAudioUrl" placeholder="Paste YouTube, TikTok, or SoundCloud link..." class="qm-input"><input type="text" id="qmAudioStart" placeholder="Start (00:10)" style="max-width:120px;" class="qm-input"><input type="text" id="qmAudioEnd" placeholder="End (00:40)" style="max-width:120px;" class="qm-input"><button type="button" class="qm-btn" id="qmCutAudioBtn">Download MP3 Ringtone</button></div>';
-document.getElementById('qmCutAudioBtn').onclick=function(){var u=document.getElementById('qmAudioUrl').value.trim();var s=document.getElementById('qmAudioStart').value.trim()||'00:00';var e=document.getElementById('qmAudioEnd').value.trim()||'00:30';if(!u)return alert('Pehle link paste karein!');window.location.href='/download?url='+encodeURIComponent(u)+'&format_id=bestaudio&section='+encodeURIComponent('*'+s+'-'+e);};
+document.getElementById('qmCutAudioBtn').onclick=function(){var u=document.getElementById('qmAudioUrl').value.trim();var s=document.getElementById('qmAudioStart').value.trim()||'00:00';var e=document.getElementById('qmAudioEnd').value.trim()||'00:30';if(!u)return alert('Please paste a link first.');window.location.href='/download?url='+encodeURIComponent(u)+'&format_id=bestaudio&section='+encodeURIComponent('*'+s+'-'+e);};
 }
 else if(tool==='gifMaker'){
 ws.innerHTML='<strong style="font-size:15px;">🎞 Short Video / Meme Clip Extractor (6s)</strong><p style="font-size:12.5px;color:#94a3b8;">Grab a short 6-second viral reaction clip ready to share on WhatsApp or convert to GIF.</p>'
 +'<div class="qm-row"><input type="text" id="qmGifUrl" placeholder="Paste video link..." class="qm-input"><input type="text" id="qmGifStart" placeholder="Start (00:05)" style="max-width:130px;" class="qm-input"><button type="button" class="qm-btn" id="qmGifBtn">Extract 6s Clip</button></div>';
-document.getElementById('qmGifBtn').onclick=function(){var u=document.getElementById('qmGifUrl').value.trim();var s=document.getElementById('qmGifStart').value.trim()||'00:00';if(!u)return alert('Pehle video link paste karein!');var p=s.split(':').map(Number);var tot=p.length===2?p[0]*60+p[1]:0;var end=tot+6;var endStr=String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');window.location.href='/download?url='+encodeURIComponent(u)+'&format_id=best&section='+encodeURIComponent('*'+s+'-'+endStr);};
+document.getElementById('qmGifBtn').onclick=function(){var u=document.getElementById('qmGifUrl').value.trim();var s=document.getElementById('qmGifStart').value.trim()||'00:00';if(!u)return alert('Please paste a video link first.');var p=s.split(':').map(Number);var tot=p.length===2?p[0]*60+p[1]:0;var end=tot+6;var endStr=String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');window.location.href='/download?url='+encodeURIComponent(u)+'&format_id=best&section='+encodeURIComponent('*'+s+'-'+endStr);};
 }
 else if(tool==='qrGen'){
 ws.innerHTML='<strong style="font-size:15px;">📱 Instant QR Code Generator</strong><p style="font-size:12.5px;color:#94a3b8;">Turn any video link, WhatsApp number, or website URL into a high-resolution QR code.</p>'
@@ -2390,8 +2390,8 @@ ws.innerHTML='<strong style="font-size:15px;">📱 Instant QR Code Generator</st
 +'<div class="qm-row"><input type="text" id="qmQrWifiSsid" placeholder="Wi-Fi name" class="qm-input"><input type="text" id="qmQrWifiPass" placeholder="Wi-Fi password" class="qm-input"><button type="button" class="qm-btn" id="qmQrWifiBtn">Wi-Fi QR</button></div>'
 +'<div id="qmQrResult" style="display:none;align-items:center;gap:16px;flex-wrap:wrap;"><img id="qmQrImg" style="width:150px;height:150px;border-radius:12px;border:2px solid #8b5cf6;background:#fff;padding:6px;" alt="QR Code"><a id="qmQrDownload" class="qm-btn" style="text-decoration:none;" download="QGrab-QR.png" target="_blank" rel="noopener">Download PNG</a></div><p id="qmQrWarn" style="font-size:12px;color:#b45309;font-weight:700;"></p>';
 function qmShowQr(v){var _w=document.getElementById('qmQrWarn');if(_w)_w.textContent='Note: QR image is made by an online QR service \u2014 do not put secret passwords in it.';var api='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(v);document.getElementById('qmQrImg').src=api;document.getElementById('qmQrDownload').href=api;document.getElementById('qmQrResult').style.display='flex';}
-document.getElementById('qmQrMakeBtn').onclick=function(){var v=document.getElementById('qmQrText').value.trim();if(!v)return alert('Koi link ya text likhein!');qmShowQr(v);};
-document.getElementById('qmQrWifiBtn').onclick=function(){var ssid=document.getElementById('qmQrWifiSsid').value.trim();var pass=document.getElementById('qmQrWifiPass').value.trim();if(!ssid)return alert('Wi-Fi naam likho!');qmShowQr(pass?('WIFI:T:WPA;S:'+ssid+';P:'+pass+';;'):ssid);};
+document.getElementById('qmQrMakeBtn').onclick=function(){var v=document.getElementById('qmQrText').value.trim();if(!v)return alert('Please enter a link or text.');qmShowQr(v);};
+document.getElementById('qmQrWifiBtn').onclick=function(){var ssid=document.getElementById('qmQrWifiSsid').value.trim();var pass=document.getElementById('qmQrWifiPass').value.trim();if(!ssid)return alert('Please enter a Wi-Fi name.');qmShowQr(pass?('WIFI:T:WPA;S:'+ssid+';P:'+pass+';;'):ssid);};
 }
 else if(tool==='viralHooks'){
 ws.innerHTML='<strong style="font-size:15px;">🔥 Viral Video Hooks &amp; Country Trending Tags</strong>'
@@ -2403,19 +2403,19 @@ if(lang==='en'){out.textContent='🎯 Top 3-Second Hooks for '+niche+' ('+countr
 else if(tool==='dpGrab'){
 ws.innerHTML='<strong style="font-size:15px;">🖼 Public Profile DP &amp; Video Fetcher</strong><p style="font-size:12.5px;color:#94a3b8;">Paste a public TikTok, Instagram, or YouTube profile/post link to extract its high-res cover image.</p>'
 +'<div class="qm-row"><input type="text" id="qmDpUrl" placeholder="Paste public profile or post URL..." class="qm-input"><button type="button" class="qm-btn" id="qmDpBtn">Fetch Full-HD Image</button></div><div id="qmDpOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmDpBtn').onclick=function(){var u=document.getElementById('qmDpUrl').value.trim();if(!u)return alert('Link paste karein!');var out=document.getElementById('qmDpOut');out.style.display='block';out.textContent='Fetching high-resolution image...';
-fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})}).then(function(r){return r.text();}).then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}}).then(function(data){
+document.getElementById('qmDpBtn').onclick=function(){var u=document.getElementById('qmDpUrl').value.trim();if(!u)return alert('Please paste a link.');var out=document.getElementById('qmDpOut');out.style.display='block';out.textContent='Fetching high-resolution image...';
+fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})}).then(function(r){return r.text();}).then(function(x){try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}}).then(function(data){
 if(data&&data.thumbnail){out.innerHTML='<strong>'+esc(data.title||'Profile / Media Cover')+'</strong><br><img src="'+esc(data.thumbnail)+'" style="max-width:220px;border-radius:12px;margin:10px 0;display:block;"><a href="'+esc(data.thumbnail)+'" target="_blank" rel="noopener" class="qm-btn" style="display:inline-block;text-decoration:none;">Open Full HD Image</a>';}
 else{out.textContent='Could not fetch public image from this link. Make sure the account is public.';}
 }).catch(function(){out.textContent='Error connecting to server.';});};
 }
 else if(tool==='earnings'){
-ws.innerHTML='<strong style="font-size:15px;">💰 YouTube &amp; TikTok Earnings Calculator</strong><p style="font-size:12.5px;color:#94a3b8;">Views daalo, andaza kamai dekho. Yeh sirf estimate hai, asal kamai country aur niche par hoti hai.</p>'
+ws.innerHTML='<strong style="font-size:15px;">💰 YouTube &amp; TikTok Earnings Calculator</strong><p style="font-size:12.5px;color:#94a3b8;">Enter your views to estimate your earnings. This is an estimate only; actual earnings depend on your country and niche.</p>'
 +'<div class="qm-row"><select id="qmEarnPlat" class="qm-select"><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option></select><input type="number" id="qmEarnViews" placeholder="Views (e.g. 100000)" class="qm-input"><select id="qmEarnRegion" class="qm-select"><option value="pk">Pakistan / India</option><option value="gulf">UAE / Saudi</option><option value="west">USA / Europe</option></select><button type="button" class="qm-btn" id="qmEarnBtn">Calculate</button></div><div id="qmEarnOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmEarnBtn').onclick=function(){var plat=document.getElementById('qmEarnPlat').value;var views=Number(document.getElementById('qmEarnViews').value)||0;var region=document.getElementById('qmEarnRegion').value;if(!views)return alert('Views likho!');
+document.getElementById('qmEarnBtn').onclick=function(){var plat=document.getElementById('qmEarnPlat').value;var views=Number(document.getElementById('qmEarnViews').value)||0;var region=document.getElementById('qmEarnRegion').value;if(!views)return alert('Please enter the number of views.');
 var rpm={youtube:{pk:[0.5,1.5],gulf:[2,5],west:[8,25]},tiktok:{pk:[0.02,0.1],gulf:[0.1,0.4],west:[0.4,1]},facebook:{pk:[0.3,1],gulf:[1,3],west:[4,12]}}[plat][region];
 var lo=(views/1000*rpm[0]).toFixed(2),hi=(views/1000*rpm[1]).toFixed(2);
-var out=document.getElementById('qmEarnOut');out.textContent='📊 '+views.toLocaleString()+' views par andaza kamai: $'+lo+' – $'+hi+'\n(RPM $'+rpm[0]+'–$'+rpm[1]+' per 1000 views, estimate only)';out.style.display='block';};
+var out=document.getElementById('qmEarnOut');out.textContent='📊 '+views.toLocaleString()+' views — estimated earnings: $'+lo+' – $'+hi+'\n(RPM $'+rpm[0]+'–$'+rpm[1]+' per 1000 views, estimate only)';out.style.display='block';};
 }
 else if(tool==='captionBox'){
 ws.innerHTML='<strong style="font-size:15px;">📋 Caption + Hashtags — One Click Copy</strong><div class="qm-row"><input type="text" id="qmCapTopic" placeholder="Video topic (e.g. Funny Cat, Tech Tips)" class="qm-input"><button type="button" class="qm-btn" id="qmCapBtn">Make Caption</button></div><div id="qmCapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmCapCopy" style="display:none;">Copy All</button></div>';
@@ -2427,9 +2427,9 @@ if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('capt
 out.textContent=text;out.style.display='block';var cp=document.getElementById('qmCapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(text);alert('Copied!');};};
 }
 else if(tool==='converter'){
-ws.innerHTML='<strong style="font-size:15px;">🎧 MP4 to Audio Converter (Browser Mein)</strong><p style="font-size:12.5px;color:#94a3b8;">Mobile ki video select karo — audio yahin browser mein niklega, upload nahi hoga. Output WAV file hogi jo har player mein chalti hai.</p>'
+ws.innerHTML='<strong style="font-size:15px;">🎧 MP4 to Audio Converter (In Your Browser)</strong><p style="font-size:12.5px;color:#94a3b8;">Select a video from your device — the audio is extracted right here in your browser, with no upload. The output is a WAV file that plays in any media player.</p>'
 +'<div class="qm-row"><input type="file" id="qmConvFile" accept="video/*,audio/*" class="qm-input"><button type="button" class="qm-btn" id="qmConvBtn">Convert to Audio</button></div><div id="qmConvOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmConvBtn').onclick=async function(){var f=document.getElementById('qmConvFile').files[0];if(!f)return alert('Pehle video select karo!');var out=document.getElementById('qmConvOut');out.style.display='block';out.textContent='Converting... barri file par thora time lagega.';
+document.getElementById('qmConvBtn').onclick=async function(){var f=document.getElementById('qmConvFile').files[0];if(!f)return alert('Please select a video first.');var out=document.getElementById('qmConvOut');out.style.display='block';out.textContent='Converting... larger files may take a little longer.';
 try{var buf=await f.arrayBuffer();var ctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var audio=await ctx.decodeAudioData(buf);
 var ch=Math.min(2,audio.numberOfChannels),len=audio.length,sr=audio.sampleRate;var wav=new DataView(new ArrayBuffer(44+len*ch*2));
 function ws2(o,s){for(var i=0;i<s.length;i++)wav.setUint8(o+i,s.charCodeAt(i));}
@@ -2437,16 +2437,16 @@ ws2(0,'RIFF');wav.setUint32(4,36+len*ch*2,true);ws2(8,'WAVEfmt ');wav.setUint32(
 var chans=[];for(var c=0;c<ch;c++)chans.push(audio.getChannelData(c));var off=44;
 for(var i=0;i<len;i++){for(var c2=0;c2<ch;c2++){var v=Math.max(-1,Math.min(1,chans[c2][i]));wav.setInt16(off,v<0?v*0x8000:v*0x7FFF,true);off+=2;}}
 var url=URL.createObjectURL(new Blob([wav.buffer],{type:'audio/wav'}));
-out.innerHTML='✅ Tayyar hai! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-audio.wav">Download Audio</a>';
-}catch(e){out.textContent='Is file ka audio nahi nikal saka. Choti MP4 file try karo.';}};
+out.innerHTML='✅ Ready! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-audio.wav">Download Audio</a>';
+}catch(e){out.textContent='The audio could not be extracted from this file. Please try a smaller MP4 file.';}};
 }
 else if(tool==='slowed'){
-ws.innerHTML='<strong style="font-size:15px;">🎵 Slowed + Reverb Maker</strong><p style="font-size:12.5px;color:#94a3b8;">Apna gaana/video select karo, speed slow karo aur reverb ke sath suno. Record dabane se nayi audio file banegi.</p>'
+ws.innerHTML='<strong style="font-size:15px;">🎵 Slowed + Reverb Maker</strong><p style="font-size:12.5px;color:#94a3b8;">Select your song or video, slow it down and listen with reverb. Press Record to create a new audio file.</p>'
 +'<div class="qm-row"><input type="file" id="qmSlowFile" accept="audio/*,video/*" class="qm-input"><input type="range" id="qmSlowRate" min="50" max="100" value="80" class="qm-input" style="max-width:160px;"><span id="qmSlowVal" style="color:#6ee7b7;font-weight:700;">0.80x</span></div>'
 +'<div class="qm-row"><button type="button" class="qm-btn" id="qmSlowPlay">▶ Play Slowed + Reverb</button><button type="button" class="qm-btn" id="qmSlowRec">⏺ Record &amp; Download</button></div><div id="qmSlowOut" class="qm-out-box" style="display:none;"></div>';
 var slowCtx=null,slowSrc=null,slowBuf=null;
 document.getElementById('qmSlowRate').oninput=function(e){document.getElementById('qmSlowVal').textContent=(e.target.value/100).toFixed(2)+'x';};
-async function slowLoad(){var f=document.getElementById('qmSlowFile').files[0];if(!f){alert('Pehle gaana select karo!');return false;}
+async function slowLoad(){var f=document.getElementById('qmSlowFile').files[0];if(!f){alert('Please select a song first.');return false;}
 if(!slowCtx)slowCtx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();
 slowBuf=await slowCtx.decodeAudioData(await f.arrayBuffer());return true;}
 function slowGraph(dest){var src=slowCtx.createBufferSource();src.buffer=slowBuf;src.playbackRate.value=document.getElementById('qmSlowRate').value/100;
@@ -2455,15 +2455,15 @@ for(var c=0;c<2;c++){var d=imp.getChannelData(c);for(var i=0;i<len;i++)d[i]=(Mat
 conv.buffer=imp;var wet=slowCtx.createGain();wet.gain.value=0.35;var dry=slowCtx.createGain();dry.gain.value=0.9;
 src.connect(dry);dry.connect(dest);src.connect(conv);conv.connect(wet);wet.connect(dest);return src;}
 document.getElementById('qmSlowPlay').onclick=async function(){if(!await slowLoad())return;if(slowSrc)try{slowSrc.stop();}catch(e){}slowSrc=slowGraph(slowCtx.destination);slowSrc.start();};
-document.getElementById('qmSlowRec').onclick=async function(){if(!await slowLoad())return;var out=document.getElementById('qmSlowOut');out.style.display='block';out.textContent='Recording... gaana khatam hone tak ruko.';
+document.getElementById('qmSlowRec').onclick=async function(){if(!await slowLoad())return;var out=document.getElementById('qmSlowOut');out.style.display='block';out.textContent='Recording... please wait until the song finishes.';
 var dest=slowCtx.createMediaStreamDestination();var rec=new MediaRecorder(dest.stream);var chunks=[];rec.ondataavailable=function(e){chunks.push(e.data);};
-rec.onstop=function(){var url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));out.innerHTML='✅ Tayyar! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-slowed-reverb.webm">Download Slowed + Reverb</a>';};
+rec.onstop=function(){var url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));out.innerHTML='✅ Ready! <a class="qm-btn" style="display:inline-block;text-decoration:none;" href="'+url+'" download="qgrab-slowed-reverb.webm">Download Slowed + Reverb</a>';};
 var src=slowGraph(dest);src.onended=function(){setTimeout(function(){rec.stop();},800);};rec.start();src.start();};
 }
 else if(tool==='blurTool'){
-ws.innerHTML='<strong style="font-size:15px;">🖼 Watermark Blur / Crop (Photo)</strong><p style="font-size:12.5px;color:#94a3b8;">Photo select karo — neeche wala hissa (jahan aksar watermark hota hai) blur ho jayega, ya crop kar ke hata sakte ho.</p>'
+ws.innerHTML='<strong style="font-size:15px;">🖼 Watermark Blur / Crop (Photo)</strong><p style="font-size:12.5px;color:#94a3b8;">Select a photo — the bottom area (where watermarks usually appear) will be blurred, or you can crop it out.</p>'
 +'<div class="qm-row"><input type="file" id="qmBlurFile" accept="image/*" class="qm-input"><select id="qmBlurMode" class="qm-select"><option value="blur">Blur bottom strip</option><option value="crop">Crop bottom 12%</option></select><button type="button" class="qm-btn" id="qmBlurBtn">Apply</button></div><div id="qmBlurOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmBlurBtn').onclick=function(){var f=document.getElementById('qmBlurFile').files[0];if(!f)return alert('Pehle photo select karo!');
+document.getElementById('qmBlurBtn').onclick=function(){var f=document.getElementById('qmBlurFile').files[0];if(!f)return alert('Please select a photo first.');
 var img=new Image();img.onload=function(){var mode=document.getElementById('qmBlurMode').value;var cv=document.createElement('canvas');var strip=Math.round(img.height*0.12);
 cv.width=img.width;cv.height=mode==='crop'?img.height-strip:img.height;var cx=cv.getContext('2d');cx.drawImage(img,0,0);
 if(mode==='blur'){cx.filter='blur(18px)';cx.drawImage(img,0,img.height-strip,img.width,strip,0,img.height-strip,img.width,strip);}
@@ -2471,38 +2471,38 @@ cv.toBlob(function(b){var url=URL.createObjectURL(b);var out=document.getElement
 img.src=URL.createObjectURL(f);};
 }
 else if(tool==='chapters'){
-ws.innerHTML='<strong style="font-size:15px;">📑 YouTube Chapters &amp; Timestamps Extractor</strong><p style="font-size:12.5px;color:#94a3b8;">Video link paste karo ya description yahan paste karo — saare timestamps ek click me copy.</p>'
+ws.innerHTML='<strong style="font-size:15px;">📑 YouTube Chapters &amp; Timestamps Extractor</strong><p style="font-size:12.5px;color:#94a3b8;">Paste a video link or paste the description here — copy all timestamps in one click.</p>'
 +'<div class="qm-row"><input type="text" id="qmChapUrl" placeholder="YouTube link (optional)" class="qm-input"><button type="button" class="qm-btn" id="qmChapBtn">Extract Chapters</button></div>'
-+'<div class="qm-row"><textarea id="qmChapText" placeholder="Ya video description yahan paste karo..." class="qm-input" rows="3"></textarea></div><div id="qmChapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmChapCopy" style="display:none;">Copy All Chapters</button></div>';
++'<div class="qm-row"><textarea id="qmChapText" placeholder="Or paste the video description here..." class="qm-input" rows="3"></textarea></div><div id="qmChapOut" class="qm-out-box" style="display:none;"></div><div class="qm-row"><button type="button" class="qm-btn" id="qmChapCopy" style="display:none;">Copy All Chapters</button></div>';
 document.getElementById('qmChapBtn').onclick=async function(){var text=document.getElementById('qmChapText').value;var u=document.getElementById('qmChapUrl').value.trim();
-if(!text&&u){try{var r=await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});var d=await r.text().then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});text=(d&&d.description)||'';}catch(e){}}
+if(!text&&u){try{var r=await fetch('/api/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});var d=await r.text().then(function(x){try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}});text=(d&&d.description)||'';}catch(e){}}
 var lines=(text||'').split('\n').filter(function(l){return /\d{1,2}:\d{2}(:\d{2})?/.test(l);});
 var out=document.getElementById('qmChapOut');out.style.display='block';
-if(!lines.length){out.textContent='Is video/description me chapters nahi mile. Description paste kar ke try karo.';return;}
+if(!lines.length){out.textContent='No chapters were found in this video or description. Please paste the description and try again.';return;}
 out.textContent=lines.join('\n');var cp=document.getElementById('qmChapCopy');cp.style.display='inline-block';cp.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(lines.join('\n'));alert('Copied!');};};
 }
 else if(tool==='srtMaker'){
-ws.innerHTML='<strong style="font-size:15px;">📝 Auto SRT Subtitle Maker</strong><p style="font-size:12.5px;color:#94a3b8;">Mic me bolo, timed .SRT subtitle file banegi — YouTube, CapCut, TikTok ke liye. Chrome browser best hai.</p>'
-+'<div class="qm-row"><select id="qmSrtLang" class="qm-select"><option value="ur-PK">🇵🇰 Urdu</option><option value="hi-IN">🇮🇳 Hindi</option><option value="en-US">🇺🇸 English</option><option value="ar-SA">🇸🇦 Arabic</option></select><button type="button" class="qm-btn" id="qmSrtStart">🎙 Start Captions</button><button type="button" class="qm-btn" id="qmSrtStop" style="display:none;">⏹ Stop</button><button type="button" class="qm-btn" id="qmSrtDl">⬇ Save .SRT</button></div>'
-+'<div class="qm-row"><textarea id="qmSrtBox" class="qm-input" rows="6" placeholder="Subtitles yahan aayenge..."></textarea></div>';
+ws.innerHTML='<strong style="font-size:15px;">📝 Auto SRT Subtitle Maker</strong><p style="font-size:12.5px;color:#94a3b8;">Speak into your microphone to create a timed .SRT subtitle file for YouTube, CapCut and TikTok. Chrome works best.</p>'
++'<div class="qm-row"><select id="qmSrtLang" class="qm-select"><option value="en-US">🇺🇸 English</option><option value="ur-PK">🇵🇰 Urdu</option><option value="hi-IN">🇮🇳 Hindi</option><option value="ar-SA">🇸🇦 Arabic</option></select><button type="button" class="qm-btn" id="qmSrtStart">🎙 Start Captions</button><button type="button" class="qm-btn" id="qmSrtStop" style="display:none;">⏹ Stop</button><button type="button" class="qm-btn" id="qmSrtDl">⬇ Save .SRT</button></div>'
++'<div class="qm-row"><textarea id="qmSrtBox" class="qm-input" rows="6" placeholder="Your subtitles will appear here..."></textarea></div>';
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;var rec=null,count=1,startTs=0;
 function fmt(sec){function p(n){return String(n).padStart(2,'0');}return p(Math.floor(sec/3600))+':'+p(Math.floor(sec%3600/60))+':'+p(Math.floor(sec%60))+',000';}
-document.getElementById('qmSrtStart').onclick=function(){if(!SR)return alert('Ye feature Chrome browser me chalta hai.');rec=new SR();rec.lang=document.getElementById('qmSrtLang').value;rec.continuous=true;rec.interimResults=false;startTs=performance.now();
+document.getElementById('qmSrtStart').onclick=function(){if(!SR)return alert('This feature works in the Chrome browser.');rec=new SR();rec.lang=document.getElementById('qmSrtLang').value;rec.continuous=true;rec.interimResults=false;startTs=performance.now();
 rec.onresult=function(e){var text=e.results[e.results.length-1][0].transcript.trim();var now=(performance.now()-startTs)/1000;var prev=Math.max(0,now-3.5);document.getElementById('qmSrtBox').value+=count+'\n'+fmt(prev)+' --> '+fmt(now)+'\n'+text+'\n\n';count++;};
 rec.start();document.getElementById('qmSrtStart').style.display='none';document.getElementById('qmSrtStop').style.display='inline-block';};
 document.getElementById('qmSrtStop').onclick=function(){if(rec)rec.stop();document.getElementById('qmSrtStart').style.display='inline-block';document.getElementById('qmSrtStop').style.display='none';};
-document.getElementById('qmSrtDl').onclick=function(){var c=document.getElementById('qmSrtBox').value.trim();if(!c)return alert('Pehle captions record karo!');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'}));a.download='QGrab-Subtitles.srt';a.click();};
+document.getElementById('qmSrtDl').onclick=function(){var c=document.getElementById('qmSrtBox').value.trim();if(!c)return alert('Please record your captions first.');var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'}));a.download='QGrab-Subtitles.srt';a.click();};
 }
 else if(tool==='frameGrab'){
-ws.innerHTML='<strong style="font-size:15px;">📸 HD Video Frame Grabber</strong><p style="font-size:12.5px;color:#94a3b8;">Video select karo, pasandeeda moment par roko, full HD PNG photo nikalo.</p>'
+ws.innerHTML='<strong style="font-size:15px;">📸 HD Video Frame Grabber</strong><p style="font-size:12.5px;color:#94a3b8;">Select a video, pause at your favourite moment, and save it as a full HD PNG image.</p>'
 +'<div class="qm-row"><input type="file" id="qmFrameFile" accept="video/*" class="qm-input"><button type="button" class="qm-btn" id="qmSnapBtn">📸 Capture Frame</button></div>'
 +'<video id="qmFrameVid" controls style="width:100%;max-height:300px;border-radius:12px;display:none;background:#000;"></video><canvas id="qmFrameCanvas" style="display:none;"></canvas>';
 var fvid=document.getElementById('qmFrameVid');
 document.getElementById('qmFrameFile').onchange=function(e){var f=e.target.files[0];if(!f)return;fvid.src=URL.createObjectURL(f);fvid.style.display='block';};
-document.getElementById('qmSnapBtn').onclick=function(){if(!fvid.src)return alert('Pehle video select karo!');var cv=document.getElementById('qmFrameCanvas');cv.width=fvid.videoWidth||1280;cv.height=fvid.videoHeight||720;cv.getContext('2d').drawImage(fvid,0,0,cv.width,cv.height);var a=document.createElement('a');a.download='QGrab-Frame-'+Math.round(fvid.currentTime)+'s.png';a.href=cv.toDataURL('image/png');a.click();};
+document.getElementById('qmSnapBtn').onclick=function(){if(!fvid.src)return alert('Please select a video first.');var cv=document.getElementById('qmFrameCanvas');cv.width=fvid.videoWidth||1280;cv.height=fvid.videoHeight||720;cv.getContext('2d').drawImage(fvid,0,0,cv.width,cv.height);var a=document.createElement('a');a.download='QGrab-Frame-'+Math.round(fvid.currentTime)+'s.png';a.href=cv.toDataURL('image/png');a.click();};
 }
 else if(tool==='bassBoost'){
-ws.innerHTML='<strong style="font-size:15px;">🔊 Bass Booster &amp; EQ Studio</strong><p style="font-size:12.5px;color:#94a3b8;">Gaana select karo, bass aur vocal clarity live barhao.</p>'
+ws.innerHTML='<strong style="font-size:15px;">🔊 Bass Booster &amp; EQ Studio</strong><p style="font-size:12.5px;color:#94a3b8;">Select a song and boost the bass and vocal clarity live.</p>'
 +'<div class="qm-row"><input type="file" id="qmBassFile" accept="audio/*,video/*" class="qm-input"></div>'
 +'<div class="qm-row"><label style="font-size:12.5px;color:#cbd5e1;">Bass: <span id="qmBassVal">+6 dB</span> <input type="range" id="qmBassRange" min="0" max="20" value="6"></label><label style="font-size:12.5px;color:#cbd5e1;">Vocal: <span id="qmTrebVal">+3 dB</span> <input type="range" id="qmTrebRange" min="0" max="15" value="3"></label></div>'
 +'<audio id="qmBassPlayer" controls style="width:100%;display:none;"></audio>';
@@ -2517,27 +2517,27 @@ document.getElementById('qmBassRange').oninput=function(e){document.getElementBy
 document.getElementById('qmTrebRange').oninput=function(e){document.getElementById('qmTrebVal').textContent='+'+e.target.value+' dB';if(tf)tf.gain.value=Number(e.target.value);};
 }
 else if(tool==='teleprompter'){
-ws.innerHTML='<strong style="font-size:15px;">📜 Auto-Scroll Teleprompter</strong><p style="font-size:12.5px;color:#94a3b8;">Script paste karo, camera ke samne parho — script khud scroll hogi.</p>'
-+'<div class="qm-row"><textarea id="qmPromptText" class="qm-input" rows="3" placeholder="Apni script yahan paste karo..."></textarea></div>'
+ws.innerHTML='<strong style="font-size:15px;">📜 Auto-Scroll Teleprompter</strong><p style="font-size:12.5px;color:#94a3b8;">Paste your script and read it in front of the camera — it scrolls automatically.</p>'
++'<div class="qm-row"><textarea id="qmPromptText" class="qm-input" rows="3" placeholder="Paste your script here..."></textarea></div>'
 +'<div class="qm-row"><label style="font-size:12.5px;color:#cbd5e1;">Speed: <input type="range" id="qmScrollSpeed" min="1" max="5" value="2"></label><button type="button" class="qm-btn" id="qmPromptStart">▶ Start</button><button type="button" class="qm-btn-sec" id="qmPromptPause">⏸ Pause</button><button type="button" class="qm-btn-sec" id="qmPromptReset">↺ Reset</button></div>'
-+'<div id="qmPromptScreen" style="height:190px;overflow-y:auto;background:#000;border:2px solid #3b82f6;border-radius:14px;padding:24px;font-size:22px;font-weight:700;line-height:1.65;color:#f8fafc;text-align:center;">Script yahan scroll hogi...</div>';
++'<div id="qmPromptScreen" style="height:190px;overflow-y:auto;background:#000;border:2px solid #3b82f6;border-radius:14px;padding:24px;font-size:22px;font-weight:700;line-height:1.65;color:#f8fafc;text-align:center;">Your script will scroll here...</div>';
 var screen=document.getElementById('qmPromptScreen'),ptxt=document.getElementById('qmPromptText'),timer=null;
-ptxt.oninput=function(){screen.textContent=ptxt.value||'Script yahan scroll hogi...';};
+ptxt.oninput=function(){screen.textContent=ptxt.value||'Your script will scroll here...';};
 document.getElementById('qmPromptStart').onclick=function(){if(ptxt.value.trim())screen.textContent=ptxt.value;if(timer)clearInterval(timer);var sp=Number(document.getElementById('qmScrollSpeed').value);timer=setInterval(function(){screen.scrollTop+=sp;},35);};
 document.getElementById('qmPromptPause').onclick=function(){if(timer){clearInterval(timer);timer=null;}};
 document.getElementById('qmPromptReset').onclick=function(){if(timer){clearInterval(timer);timer=null;}screen.scrollTop=0;};
 }
 else if(tool==='thumbResize'){
-ws.innerHTML='<strong style="font-size:15px;">🖼 Thumbnail Resizer &amp; Compressor</strong><p style="font-size:12.5px;color:#94a3b8;">Photo ko exact YouTube ya TikTok size me badlo, 2MB se kam JPG.</p>'
+ws.innerHTML='<strong style="font-size:15px;">🖼 Thumbnail Resizer &amp; Compressor</strong><p style="font-size:12.5px;color:#94a3b8;">Resize your image to the exact YouTube or TikTok size as a JPG under 2 MB.</p>'
 +'<div class="qm-row"><input type="file" id="qmResizeFile" accept="image/*" class="qm-input"><select id="qmResizeDim" class="qm-select"><option value="1280x720">YouTube 1280×720</option><option value="1080x1920">TikTok/Shorts 1080×1920</option><option value="1080x1080">Instagram 1080×1080</option></select><button type="button" class="qm-btn" id="qmResizeBtn">Resize &amp; Download</button></div><canvas id="qmResizeCanvas" style="display:none;"></canvas>';
-document.getElementById('qmResizeBtn').onclick=function(){var f=document.getElementById('qmResizeFile').files[0];if(!f)return alert('Pehle photo select karo!');var parts=document.getElementById('qmResizeDim').value.split('x').map(Number);var w=parts[0],h=parts[1];
+document.getElementById('qmResizeBtn').onclick=function(){var f=document.getElementById('qmResizeFile').files[0];if(!f)return alert('Please select a photo first.');var parts=document.getElementById('qmResizeDim').value.split('x').map(Number);var w=parts[0],h=parts[1];
 var img=new Image();img.onload=function(){var cv=document.getElementById('qmResizeCanvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d');
 var scale=Math.max(w/img.width,h/img.height);var dw=img.width*scale,dh=img.height*scale;cx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
 var a=document.createElement('a');a.download='QGrab-'+w+'x'+h+'.jpg';a.href=cv.toDataURL('image/jpeg',0.88);a.click();};
 img.src=URL.createObjectURL(f);};
 }
 else if(tool==='voiceRec'){
-ws.innerHTML='<strong style="font-size:15px;">🎙 Voiceover Recorder</strong><p style="font-size:12.5px;color:#94a3b8;">Mic se voiceover record karo, foran download.</p>'
+ws.innerHTML='<strong style="font-size:15px;">🎙 Voiceover Recorder</strong><p style="font-size:12.5px;color:#94a3b8;">Record a voiceover with your microphone and download it instantly.</p>'
 +'<div class="qm-row"><button type="button" class="qm-btn" id="qmRecStart">🔴 Start Recording</button><button type="button" class="qm-btn-sec" id="qmRecStop" style="display:none;">⏹ Stop &amp; Save</button><span id="qmRecStatus" style="font-size:12.5px;color:#94a3b8;">Ready</span></div><audio id="qmRecPlayer" controls style="width:100%;display:none;"></audio>';
 var mr=null,chunks=[];
 document.getElementById('qmRecStart').onclick=async function(){try{var stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];
@@ -2545,27 +2545,27 @@ mr.ondataavailable=function(e){chunks.push(e.data);};
 mr.onstop=function(){var blob=new Blob(chunks,{type:(mr.mimeType||'audio/webm')});var url=URL.createObjectURL(blob);var pl=document.getElementById('qmRecPlayer');pl.src=url;pl.style.display='block';
 var a=document.createElement('a');a.href=url;a.download='QGrab-Voiceover.webm';a.click();stream.getTracks().forEach(function(t){t.stop();});};
 mr.start();document.getElementById('qmRecStart').style.display='none';document.getElementById('qmRecStop').style.display='inline-block';document.getElementById('qmRecStatus').textContent='Recording...';
-}catch(e){alert('Microphone permission allow karo!');}};
+}catch(e){alert('Please allow microphone access.');}};
 document.getElementById('qmRecStop').onclick=function(){if(mr)mr.stop();document.getElementById('qmRecStart').style.display='inline-block';document.getElementById('qmRecStop').style.display='none';document.getElementById('qmRecStatus').textContent='Saved!';};
 }
 else if(tool==='storyboard'){
-ws.innerHTML='<strong style="font-size:15px;">🎬 AI Storyboard &amp; Hook Generator</strong><div class="qm-row"><input type="text" id="qmBoardTopic" placeholder="Video idea likho (e.g. Mobile Battery Trick)" class="qm-input"><select id="qmBoardLang" class="qm-select"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button type="button" class="qm-btn" id="qmBoardBtn">Generate</button></div><div id="qmBoardOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmBoardBtn').onclick=function(){var topic=document.getElementById('qmBoardTopic').value.trim();if(!topic)return alert('Topic likho!');var lang=document.getElementById('qmBoardLang').value;var out=document.getElementById('qmBoardOut');out.style.display='block';
+ws.innerHTML='<strong style="font-size:15px;">🎬 AI Storyboard &amp; Hook Generator</strong><div class="qm-row"><input type="text" id="qmBoardTopic" placeholder="Enter your video idea (e.g. Mobile Battery Trick)" class="qm-input"><select id="qmBoardLang" class="qm-select"><option value="en">English</option><option value="ur">Urdu / Hindi</option></select><button type="button" class="qm-btn" id="qmBoardBtn">Generate</button></div><div id="qmBoardOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmBoardBtn').onclick=function(){var topic=document.getElementById('qmBoardTopic').value.trim();if(!topic)return alert('Please enter a topic.');var lang=document.getElementById('qmBoardLang').value;var out=document.getElementById('qmBoardOut');out.style.display='block';
 if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('storyboard',topic,lang,out,'🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK] Show the result first.\n[0:03-0:18 MAIN] Three fast steps.\n[0:18-0:25 CTA] Save and share!');return;}
 out.textContent=(lang==='ur'||lang==='hi')?('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Result pehle dikhao, bold text screen par.\n🗣 "Ruko! '+topic+' ka ye 1 secret 99% logon ko nahi pata!"\n\n[0:03-0:18 MAIN]\n🎥 3 fast jump-cuts, har step saaf dikhao.\n🗣 "Step 1 ye karo, Step 2 is trick se time bachao."\n\n[0:18-0:25 CTA]\n🎥 Before vs After.\n🗣 "Video save kar lo aur doston ko share karo!"')
 :('🎬 VIRAL STORYBOARD: "'+topic+'"\n\n[0:00-0:03 HOOK]\n🎥 Show final result first.\n🗣 "Stop scrolling! The #1 secret about '+topic+' most people miss."\n\n[0:03-0:18 BREAKDOWN]\n🎥 Fast 2-second jump cuts, exact steps.\n\n[0:18-0:25 CTA]\n🗣 "Save this and share it!"');};
 }
 else if(tool==='silence'){
-ws.innerHTML='<strong style="font-size:15px;">⚡ Silence / Cut Finder</strong><p style="font-size:12.5px;color:#94a3b8;">Video/audio select karo — khamoshi wale seconds mil jayenge jahan cut karna hai.</p><div class="qm-row"><input type="file" id="qmSilFile" accept="audio/*,video/*" class="qm-input"><button type="button" class="qm-btn" id="qmSilBtn">Scan Pauses</button></div><div id="qmSilOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmSilBtn').onclick=async function(){var f=document.getElementById('qmSilFile').files[0];if(!f)return alert('File select karo!');var out=document.getElementById('qmSilOut');out.style.display='block';out.textContent='Scanning...';
+ws.innerHTML='<strong style="font-size:15px;">⚡ Silence / Cut Finder</strong><p style="font-size:12.5px;color:#94a3b8;">Select a video or audio file to find the silent sections you can cut.</p><div class="qm-row"><input type="file" id="qmSilFile" accept="audio/*,video/*" class="qm-input"><button type="button" class="qm-btn" id="qmSilBtn">Scan Pauses</button></div><div id="qmSilOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmSilBtn').onclick=async function(){var f=document.getElementById('qmSilFile').files[0];if(!f)return alert('Please select a file.');var out=document.getElementById('qmSilOut');out.style.display='block';out.textContent='Scanning...';
 try{var ctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var buf=await ctx.decodeAudioData(await f.arrayBuffer());var ch=buf.getChannelData(0),sr=buf.sampleRate,step=Math.floor(sr*0.5),sils=[],start=null;
 for(var i=0;i<ch.length;i+=step){var sum=0,end=Math.min(i+step,ch.length);for(var j=i;j<end;j++)sum+=Math.abs(ch[j]);var avg=sum/(end-i),sec=i/sr;
 if(avg<0.012){if(start===null)start=sec;}else if(start!==null){if(sec-start>=1.2)sils.push(start.toFixed(1)+'s → '+sec.toFixed(1)+'s ('+(sec-start).toFixed(1)+'s pause)');start=null;}}
-out.textContent=sils.length?('✂️ '+sils.length+' silent gaps mile:\n• '+sils.slice(0,20).join('\n• ')):'✅ Koi lambi khamoshi nahi mili, pacing theek hai!';
-}catch(e){out.textContent='Is file ka audio nahi parh saka.';}};
+out.textContent=sils.length?('✂️ '+sils.length+' silent gaps found:\n• '+sils.slice(0,20).join('\n• ')):'✅ No long silences found — your pacing looks good.';
+}catch(e){out.textContent='The audio in this file could not be read.';}};
 }
 else if(tool==='podcast'){
-ws.innerHTML='<strong style="font-size:15px;">🎙 Podcast Noise Filter</strong><p style="font-size:12.5px;color:#94a3b8;">Pankhe/hawa ka shor kam, aawaz saaf studio jaisi.</p><div class="qm-row"><input type="file" id="qmPodFile" accept="audio/*,video/*" class="qm-input"><label style="font-size:12.5px;color:#6ee7b7;"><input type="checkbox" id="qmPodOn" checked> Noise Reduction</label></div><audio id="qmPodPlayer" controls style="width:100%;display:none;"></audio>';
+ws.innerHTML='<strong style="font-size:15px;">🎙 Podcast Noise Filter</strong><p style="font-size:12.5px;color:#94a3b8;">Reduce fan and wind noise for clean, studio-quality audio.</p><div class="qm-row"><input type="file" id="qmPodFile" accept="audio/*,video/*" class="qm-input"><label style="font-size:12.5px;color:#6ee7b7;"><input type="checkbox" id="qmPodOn" checked> Noise Reduction</label></div><audio id="qmPodPlayer" controls style="width:100%;display:none;"></audio>';
 var pplayer=document.getElementById('qmPodPlayer'),hp=null,lp=null,wired=false;
 document.getElementById('qmPodFile').onchange=function(e){var f=e.target.files[0];if(!f)return;pplayer.src=URL.createObjectURL(f);pplayer.style.display='block';
 if(!wired){var ctx=(function(){var _c=new (window.AudioContext||window.webkitAudioContext)();if(_c.resume)_c.resume();return _c;})();var src=ctx.createMediaElementSource(pplayer);
@@ -2577,50 +2577,50 @@ pplayer.play();};
 document.getElementById('qmPodOn').onchange=function(e){if(!wired)return;hp.frequency.value=e.target.checked?110:10;lp.frequency.value=e.target.checked?7500:20000;};
 }
 else if(tool==='aiScript'){
-ws.innerHTML='<strong style="font-size:15px;">🤖 AI Script Writer</strong><div class="qm-row"><input type="text" id="qmScTopic" placeholder="Topic likho" class="qm-input"><select id="qmScLang" class="qm-select"><option value="ur">Urdu / Hindi</option><option value="en">English</option></select><button type="button" class="qm-btn" id="qmScBtn">Write Script</button></div><div id="qmScOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmScBtn').onclick=function(){var t=document.getElementById('qmScTopic').value.trim();if(!t)return alert('Topic likho!');var l=document.getElementById('qmScLang').value;var out=document.getElementById('qmScOut');out.style.display='block';
+ws.innerHTML='<strong style="font-size:15px;">🤖 AI Script Writer</strong><div class="qm-row"><input type="text" id="qmScTopic" placeholder="Enter a topic" class="qm-input"><select id="qmScLang" class="qm-select"><option value="en">English</option><option value="ur">Urdu / Hindi</option></select><button type="button" class="qm-btn" id="qmScBtn">Write Script</button></div><div id="qmScOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmScBtn').onclick=function(){var t=document.getElementById('qmScTopic').value.trim();if(!t)return alert('Please enter a topic.');var l=document.getElementById('qmScLang').value;var out=document.getElementById('qmScOut');out.style.display='block';
 if(l!=='ur'&&l!=='hi'&&l!=='en'&&window.qgAiText){window.qgAiText('script',t,l,out,'🎬 SCRIPT: '+t+'\n\nHook, main points and CTA in your selected language will appear here when the AI route is available.');return;}
 out.textContent=(l==='ur'||l==='hi')?('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Agar aap '+t+' jaanna chahte hain to video aakhir tak dekho, aaj sabse aasan tareeqa bata raha hoon!"\n\n📌 Main (5-40s):\n• Point 1: Wo ghalti jo 90% log karte hain.\n• Point 2: Step-by-step sahi tareeqa.\n• Point 3: Pro tip — quality aur consistency.\n\n📣 CTA: "Like karo, comment me sawal poochho, follow zaroor karo!"')
 :('🎬 SCRIPT: '+t+'\n\n🔥 Hook (0-5s): "Here is the fastest way to master '+t+' in 2026."\n\n📌 Main (5-40s):\n• Step 1: Avoid the common mistake.\n• Step 2: Apply this framework.\n• Step 3: Pro secret.\n\n📣 CTA: "Like, comment your questions, subscribe!"');};
 }
 else if(tool==='aiSeo'){
-ws.innerHTML='<strong style="font-size:15px;">🚀 AI Title, Tags &amp; Description</strong><div class="qm-row"><input type="text" id="qmSeoTopic" placeholder="Video keyword likho" class="qm-input"><button type="button" class="qm-btn" id="qmSeoBtn">Generate SEO</button></div><div id="qmSeoOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmSeoBtn').onclick=function(){var k=document.getElementById('qmSeoTopic').value.trim();if(!k)return alert('Keyword likho!');var tag=k.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmSeoOut');out.style.display='block';var lang=(document.getElementById('qmSeoLang')||{}).value||'en';
+ws.innerHTML='<strong style="font-size:15px;">🚀 AI Title, Tags &amp; Description</strong><div class="qm-row"><input type="text" id="qmSeoTopic" placeholder="Enter a video keyword" class="qm-input"><button type="button" class="qm-btn" id="qmSeoBtn">Generate SEO</button></div><div id="qmSeoOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmSeoBtn').onclick=function(){var k=document.getElementById('qmSeoTopic').value.trim();if(!k)return alert('Please enter a keyword.');var tag=k.replace(/[^a-zA-Z0-9]/g,'');var out=document.getElementById('qmSeoOut');out.style.display='block';var lang=(document.getElementById('qmSeoLang')||{}).value||'en';
 if(lang!=='en'&&window.qgAiText){window.qgAiText('seo',k,lang,out,'🏆 TITLES:\n1. '+k+' — Complete Guide (2026)\n2. How to Do '+k+' Like a Pro\n3. 5 Secrets About '+k+'!');return;}
 out.textContent='🏆 TITLES:\n1. '+k+' — Complete Guide & Honest Review (2026)\n2. How to Do '+k+' Like a Pro\n3. 5 Secrets About '+k+' Nobody Tells You!\n\n📝 DESCRIPTION:\nIn this video we cover everything about '+k+'. Watch till the end for pro tips and step-by-step instructions.\n\n🏷 TAGS:\n'+k.toLowerCase()+', '+k.toLowerCase()+' 2026, '+k.toLowerCase()+' tutorial, how to '+k.toLowerCase()+', viral, trending\n\n#️⃣ HASHTAGS:\n#'+tag+' #Trending2026 #Viral #Tutorial #ForYou';};
 }
 else if(tool==='aiBio'){
-ws.innerHTML='<strong style="font-size:15px;">✨ AI Bio &amp; Channel Names</strong><div class="qm-row"><input type="text" id="qmBioNiche" placeholder="Naam ya niche likho" class="qm-input"><button type="button" class="qm-btn" id="qmBioBtn">Generate</button></div><div id="qmBioOut" class="qm-out-box" style="display:none;"></div>';
+ws.innerHTML='<strong style="font-size:15px;">✨ AI Bio &amp; Channel Names</strong><div class="qm-row"><input type="text" id="qmBioNiche" placeholder="Enter a name or niche" class="qm-input"><button type="button" class="qm-btn" id="qmBioBtn">Generate</button></div><div id="qmBioOut" class="qm-out-box" style="display:none;"></div>';
 document.getElementById('qmBioBtn').onclick=function(){var n=document.getElementById('qmBioNiche').value.trim()||'Creator';var out=document.getElementById('qmBioOut');out.style.display='block';var lang=(document.getElementById('qmBioLang')||{}).value||'en';
 if(lang!=='en'&&window.qgAiText){window.qgAiText('bio',n,lang,out,'💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub');return;}
 out.textContent='💡 CHANNEL NAMES:\n• '+n+' Studio\n• '+n+' Official\n• The '+n+' Hub\n• '+n+' Pro\n• NextGen '+n+'\n\n📱 BIO:\n🚀 Helping you master '+n+'\n🎥 Daily Tips & Tutorials\n👇 Check the link below!';};
 }
 else if(tool==='aiReply'){
-ws.innerHTML='<strong style="font-size:15px;">💬 AI Comment Reply</strong><div class="qm-row"><input type="text" id="qmComText" placeholder="Viewer ka comment paste karo" class="qm-input"><button type="button" class="qm-btn" id="qmComBtn">Generate Replies</button></div><div id="qmComOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmComBtn').onclick=function(){var c=document.getElementById('qmComText').value.trim();if(!c)return alert('Comment paste karo!');var out=document.getElementById('qmComOut');out.style.display='block';var lang=(document.getElementById('qmComLang')||{}).value||'en';
+ws.innerHTML='<strong style="font-size:15px;">💬 AI Comment Reply</strong><div class="qm-row"><input type="text" id="qmComText" placeholder="Paste a viewer comment" class="qm-input"><button type="button" class="qm-btn" id="qmComBtn">Generate Replies</button></div><div id="qmComOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmComBtn').onclick=function(){var c=document.getElementById('qmComText').value.trim();if(!c)return alert('Please paste a comment.');var out=document.getElementById('qmComOut');out.style.display='block';var lang=(document.getElementById('qmComLang')||{}).value||'en';
 if(lang!=='ur'&&lang!=='hi'&&lang!=='en'&&window.qgAiText){window.qgAiText('reply',c,lang,out,'Thank you so much! ❤️ Glad you liked it!');return;}
 if(lang==='en'){out.textContent='1. "Thank you so much! ❤️ Glad you liked it — what topic should I make next? 👇"\n\n2. "Thanks for watching! 🙌 Just paste a link and it works in one click!"\n\n3. "Appreciate the love! 🔥 Which part did you like most?"';return;}
 out.textContent='1. "Thank you so much! ❤️ Glad you liked it — next topic kya chahiye? 👇"\n\n2. "Shukriya bhai! 🙌 Bas link paste karo, 1 click me kaam ho jayega!"\n\n3. "Appreciate the love! 🔥 Konsa hissa sabse acha laga?"';};
 }
 else if(tool==='aiSummary'){
-ws.innerHTML='<strong style="font-size:15px;">📝 Text Summarizer</strong><textarea id="qmSumIn" class="qm-textarea" placeholder="Lamba text paste karo..."></textarea><button type="button" class="qm-btn" id="qmSumBtn">Summarize</button><div id="qmSumOut" class="qm-out-box" style="display:none;"></div>';
-document.getElementById('qmSumBtn').onclick=function(){var raw=document.getElementById('qmSumIn').value.trim();if(!raw)return alert('Text paste karo!');var s=raw.split(/[.!?\n]+/).map(function(x){return x.trim();}).filter(function(x){return x.length>12;}).slice(0,5);var out=document.getElementById('qmSumOut');out.style.display='block';out.textContent=s.length?('📌 KEY POINTS:\n• '+s.join('\n• ')):raw;};
+ws.innerHTML='<strong style="font-size:15px;">📝 Text Summarizer</strong><textarea id="qmSumIn" class="qm-textarea" placeholder="Paste your long text here..."></textarea><button type="button" class="qm-btn" id="qmSumBtn">Summarize</button><div id="qmSumOut" class="qm-out-box" style="display:none;"></div>';
+document.getElementById('qmSumBtn').onclick=function(){var raw=document.getElementById('qmSumIn').value.trim();if(!raw)return alert('Please paste some text.');var s=raw.split(/[.!?\n]+/).map(function(x){return x.trim();}).filter(function(x){return x.length>12;}).slice(0,5);var out=document.getElementById('qmSumOut');out.style.display='block';out.textContent=s.length?('📌 KEY POINTS:\n• '+s.join('\n• ')):raw;};
 }
 else if(tool==='fancyFont'){
-ws.innerHTML='<strong style="font-size:15px;">👑 Stylish Bio Fonts</strong><input type="text" id="qmFontIn" placeholder="Naam likho (e.g. QGrab)" class="qm-input" style="width:100%;"><div id="qmFontOut" class="qm-out-box">Naam likho, stylish fonts yahan ayenge...</div>';
+ws.innerHTML='<strong style="font-size:15px;">👑 Stylish Bio Fonts</strong><input type="text" id="qmFontIn" placeholder="Enter a name (e.g. QGrab)" class="qm-input" style="width:100%;"><div id="qmFontOut" class="qm-out-box">Enter a name and stylish fonts will appear here...</div>';
 function qmMap(s,a,b){return s.replace(/[A-Za-z]/g,function(c){var code=c.charCodeAt(0);return String.fromCodePoint(code>=97?a+code-97:b+code-65);});}
 document.getElementById('qmFontIn').oninput=function(e){var v=e.target.value||'QGrab';
 document.getElementById('qmFontOut').textContent='1. '+qmMap(v,0x1D41A,0x1D400)+'\n2. '+qmMap(v,0x1D4EA,0x1D4D0)+'\n3. '+qmMap(v,0x1D68A,0x1D670)+'\n4. ★彡['+v+']彡★\n5. 『'+v+'』⚡\n6. ꧁༒☬'+v+'☬༒꧂';};
 }
 else if(tool==='imgPdf'){
-ws.innerHTML='<strong style="font-size:15px;">📄 Image to PDF</strong><p style="font-size:12.5px;color:#94a3b8;">Photos select karo, PDF save ho jayegi.</p><div class="qm-row"><input type="file" id="qmPdfFiles" accept="image/*" multiple class="qm-input"><button type="button" class="qm-btn" id="qmPdfBtn">Create PDF</button></div>';
-document.getElementById('qmPdfBtn').onclick=function(){var files=Array.from(document.getElementById('qmPdfFiles').files);if(!files.length)return alert('Photo select karo!');
+ws.innerHTML='<strong style="font-size:15px;">📄 Image to PDF</strong><p style="font-size:12.5px;color:#94a3b8;">Select your photos to create and save a PDF.</p><div class="qm-row"><input type="file" id="qmPdfFiles" accept="image/*" multiple class="qm-input"><button type="button" class="qm-btn" id="qmPdfBtn">Create PDF</button></div>';
+document.getElementById('qmPdfBtn').onclick=function(){var files=Array.from(document.getElementById('qmPdfFiles').files);if(!files.length)return alert('Please select a photo.');
 var win=window.open('','_blank');var imgs=files.map(function(f){return '<div style="page-break-after:always;text-align:center;"><img src="'+URL.createObjectURL(f)+'" style="max-width:100%;max-height:95vh;"></div>';}).join('');
 win.document.write('<html><head><title>QGrab PDF</title></head><body style="margin:0;">'+imgs+'<script>window.onload=function(){window.print();}<\/script></body></html>');win.document.close();};
 }
 else if(tool==='wifiQr'){
-ws.innerHTML='<strong style="font-size:15px;">📶 Wi-Fi QR Maker</strong><div class="qm-row"><input type="text" id="qmWifiSsid" placeholder="Wi-Fi naam ya URL" class="qm-input"><input type="text" id="qmWifiPass" placeholder="Wi-Fi password (URL ke liye khali)" class="qm-input"><button type="button" class="qm-btn" id="qmWifiBtn">Generate QR</button></div><div id="qmWifiRes" style="display:none;align-items:center;gap:14px;"><img id="qmWifiImg" style="width:150px;height:150px;background:#fff;padding:6px;border-radius:12px;" alt="QR"><a id="qmWifiDl" class="qm-btn" style="text-decoration:none;" target="_blank" download="QGrab-WiFi-QR.png">Download PNG</a></div>';
-document.getElementById('qmWifiBtn').onclick=function(){var ssid=document.getElementById('qmWifiSsid').value.trim();var pass=document.getElementById('qmWifiPass').value.trim();if(!ssid)return alert('Wi-Fi naam ya URL likho!');
+ws.innerHTML='<strong style="font-size:15px;">📶 Wi-Fi QR Maker</strong><div class="qm-row"><input type="text" id="qmWifiSsid" placeholder="Wi-Fi name or URL" class="qm-input"><input type="text" id="qmWifiPass" placeholder="Wi-Fi password (leave blank for a URL)" class="qm-input"><button type="button" class="qm-btn" id="qmWifiBtn">Generate QR</button></div><div id="qmWifiRes" style="display:none;align-items:center;gap:14px;"><img id="qmWifiImg" style="width:150px;height:150px;background:#fff;padding:6px;border-radius:12px;" alt="QR"><a id="qmWifiDl" class="qm-btn" style="text-decoration:none;" target="_blank" download="QGrab-WiFi-QR.png">Download PNG</a></div>';
+document.getElementById('qmWifiBtn').onclick=function(){var ssid=document.getElementById('qmWifiSsid').value.trim();var pass=document.getElementById('qmWifiPass').value.trim();if(!ssid)return alert('Please enter a Wi-Fi name or URL.');
 var payload=pass?('WIFI:T:WPA;S:'+ssid+';P:'+pass+';;'):ssid;
 var url='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data='+encodeURIComponent(payload);
 document.getElementById('qmWifiImg').src=url;document.getElementById('qmWifiDl').href=url;document.getElementById('qmWifiRes').style.display='flex';};
@@ -2632,7 +2632,7 @@ qmMakePass();document.getElementById('qmPassNew').onclick=qmMakePass;
 document.getElementById('qmPassCopy').onclick=function(){var v=document.getElementById('qmPassOut');v.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v.value).then(function(){alert('Copied!');}).catch(function(){document.execCommand('copy');alert('Copied!');});}else{document.execCommand('copy');alert('Copied!');}};
 }
 else if(tool==='wordCount'){
-ws.innerHTML='<strong style="font-size:15px;">📊 Word Counter</strong><textarea id="qmWcText" class="qm-textarea" placeholder="Text likho ya paste karo..."></textarea><div class="qm-row"><span id="qmWcStats" style="font-size:13px;color:#6ee7b7;font-weight:700;">Words: 0 • Characters: 0</span><button type="button" class="qm-btn" id="qmWcUpper">UPPERCASE</button><button type="button" class="qm-btn" id="qmWcLower">lowercase</button></div>';
+ws.innerHTML='<strong style="font-size:15px;">📊 Word Counter</strong><textarea id="qmWcText" class="qm-textarea" placeholder="Type or paste your text here..."></textarea><div class="qm-row"><span id="qmWcStats" style="font-size:13px;color:#6ee7b7;font-weight:700;">Words: 0 • Characters: 0</span><button type="button" class="qm-btn" id="qmWcUpper">UPPERCASE</button><button type="button" class="qm-btn" id="qmWcLower">lowercase</button></div>';
 var qmTa=document.getElementById('qmWcText');
 function qmWc(){var v=qmTa.value;var w=v.trim()?v.trim().split(/\s+/).length:0;document.getElementById('qmWcStats').textContent='Words: '+w+' • Characters: '+v.length+' • Read Time: '+Math.ceil(w/3.3)+'s';}
 qmTa.oninput=qmWc;
@@ -2643,7 +2643,7 @@ else if(tool==='vault'){
 var items=vaultList.length?vaultList.map(function(item,idx){return '<div class="qm-out-box" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;"><strong>'+esc(item.title)+' ('+esc(item.date)+')</strong><button type="button" class="qm-btn-sec" data-copy="'+idx+'">Copy</button></div><div>'+esc(item.content)+'</div></div>';}).join(''):'<p style="color:#94a3b8;font-size:13px;">Your vault is empty. Save any custom script or prompt below!</p>';
 ws.innerHTML='<strong style="font-size:15px;">⭐ Saved Prompts &amp; Scripts Vault</strong><div class="qm-row"><input type="text" id="qmNewVaultTitle" placeholder="Title (e.g. Tech Intro Prompt)" class="qm-input"><input type="text" id="qmNewVaultText" placeholder="Paste prompt or script to save..." class="qm-input"><button type="button" class="qm-btn" id="qmAddVaultBtn">Save</button></div><div>'+items+'</div>';
 ws.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){var it=vaultList[Number(b.dataset.copy)];if(it&&navigator.clipboard)navigator.clipboard.writeText(it.content);alert('Copied!');};});
-document.getElementById('qmAddVaultBtn').onclick=function(){var t=document.getElementById('qmNewVaultTitle').value.trim()||'Saved Note';var c=document.getElementById('qmNewVaultText').value.trim();if(!c)return alert('Pehle kuch text likhein!');window.qgrabSaveToVault(t,c);render('vault');};
+document.getElementById('qmAddVaultBtn').onclick=function(){var t=document.getElementById('qmNewVaultTitle').value.trim()||'Saved Note';var c=document.getElementById('qmNewVaultText').value.trim();if(!c)return alert('Please enter some text first.');window.qgrabSaveToVault(t,c);render('vault');};
 }
 }
 });
@@ -2920,7 +2920,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 <script id="qgrab-repurpose">
-(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill qm-card';b.type='button';b.dataset.tool='scriptPost';b.dataset.name='Script to Post / Hooks';b.dataset.desc='Turn a script into posts and hooks';b.innerHTML='<span class="qm-card-ic" data-anim="float" style="--ic:#229ed9" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/script-to-post-hooks.png" alt="" loading="lazy"></span><span class="qm-card-name">Script to Post / Hooks</span>';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return (a.dataset.name||a.textContent).localeCompare(c.dataset.name||c.textContent);}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmWorkspace');if(!panel)return;document.querySelectorAll('#qmPills .qm-pill').forEach(function(x){x.classList.remove('active')});b.classList.add('active');panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Script paste karo"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Script paste karo');var out=document.getElementById('rpOut');out.textContent='Ban raha hai...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.text().then(function(x){try{return JSON.parse(x)}catch(e){return {error:'Server busy hai, dobara try karo.'}}});out.textContent=(d.items||[]).join('\n')||d.error||'Dobara try karo';}catch(e){out.textContent='Dobara try karo';}};});};}add();})();
+(function(){var tries=0;function add(){var strip=document.getElementById('qgrabMegaStrip');var pills=document.getElementById('qmPills');if(!strip||!pills){if(++tries<20)setTimeout(add,500);return;}var b=document.createElement('button');b.className='qm-pill qm-card';b.type='button';b.dataset.tool='scriptPost';b.dataset.name='Script to Post / Hooks';b.dataset.desc='Turn a script into posts and hooks';b.innerHTML='<span class="qm-card-ic" data-anim="float" style="--ic:#229ed9" aria-hidden="true"><img class="qm-logo-img" src="/static/tool-logos/script-to-post-hooks.png" alt="" loading="lazy"></span><span class="qm-card-name">Script to Post / Hooks</span>';pills.appendChild(b);Array.prototype.slice.call(pills.querySelectorAll('.qm-pill')).sort(function(a,c){return (a.dataset.name||a.textContent).localeCompare(c.dataset.name||c.textContent);}).forEach(function(x){pills.appendChild(x);});b.onclick=function(){var panel=document.getElementById('qmWorkspace');if(!panel)return;document.querySelectorAll('#qmPills .qm-pill').forEach(function(x){x.classList.remove('active')});b.classList.add('active');panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});panel.innerHTML='<h3>Script to Social Post</h3><textarea class="qm-textarea" id="rpText" placeholder="Paste your script"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="qm-btn" data-m="whatsapp">WhatsApp Post</button><button class="qm-btn" data-m="hooks">Viral Hooks</button><button class="qm-btn" data-m="blog">Mini Blog</button></div><div id="rpOut" style="white-space:pre-wrap;margin-top:10px"></div>';panel.querySelectorAll('[data-m]').forEach(function(x){x.onclick=async function(){var t=document.getElementById('rpText').value.trim();if(!t)return alert('Please paste your script.');var out=document.getElementById('rpOut');out.textContent='Generating...';try{var r=await fetch('/api/ai-tools/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'titles',input:(x.dataset.m+': '+t).slice(0,300)})});var d=await r.text().then(function(x){try{return JSON.parse(x)}catch(e){return {error:'The server is busy. Please try again.'}}});out.textContent=(d.items||[]).join('\n')||d.error||'Please try again.';}catch(e){out.textContent='Please try again.';}};});};}add();})();
 </script>
 <script>
 (function () {
@@ -3039,5 +3039,6 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <style id="qg-toast-critical">#qgCornerToast.qg-corner-toast{position:fixed!important;background-color:#1f1f1f!important;left:18px!important;bottom:22px!important;z-index:2147483000!important;background:#1f1f1f!important;color:#fff!important;font:600 .92rem system-ui,sans-serif!important;padding:13px 20px!important;border-radius:10px!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important;opacity:0;transform:translateY(18px);pointer-events:none!important;transition:opacity .25s ease,transform .25s ease!important;max-width:calc(100vw - 36px)!important}#qgCornerToast.qg-corner-toast.show{opacity:1!important;transform:translateY(0)!important}</style>
 <div id="qgCornerToast" class="qg-corner-toast" role="status" aria-live="polite"></div>
 {% include "_suggest.html" %}
+{% include "_sheetfix.html" %}
 </body>
 </html>

@@ -1,0 +1,345 @@
+{# .130 phone fix (owner screenshots 2026-12-28):
+   1) Professional Tools section boundary khatam, plain saaf.
+   2) Creator Hub Back pill phone par kata hua tha, poora pill.
+   3) Module popup scroll par full-screen stuck fix.
+   4) Do-card look khatam: popup ek hi card, andar boundary nahi.
+   5) Upar chhoti drag line: neeche kheenchne se close, X se bhi.
+   6) Homepage Professional Tools tool click par bhi popup.
+   .131 owner order: fixed full popup NAHI. Pehle jaisa chhota
+   card popup, lekin automatic size — jitna text, box utna bada,
+   har nayi line par box khud grow hota jaye (max screen tak,
+   us ke baad andar scroll). #}
+<style>
+html[data-theme] body section#video-ai-tools,html[data-theme] body section#qgrabMegaStrip,html[data-theme] body section.qm-launch-strip{
+  background:transparent!important;background-color:transparent!important;
+  background-image:none!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important}
+html body .qm-strip-top>strong{color:inherit!important}
+html[data-theme] body div.qm-workspace{border:0!important;box-shadow:none!important}
+.qg-back-row .qg-back{width:auto!important;min-width:104px!important;
+  height:44px!important;min-height:44px!important;box-sizing:border-box!important;
+  justify-content:flex-start!important;white-space:nowrap!important;
+  left:calc(env(safe-area-inset-left,0px) + 12px)!important}
+.qg-back-row .qg-back span{display:inline!important}
+.qg-tool-overlay,.nt-overlay{position:fixed!important;inset:0!important;z-index:100000!important;display:none;justify-content:center;background:rgba(5,8,20,.72)!important;height:100dvh!important;max-height:100dvh!important;
+  align-items:flex-end!important;overscroll-behavior:contain}
+.qg-tool-overlay.open,.nt-overlay.open{display:flex!important}
+/* .131 chhota card popup: height fixed nahi, content/text ke
+   hisaab se automatic — jitna text utna bada card. */
+.qg-tool-sheet,.nt-sheet{height:auto!important;max-height:92dvh!important;
+  width:100%!important;max-width:680px!important;border:0!important;
+  border-radius:22px 22px 0 0!important;
+  box-shadow:0 -12px 40px rgba(0,0,0,.4)!important;box-sizing:border-box!important;
+  display:flex!important;flex-direction:column!important;
+  padding:0 16px calc(env(safe-area-inset-bottom,0px) + 14px)!important;
+  will-change:transform}
+.nt-sheet{overflow-y:auto!important;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch}
+.qg-tool-sheet{overflow:hidden!important}
+.qg-drag-zone{flex:none;display:flex;justify-content:center;align-items:center;
+  min-height:34px;padding:10px 0 4px;cursor:grab;touch-action:none;
+  -webkit-tap-highlight-color:transparent}
+.qg-drag-zone:active{cursor:grabbing}
+.qg-drag-handle{width:52px;height:5px;border-radius:999px;
+  background:rgba(100,116,139,.55)!important;display:block}
+html[data-theme="dark"] body .qg-drag-handle{background:rgba(226,232,240,.55)!important}
+html[data-theme="eyecare"] body .qg-drag-handle{background:rgba(120,90,40,.55)!important}
+html[data-theme] body div.qg-tool-sheet,html[data-theme] body div.nt-sheet{background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;color:#0f172a!important;opacity:1!important}
+html[data-theme="dark"] body div.qg-tool-sheet,html[data-theme="dark"] body div.nt-sheet{background:#1f2430!important;background-color:#1f2430!important;color:#f1f5f9!important}
+html[data-theme="eyecare"] body div.qg-tool-sheet,html[data-theme="eyecare"] body div.nt-sheet{background:#fff8ea!important;background-color:#fff8ea!important;color:#2f2a24!important}
+.qg-tool-head,.nt-head{display:flex!important;align-items:center!important;gap:10px;flex:none;position:sticky;top:0;z-index:6;
+  background:inherit!important;padding:2px 0 10px;margin:0!important}
+.qg-tool-head h3,.nt-head h3{flex:1!important;margin:0!important;font-size:1.15rem!important;font-weight:800!important}
+.qg-tool-close,.nt-close{flex:none!important;width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:#e2e8f0!important;color:#0f172a!important;font-size:18px!important;font-weight:800!important;cursor:pointer}
+html[data-theme="dark"] body .qg-tool-close,html[data-theme="dark"] body .nt-close{background:#333b4d!important;color:#fff!important}
+html[data-theme="eyecare"] body .qg-tool-close,html[data-theme="eyecare"] body .nt-close{background:#efdfba!important;color:#2f2a24!important}
+.qg-tool-frame{flex:none!important;min-height:0!important;width:100%!important;
+  height:200px;border:0!important;border-radius:0!important;
+  transition:height .18s ease}
+/* .131 likhne wala box chhota shuru, har line par auto grow.
+   Owner order: ye tareeqa SAARE tools par — popup, Creator Hub,
+   homepage workspace, AI panel, toolkit, script tool sab. */
+.nt-sheet textarea,html.qg-embed body textarea,
+.qm-workspace textarea,.ai-panel textarea,.tk-card textarea,
+.sp-box textarea,textarea.sp-out{
+  min-height:54px!important;resize:none!important;
+  transition:height .15s ease}
+.nt-tool.on{display:block!important}
+.nt-tool.on textarea{flex:none}
+/* Lamba result bhi screenshot-size se bada nahi, andar scroll. */
+.nt-sheet .qm-out-box,html.qg-embed body .qm-out-box,
+.qm-out-box,.ai-results{
+  max-height:var(--qg-maxbox,62dvh)!important;overflow-y:auto!important}
+.nt-sheet textarea,html.qg-embed body textarea,
+.nt-sheet .qm-out-box,html.qg-embed body .qm-out-box{
+  scrollbar-width:thin;scrollbar-color:rgba(100,116,139,.65) transparent}
+.nt-sheet textarea::-webkit-scrollbar,
+html.qg-embed body textarea::-webkit-scrollbar,
+html.qg-embed body .qm-out-box::-webkit-scrollbar{width:6px}
+.nt-sheet textarea::-webkit-scrollbar-thumb,
+html.qg-embed body textarea::-webkit-scrollbar-thumb,
+html.qg-embed body .qm-out-box::-webkit-scrollbar-thumb{
+  background:rgba(100,116,139,.65);border-radius:999px}
+.nt-status,.nt-preview,.nt-dl{flex:none}
+@media(min-width:700px){
+  .qg-tool-overlay,.nt-overlay{align-items:center!important}
+  .qg-tool-sheet,.nt-sheet{width:min(680px,94vw)!important;
+    height:auto!important;max-height:92dvh!important;
+    border-radius:22px!important;box-shadow:0 24px 70px rgba(0,0,0,.4)!important}
+}
+html.qg-embed body,html.qg-embed body #video-ai-tools,
+html.qg-embed body #qgrabMegaStrip,html.qg-embed body .qm-workspace,
+html.qg-embed body .ai-panel,html.qg-embed body .tk-card,
+html.qg-embed body .sp-box{
+  background:#ffffff!important;background-color:#ffffff!important;
+  background-image:none!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important}
+html.qg-embed[data-theme="dark"] body,html.qg-embed[data-theme="dark"] body #video-ai-tools,
+html.qg-embed[data-theme="dark"] body #qgrabMegaStrip,
+html.qg-embed[data-theme="dark"] body .qm-workspace,
+html.qg-embed[data-theme="dark"] body .ai-panel,
+html.qg-embed[data-theme="dark"] body .tk-card,
+html.qg-embed[data-theme="dark"] body .sp-box{
+  background:#1f2430!important;background-color:#1f2430!important}
+html.qg-embed[data-theme="eyecare"] body,html.qg-embed[data-theme="eyecare"] body #video-ai-tools,
+html.qg-embed[data-theme="eyecare"] body #qgrabMegaStrip,
+html.qg-embed[data-theme="eyecare"] body .qm-workspace,
+html.qg-embed[data-theme="eyecare"] body .ai-panel,
+html.qg-embed[data-theme="eyecare"] body .tk-card,
+html.qg-embed[data-theme="eyecare"] body .sp-box{
+  background:#fff8ea!important;background-color:#fff8ea!important}
+html.qg-embed body #video-ai-tools{padding:0!important;margin:0!important}
+html.qg-embed body .qm-workspace{display:flex!important;flex-direction:column;padding:6px 2px 14px!important;
+  min-height:0!important;box-sizing:border-box}
+html.qg-embed body .qm-workspace>strong:first-child,
+html.qg-embed body .qm-workspace>h3:first-child{display:none!important}
+html.qg-embed body .qm-textarea,html.qg-embed body textarea.qm-input{
+  min-height:54px!important;flex:none;font-size:16px!important}
+html.qg-embed body .qm-input,html.qg-embed body .qm-select{font-size:16px!important}
+html[data-theme][data-theme] body section#video-ai-tools,html[data-theme][data-theme] body section#qgrabMegaStrip{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html.qg-embed[data-theme][data-theme] body,html.qg-embed[data-theme][data-theme] body section#video-ai-tools,html.qg-embed[data-theme][data-theme] body section#qgrabMegaStrip,html.qg-embed[data-theme][data-theme] body div.qm-workspace,html.qg-embed[data-theme][data-theme] body .ai-panel,html.qg-embed[data-theme][data-theme] body .tk-card,html.qg-embed[data-theme][data-theme] body .sp-box{background:#ffffff!important;background-color:#ffffff!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html.qg-embed[data-theme="dark"][data-theme] body,html.qg-embed[data-theme="dark"][data-theme] body section#video-ai-tools,html.qg-embed[data-theme="dark"][data-theme] body div.qm-workspace{background:#1f2430!important;background-color:#1f2430!important}
+html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="eyecare"][data-theme] body section#video-ai-tools,html.qg-embed[data-theme="eyecare"][data-theme] body div.qm-workspace{background:#fff8ea!important;background-color:#fff8ea!important}
+</style>
+<script>
+(function(){
+  /* .131 auto-grow: jitna text, box utna bada, har line par.
+     Popup card bhi usi hisaab se automatic bada hota hai. */
+  /* Saare tools: page ka har textarea isi auto-grow par. */
+  var TA_SEL='textarea';
+  function autoGrow(ta){
+    if(!ta||ta.offsetParent===null&&getComputedStyle(ta).position!=='fixed')return;
+    /* Final max screenshot jitna bada, is se bada nahi;
+       text zyada ho to box ke andar scrolling bar.
+       Embed iframe ke andar asal screen parent wali hai. */
+    var vh=window.innerHeight;
+    try{if(window.parent&&window.parent!==window)
+      vh=window.parent.innerHeight;}catch(x){}
+    var maxH=Math.max(120,Math.round(vh*0.62));
+    ta.style.height='auto';
+    var border=ta.offsetHeight-ta.clientHeight;
+    var want=ta.scrollHeight+border;
+    ta.style.height=Math.min(want,maxH)+'px';
+    ta.style.overflowY=want>maxH?'auto':'hidden';
+  }
+  function growAll(){
+    document.querySelectorAll(TA_SEL).forEach(autoGrow);
+  }
+  function embedHeight(){
+    var sec=document.getElementById('video-ai-tools');
+    if(sec){
+      var r=sec.getBoundingClientRect();
+      if(r.height>0)return Math.ceil(r.height)+6;
+    }
+    return Math.ceil(document.body.scrollHeight);
+  }
+  function reportEmbed(){
+    if(!document.documentElement.classList.contains('qg-embed'))return;
+    try{if(window.parent&&window.parent!==window)
+      document.documentElement.style.setProperty('--qg-maxbox',
+        Math.round(window.parent.innerHeight*0.62)+'px');}catch(x){}
+    growAll();
+    try{window.parent.postMessage(
+      {qgrabEmbedHeight:embedHeight()},'*');}catch(x){}
+  }
+  function fitFrame(fr,h){
+    if(!fr||!h)return;
+    var maxF=Math.max(160,Math.round(window.innerHeight*0.92)-122);
+    fr.style.height=Math.max(120,Math.min(h,maxF))+'px';
+  }
+  function fitOpenFrames(){
+    document.querySelectorAll('.qg-tool-overlay.open .qg-tool-frame')
+      .forEach(function(fr){
+        try{
+          var d=fr.contentDocument;
+          var sec=d&&d.getElementById('video-ai-tools');
+          if(sec)fitFrame(fr,sec.getBoundingClientRect().height+6);
+        }catch(x){}
+      });
+  }
+  document.addEventListener('input',function(e){
+    if(e.target&&e.target.tagName==='TEXTAREA'){
+      autoGrow(e.target);
+      reportEmbed();
+      setTimeout(fitOpenFrames,30);
+    }
+  },true);
+  window.addEventListener('message',function(e){
+    if(e.data&&e.data.qgrabEmbedHeight){
+      document.querySelectorAll('.qg-tool-overlay.open .qg-tool-frame')
+        .forEach(function(fr){fitFrame(fr,e.data.qgrabEmbedHeight);});
+    }
+  });
+  window.addEventListener('resize',function(){
+    growAll();reportEmbed();fitOpenFrames();
+  });
+  if(window.MutationObserver){
+    var moT=null;
+    new MutationObserver(function(){
+      clearTimeout(moT);
+      moT=setTimeout(function(){
+        growAll();reportEmbed();fitOpenFrames();
+      },60);
+    }).observe(document.documentElement,
+      {childList:true,subtree:true,characterData:true});
+  }
+  setInterval(function(){
+    /* Programmatic bhara gaya text (result) bhi grow ho;
+       jo box likh raha hai use input event sambhalta hai. */
+    document.querySelectorAll(TA_SEL).forEach(function(ta){
+      if(ta!==document.activeElement&&
+         ta.scrollHeight>ta.clientHeight+2)autoGrow(ta);
+    });
+    if(document.documentElement.classList.contains('qg-embed'))
+      reportEmbed();
+    fitOpenFrames();
+  },500);
+  setTimeout(function(){growAll();reportEmbed();fitOpenFrames();},80);
+  function closeOverlay(ov){
+    var btn=ov.querySelector('.qg-tool-close,.nt-close');
+    if(btn){btn.click();return;}
+    ov.classList.remove('open');
+    document.body.style.overflow='';
+  }
+  function setupSheet(ov){
+    if(!ov||ov.dataset.qgSheetFix)return;
+    ov.dataset.qgSheetFix='1';
+    var sheet=ov.querySelector('.qg-tool-sheet,.nt-sheet');
+    if(!sheet)return;
+    var zone=document.createElement('div');
+    zone.className='qg-drag-zone';
+    zone.setAttribute('role','button');
+    zone.setAttribute('aria-label','Drag down to close');
+    zone.innerHTML='<span class="qg-drag-handle"></span>';
+    sheet.insertBefore(zone,sheet.firstChild);
+    var startY=0,dy=0,dragging=false;
+    zone.addEventListener('pointerdown',function(e){
+      dragging=true;dy=0;startY=e.clientY;
+      sheet.style.transition='none';
+      try{zone.setPointerCapture(e.pointerId);}catch(x){}
+      e.preventDefault();
+    });
+    zone.addEventListener('pointermove',function(e){
+      if(!dragging)return;
+      dy=Math.max(0,e.clientY-startY);
+      sheet.style.transform='translateY('+dy+'px)';
+    });
+    function end(){
+      if(!dragging)return;
+      dragging=false;
+      sheet.style.transition='transform .22s ease';
+      if(dy>90){
+        sheet.style.transform='translateY(100%)';
+        setTimeout(function(){
+          closeOverlay(ov);
+          sheet.style.transform='';sheet.style.transition='';
+        },180);
+      }else{
+        sheet.style.transform='';
+        setTimeout(function(){sheet.style.transition='';},240);
+      }
+      dy=0;
+    }
+    zone.addEventListener('pointerup',end);
+    zone.addEventListener('pointercancel',end);
+    var closeBtn=ov.querySelector('.qg-tool-close,.nt-close');
+    if(closeBtn)closeBtn.addEventListener('click',function(){
+      sheet.style.transform='';sheet.style.transition='';
+    });
+    /* Popup khulte hi chhota card, phir text ke hisaab se grow. */
+    if(window.MutationObserver){
+      new MutationObserver(function(){
+        if(ov.classList.contains('open')){
+          var fr=ov.querySelector('.qg-tool-frame');
+          if(fr)fr.style.height='200px';
+          setTimeout(function(){growAll();fitOpenFrames();},60);
+          setTimeout(function(){growAll();fitOpenFrames();},350);
+        }
+      }).observe(ov,{attributes:true,attributeFilter:['class']});
+    }
+  }
+  document.querySelectorAll('.qg-tool-overlay,.nt-overlay')
+    .forEach(setupSheet);
+  if(!document.documentElement.classList.contains('qg-embed')){
+    var ov=document.getElementById('qgToolOverlay');
+    if(!ov&&(location.pathname==='/'||location.pathname==='')){
+      ov=document.createElement('div');
+      ov.className='qg-tool-overlay';ov.id='qgToolOverlay';
+      ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+      ov.innerHTML='<div class="qg-tool-sheet">'
+        +'<div class="qg-tool-head"><h3 id="qgToolTitle">Tool</h3>'
+        +'<button type="button" class="qg-tool-close" aria-label="Close">&#10005;</button></div>'
+        +'<iframe class="qg-tool-frame" id="qgToolFrame" title="QGrab tool"></iframe></div>';
+      document.body.appendChild(ov);
+      var fr=ov.querySelector('.qg-tool-frame');
+      var ti=ov.querySelector('#qgToolTitle');
+      function closeHome(){
+        ov.classList.remove('open');
+        fr.removeAttribute('src');
+        document.body.style.overflow='';
+      }
+      window.qgrabCloseHubTool=closeHome;
+      ov.querySelector('.qg-tool-close')
+        .addEventListener('click',closeHome);
+      ov.addEventListener('click',function(e){
+        if(e.target===ov)closeHome();
+      });
+      document.addEventListener('keydown',function(e){
+        if(e.key==='Escape'&&ov.classList.contains('open'))closeHome();
+      });
+      fr.addEventListener('load',function(){
+        try{fr.contentDocument.addEventListener('keydown',function(e){
+          if(e.key==='Escape')closeHome();
+        });}catch(x){}
+      });
+      setupSheet(ov);
+      window.qgrabOpenHomeTool=function(tool,name){
+        ti.textContent=name||'Tool';
+        fr.src='/?embed=1&pro='+encodeURIComponent(tool);
+        ov.classList.add('open');
+        document.body.style.overflow='hidden';
+      };
+      try{
+        var wantPro=new URLSearchParams(location.search).get('pro');
+        if(wantPro){
+          var pt=0;
+          (function openWant(){
+            var card=document.querySelector(
+              '#qmPills .qm-pill[data-tool="'+wantPro+'"]');
+            if(card){window.qgrabOpenHomeTool(wantPro,card.dataset.name);return;}
+            if(++pt<60)setTimeout(openWant,100);
+            else window.qgrabOpenHomeTool(wantPro,'Tool');
+          })();
+        }
+      }catch(x){}
+      document.addEventListener('click',function(e){
+        var card=e.target&&e.target.closest
+          ?e.target.closest('#qmPills .qm-pill'):null;
+        if(!card)return;
+        e.preventDefault();e.stopPropagation();
+        window.qgrabOpenHomeTool(card.dataset.tool||'',card.dataset.name);
+      },true);
+    }
+  }
+})();
+</script>
