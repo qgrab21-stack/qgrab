@@ -8074,7 +8074,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-27.117"
+APP_VERSION = "2026-12-27.119"
 
 
 @app.route("/api/version", methods=["GET"])
