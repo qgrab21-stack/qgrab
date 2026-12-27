@@ -1,7 +1,7 @@
 /* QGrab service worker — caches the app shell so the installed app
    opens instantly and the homepage works offline. API calls and media
    downloads are NEVER cached; they always go to the network. */
-const CACHE = "qgrab-shell-v67-20261227";
+const CACHE = "qgrab-shell-v68-20261227";
 const SHELL = [
   "/",
   "/all-tools",
@@ -12,6 +12,17 @@ const SHELL = [
   "/facebook-video-downloader",
   "/instagram-video-downloader",
   "/twitter-video-downloader",
+  "/pinterest-video-downloader",
+  "/telegram-video-downloader",
+  "/reddit-video-downloader",
+  "/vimeo-video-downloader",
+  "/dailymotion-video-downloader",
+  "/twitch-video-downloader",
+  "/soundcloud-downloader",
+  "/vk-video-downloader",
+  "/privacy",
+  "/terms",
+  "/dmca",
   "/static/manifest.webmanifest?v=20261225d",
   "/static/icons/qgrab-icon-192-20261225.png",
   "/static/icons/qgrab-icon-512-20261225.png",
@@ -45,7 +56,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
   // Never intercept API or download traffic.
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/download")) {
+  if (url.pathname.startsWith("/api/") || url.pathname === "/download") {
     return;
   }
 
