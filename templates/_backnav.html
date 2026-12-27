@@ -23,12 +23,32 @@
       goBack();
     });
   });
-  /* Homepage pehle se tayyar rakho taake fallback bhi foran ho. */
+  /* .127: header ke sab pages pehle se tayyar — Home/Creator Hub/
+     History/FAQ/Telegram click par loading nahi, foran khulein. */
   try {
-    var pf = document.createElement('link');
-    pf.rel = 'prefetch';
-    pf.href = '/';
-    document.head.appendChild(pf);
+    var urls = ['/', '/all-tools', '/download-history', '/telegram-proxies'];
+    if (window.HTMLScriptElement && HTMLScriptElement.supports &&
+        HTMLScriptElement.supports('speculationrules')) {
+      var sr = document.createElement('script');
+      sr.type = 'speculationrules';
+      sr.textContent = JSON.stringify({
+        prerender: [{ urls: urls, eagerness: 'moderate' }],
+        prefetch: [{ urls: urls, eagerness: 'moderate' }]
+      });
+      document.head.appendChild(sr);
+    }
+    urls.forEach(function (u) {
+      var pf = document.createElement('link');
+      pf.rel = 'prefetch'; pf.href = u;
+      document.head.appendChild(pf);
+    });
+    /* FAQ: homepage par hon to wahi instant scroll, page reload nahi. */
+    document.querySelectorAll('a[href="/#faq"],a[href="#faq"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var el = document.getElementById('faq');
+        if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'auto' }); }
+      });
+    });
   } catch (e) {}
 
   /* Swipe arrow indicator: corner se nikalne wala gola arrow. */
