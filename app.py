@@ -1938,6 +1938,10 @@ _COBALT_DEFAULT_INSTANCES = (
     "https://api.cobalt.liubquanti.click",
     "https://rue-cobalt.xenon.zone",
     "https://cobaltapi.cjs.nz",
+    "https://cobaltapi.kittycat.boo",
+    "https://cobaltapi.squair.xyz",
+    "https://lime.clxxped.lol",
+    "https://melon.clxxped.lol",
 )
 
 
@@ -2410,11 +2414,11 @@ def _warp_ready():
     return _warp_state["ready"]
 
 
-def _warp_socks_ok(timeout=6):
+def _warp_socks_ok(timeout=6, port=25344):
     """SOCKS5 handshake + CONNECT to 1.1.1.1:443 through wireproxy."""
     import socket as _socket
     try:
-        with _socket.create_connection(("127.0.0.1", 25344),
+        with _socket.create_connection(("127.0.0.1", port),
                                        timeout=timeout) as sk:
             sk.sendall(b"\x05\x01\x00")
             if sk.recv(2) != b"\x05\x00":
@@ -2521,6 +2525,118 @@ def _ensure_warp():
                      name="warp-bootstrap").start()
 
 
+# --- Surfshark WireGuard route (owner's paid VPN) -----------------
+# Same userspace wireproxy trick as WARP, second tunnel on its own
+# port. The WireGuard config is a SECRET: it arrives ONLY via the
+# Render environment variable QGRAB_SURFSHARK_WG_CONF (full .conf
+# text) or QGRAB_SURFSHARK_WG_CONF_B64 (base64 of it) — never in
+# code, never logged. Written to /tmp with 0600 at bootstrap.
+# Absent env = route simply absent. Kill switch: QGRAB_SURFSHARK=0.
+_SURFSHARK_PROXY = "socks5://127.0.0.1:25345"
+_SURFSHARK_DIR = "/tmp/qgrab-surfshark"
+_surfshark_state = {"ready": False, "starting": False, "proc": None,
+                    "last_try": 0.0}
+_surfshark_lock = threading.Lock()
+
+
+def _surfshark_ready():
+    return _surfshark_state["ready"]
+
+
+def _surfshark_conf_text():
+    raw = (os.environ.get("QGRAB_SURFSHARK_WG_CONF") or "").strip()
+    if raw:
+        return raw
+    b64 = (os.environ.get("QGRAB_SURFSHARK_WG_CONF_B64") or "").strip()
+    if b64:
+        import base64
+        return base64.b64decode(b64).decode("utf-8", "replace")
+    return ""
+
+
+def _surfshark_bootstrap():
+    import hashlib
+    import subprocess
+    import tarfile
+    try:
+        conf_text = _surfshark_conf_text()
+        if "[Interface]" not in conf_text or "[Peer]" not in conf_text \
+                or "insert_your_private_key" in conf_text:
+            # Surfshark's downloaded .conf ships with a placeholder
+            # PrivateKey — the real key pair private key must be
+            # pasted in before this route can start.
+            app.logger.info("surfshark: config env missing/invalid")
+            return
+        os.makedirs(_SURFSHARK_DIR, exist_ok=True)
+        # Reuse the pinned wireproxy binary (same release as WARP).
+        name, url, sha = _WARP_BINARIES[1]
+        dest = os.path.join(_SURFSHARK_DIR, name)
+        if not os.path.exists(dest):
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=60) as r, \
+                    open(dest + ".part", "wb") as f:
+                shutil.copyfileobj(r, f)
+            digest = hashlib.sha256(
+                open(dest + ".part", "rb").read()).hexdigest()
+            if digest != sha:
+                os.unlink(dest + ".part")
+                raise RuntimeError("surfshark wireproxy checksum")
+            os.replace(dest + ".part", dest)
+        wireproxy = os.path.join(_SURFSHARK_DIR, "wireproxy")
+        if not os.path.exists(wireproxy):
+            with tarfile.open(dest) as tf:
+                src = tf.extractfile(tf.getmember("wireproxy"))
+                with open(wireproxy, "wb") as f:
+                    shutil.copyfileobj(src, f)
+            os.chmod(wireproxy, 0o755)
+        conf = os.path.join(_SURFSHARK_DIR, "surfshark.conf")
+        fd = os.open(conf, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(conf_text.rstrip() + "\n\n[Socks5]\n"
+                    "BindAddress = 127.0.0.1:25345\n")
+        proc = subprocess.Popen(
+            [wireproxy, "-c", conf], cwd=_SURFSHARK_DIR,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _surfshark_state["proc"] = proc
+        for _ in range(10):
+            time.sleep(2)
+            if _warp_socks_ok(port=25345):
+                _surfshark_state["ready"] = True
+                app.logger.info("surfshark: SOCKS proxy ready on %s",
+                                _SURFSHARK_PROXY)
+                return
+        app.logger.info("surfshark: tunnel health-check failed")
+    except Exception as e:
+        app.logger.info("surfshark bootstrap failed: %s",
+                        type(e).__name__)
+    finally:
+        with _surfshark_lock:
+            _surfshark_state["starting"] = False
+            _surfshark_state["last_try"] = time.time()
+
+
+def _ensure_surfshark():
+    if (os.environ.get("QGRAB_SURFSHARK") or "").strip() == "0":
+        return
+    if not _surfshark_conf_text():
+        return
+    if _surfshark_state["ready"]:
+        proc = _surfshark_state.get("proc")
+        if proc is not None and proc.poll() is not None:
+            _surfshark_state["ready"] = False
+        else:
+            return
+    with _surfshark_lock:
+        if _surfshark_state["starting"]:
+            return
+        if time.time() - _surfshark_state["last_try"] < 600:
+            return
+        _surfshark_state["starting"] = True
+    threading.Thread(target=_surfshark_bootstrap, daemon=True,
+                     name="surfshark-bootstrap").start()
+
+
 def _youtube_routes(url):
     """Every YouTube route, hedged-wave delays in seconds."""
     routes = []
@@ -2551,6 +2667,19 @@ def _youtube_routes(url):
         # not queue behind the blocked direct clients.
         routes.insert(0, ("cobalt", 0.0,
                           lambda: _extract_info_cobalt(url)))
+    # Surfshark VPN route FIRST (owner's paid tunnel, residential-
+    # like egress YouTube does not block): only once its health
+    # check passes; every other route still races behind it, so a
+    # dead tunnel just loses and the rest take over.
+    _ensure_surfshark()
+    if _surfshark_ready():
+        for i, client in enumerate(("android_vr", "mweb")):
+            spec = {"client": client, "impersonate": False,
+                    "socket_timeout": 8, "extractor_retries": 0,
+                    "use_cookies": False,
+                    "proxy": _SURFSHARK_PROXY}
+            routes.insert(i, (f"surfshark:{client}", 0.0,
+                              lambda s=spec: _extract_attempt(url, s)))
     # Cloudflare WARP routes (free tunnel, Cloudflare egress IP):
     # only once the tunnel health-check passes; bootstrap runs in
     # the background from the first YouTube request.
@@ -5511,11 +5640,11 @@ def api_info():
         # the word "message" in unrelated errors.
         _yt_public = (_is_youtube_url(url)
                       and _youtube_is_public(url))
-        if not _yt_public and any(k in _e for k in (
+        if _yt_public is False or (not _yt_public and any(k in _e for k in (
                 "private video", "this video is private",
                 "removed by the uploader", "has been removed",
                 "sign in to confirm your age", "age-restricted",
-                "members-only", "join this channel")):
+                "members-only", "join this channel"))):
             _msg = ("This video is not public (private, removed, "
                     "age-restricted or members-only), so it cannot "
                     "be downloaded. Please use a public video link.")
@@ -8074,7 +8203,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-27.119"
+APP_VERSION = "2026-12-27.121"
 
 
 @app.route("/api/version", methods=["GET"])
