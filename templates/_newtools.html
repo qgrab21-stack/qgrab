@@ -31,6 +31,28 @@
 .nt-pages a{display:block;margin-top:6px;font-weight:800;font-size:.88rem}
 .nt-note{font-size:.82rem;color:var(--muted,#5a6474);margin-top:10px;text-align:center}
 </style>
+<style>/* .126 popup bilkul solid (owner order): transparent bilkul nahi,
+   teeno themes mein pakka rang, peeche ka kuch nazar nahi aata.
+   Naye modules bhi isi solid style mein banein. */
+.nt-overlay{background:rgba(5,8,20,.72)!important;backdrop-filter:none!important}
+html body .nt-sheet{background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;color:#0f172a!important;opacity:1!important;border:1px solid rgba(15,23,42,.12)}
+html[data-theme="dark"] body .nt-sheet{background:#1f2430!important;background-color:#1f2430!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.14)}
+html[data-theme="eyecare"] body .nt-sheet{background:#fff8ea!important;background-color:#fff8ea!important;color:#2f2a24!important;border-color:rgba(120,90,40,.25)}
+html body .nt-sheet .nt-sub,html body .nt-sheet .nt-note{color:#526080!important}
+html[data-theme="dark"] body .nt-sheet .nt-sub,html[data-theme="dark"] body .nt-sheet .nt-note{color:#b8c0d4!important}
+html[data-theme="eyecare"] body .nt-sheet .nt-sub,html[data-theme="eyecare"] body .nt-sheet .nt-note{color:#7a6248!important}
+html body .nt-sheet input[type=text],html body .nt-sheet input[type=url],html body .nt-sheet input[type=number],html body .nt-sheet select,html body .nt-sheet textarea{background:#ffffff!important;background-color:#ffffff!important;color:#0f172a!important;border:1.5px solid #cbd5e1!important}
+html[data-theme="dark"] body .nt-sheet input[type=text],html[data-theme="dark"] body .nt-sheet input[type=url],html[data-theme="dark"] body .nt-sheet input[type=number],html[data-theme="dark"] body .nt-sheet select,html[data-theme="dark"] body .nt-sheet textarea{background:#141922!important;background-color:#141922!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.22)!important}
+html[data-theme="eyecare"] body .nt-sheet input[type=text],html[data-theme="eyecare"] body .nt-sheet input[type=url],html[data-theme="eyecare"] body .nt-sheet input[type=number],html[data-theme="eyecare"] body .nt-sheet select,html[data-theme="eyecare"] body .nt-sheet textarea{background:#fffdf4!important;background-color:#fffdf4!important;color:#2f2a24!important;border-color:#dcc493!important}
+html body .nt-sheet input[type=file]{background:#eef2ff!important;background-color:#eef2ff!important;color:#0f172a!important}
+html[data-theme="dark"] body .nt-sheet input[type=file]{background:#262d3d!important;background-color:#262d3d!important;color:#f1f5f9!important}
+html[data-theme="eyecare"] body .nt-sheet input[type=file]{background:#f7ecd2!important;background-color:#f7ecd2!important;color:#2f2a24!important}
+html body .nt-sheet .nt-close{background:#e2e8f0!important;color:#0f172a!important;opacity:1!important}
+html[data-theme="dark"] body .nt-sheet .nt-close{background:#333b4d!important;color:#fff!important}
+html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important;color:#2f2a24!important}
+</style>
+<style>html[data-theme="light"] body div.nt-sheet{background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;opacity:1!important}
+</style>
 <div class="nt-overlay" id="ntOverlay" role="dialog" aria-modal="true">
  <div class="nt-sheet">
   <div class="nt-head"><h3 id="ntTitle">Tool</h3><button type="button" class="nt-close" aria-label="Close">&#10005;</button></div>

@@ -118,6 +118,10 @@
           var closeBtn = open.querySelector('.nt-close');
           if (closeBtn) { closeBtn.click(); return; }
         }
+        var hubOpen = document.querySelector('.qg-tool-overlay.open');
+        if (hubOpen && window.qgrabCloseHubTool) {
+          window.qgrabCloseHubTool(); return;
+        }
         goBack();
       }, 140);
     } else {

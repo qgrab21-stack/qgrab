@@ -499,6 +499,57 @@ html body .qm-card .qm-card-name{font-size:13px!important;font-weight:800!import
   if (mixed.length) makeSection('Creator Essentials', mixed);
 })();
 </script>
+<style>/* .126 Creator Hub ke andar module (owner order): card click par
+   homepage par nahi jata, module yahin solid popup mein khulta hai
+   aur yahin use hota hai. */
+.qg-tool-overlay{position:fixed;inset:0;z-index:9500;display:none;align-items:flex-end;justify-content:center;background:rgba(5,8,20,.72)}
+.qg-tool-overlay.open{display:flex}
+.qg-tool-sheet{background:#ffffff!important;background-color:#ffffff!important;color:#0f172a!important;opacity:1!important;width:100%;max-width:760px;height:92vh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:14px 14px 10px;box-shadow:0 -12px 40px rgba(0,0,0,.4);border:1px solid rgba(15,23,42,.12)}
+html[data-theme="dark"] body .qg-tool-sheet{background:#1f2430!important;background-color:#1f2430!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.14)}
+html[data-theme="eyecare"] body .qg-tool-sheet{background:#fff8ea!important;background-color:#fff8ea!important;color:#2f2a24!important;border-color:rgba(120,90,40,.25)}
+@media(min-width:700px){.qg-tool-overlay{align-items:center}.qg-tool-sheet{border-radius:22px;height:88vh}}
+.qg-tool-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qg-tool-head h3{font-size:1.15rem;font-weight:800;flex:1;margin:0}
+.qg-tool-close{border:0;background:#e2e8f0!important;color:#0f172a!important;width:38px;height:38px;border-radius:50%;font-size:18px;font-weight:800;cursor:pointer;flex:none}
+html[data-theme="dark"] body .qg-tool-close{background:#333b4d!important;color:#fff!important}
+html[data-theme="eyecare"] body .qg-tool-close{background:#efdfba!important;color:#2f2a24!important}
+.qg-tool-frame{flex:1;width:100%;border:0;border-radius:14px;background:#ffffff!important}
+html[data-theme="dark"] body .qg-tool-frame{background:#171b34!important}
+html[data-theme="eyecare"] body .qg-tool-frame{background:#fff8ea!important}
+</style>
+<style>html[data-theme="light"] body div.qg-tool-sheet{background:#ffffff!important;background-color:#ffffff!important;background-image:none!important;opacity:1!important}
+</style>
+<div class="qg-tool-overlay" id="qgToolOverlay" role="dialog" aria-modal="true">
+ <div class="qg-tool-sheet">
+  <div class="qg-tool-head"><h3 id="qgToolTitle">Tool</h3><button type="button" class="qg-tool-close" aria-label="Close">&#10005;</button></div>
+  <iframe class="qg-tool-frame" id="qgToolFrame" title="QGrab tool"></iframe>
+ </div>
+</div>
+<script>
+(function(){
+ var ov=document.getElementById('qgToolOverlay'),fr=document.getElementById('qgToolFrame'),ti=document.getElementById('qgToolTitle');
+ if(!ov||!fr)return;
+ function closeTool(){ov.classList.remove('open');fr.removeAttribute('src');document.body.style.overflow='';}
+ window.qgrabCloseHubTool=closeTool;
+ ov.querySelector('.qg-tool-close').addEventListener('click',closeTool);
+ fr.addEventListener('load',function(){try{fr.contentDocument.addEventListener('keydown',function(e){if(e.key==='Escape')closeTool();});}catch(x){}});
+ ov.addEventListener('click',function(e){if(e.target===ov)closeTool();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTool();});
+ document.querySelectorAll('.at-cat .qm-card').forEach(function(card){
+  if(card.hasAttribute('data-newtool'))return;
+  card.addEventListener('click',function(e){
+   e.preventDefault();
+   var href=card.getAttribute('href')||'/';
+   var url=new URL(href,location.origin);
+   url.searchParams.set('embed','1');
+   ti.textContent=card.dataset.name||'Tool';
+   fr.src=url.pathname+'?'+url.searchParams.toString();
+   ov.classList.add('open');
+   document.body.style.overflow='hidden';
+  });
+ });
+})();
+</script>
 {% include "_newtools.html" %}
 {% include "_backnav.html" %}
 </body>

@@ -76,27 +76,39 @@
     return sec;
   }
   function activateAI(tool) {
-    setTimeout(function () {
+    var tries = 0;
+    (function go() {
       if (window.qgrabStudioSelect &&
           window.qgrabStudioSelect('ai', tool)) return;
+      if (!window.qgrabStudioSelect && ++tries < 40) {
+        setTimeout(go, 100); return;
+      }
       var b = document.querySelector(
         '.ai-grid .ai-tool[data-tool="' + tool + '"]');
       if (b) b.click();
-    }, 0);
+    })();
   }
   function activateTK(tool) {
-    setTimeout(function () {
+    var tries = 0;
+    (function go() {
       if (window.qgrabStudioSelect &&
           window.qgrabStudioSelect('video', tool)) return;
+      if (!window.qgrabStudioSelect && ++tries < 40) {
+        setTimeout(go, 100); return;
+      }
       var b = document.querySelector(
         '.tk-tool[data-tool="' + tool + '"]');
       if (b) b.click();
-    }, 0);
+    })();
   }
   function activateSP(side) {
-    setTimeout(function () {
+    var tries = 0;
+    (function go() {
       if (window.qgrabStudioSelect &&
           window.qgrabStudioSelect('sp', 'script_prompts')) return;
+      if (!window.qgrabStudioSelect && ++tries < 40) {
+        setTimeout(go, 100); return;
+      }
       var input = document.getElementById('spUrl');
       if (input) {
         try { input.focus({ preventScroll: true }); }
@@ -109,7 +121,7 @@
         void btn.offsetWidth;
         btn.classList.add('tool-flash');
       }
-    }, 0);
+    })();
   }
 
   try {
