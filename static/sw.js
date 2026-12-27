@@ -1,10 +1,12 @@
 /* QGrab service worker — caches the app shell so the installed app
    opens instantly and the homepage works offline. API calls and media
    downloads are NEVER cached; they always go to the network. */
-const CACHE = "qgrab-shell-v62-20261227";
+const CACHE = "qgrab-shell-v63-20261227";
 const SHELL = [
   "/",
   "/all-tools",
+  "/download-history",
+  "/telegram-proxies",
   "/static/manifest.webmanifest?v=20261225d",
   "/static/icons/qgrab-icon-192-20261225.png",
   "/static/icons/qgrab-icon-512-20261225.png",
@@ -43,14 +45,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Page navigations: network first, fall back to the cached shell offline.
-  if (event.request.mode === "navigate" && url.pathname === "/all-tools") {
+  if (event.request.mode === "navigate" && ["/all-tools","/download-history","/telegram-proxies"].includes(url.pathname)) {
     // Creator Hub fast (.110): cache se foran, peeche fresh copy.
     event.respondWith(
       caches.open(CACHE).then((cache) =>
-        cache.match("/all-tools").then((cached) => {
+        cache.match(url.pathname).then((cached) => {
           const fresh = fetch(event.request)
             .then((resp) => {
-              if (resp && resp.status === 200) cache.put("/all-tools", resp.clone());
+              if (resp && resp.status === 200) cache.put(url.pathname, resp.clone());
               return resp;
             })
             .catch(() => cached);
