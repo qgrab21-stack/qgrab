@@ -3010,8 +3010,14 @@ def pick_formats(info):
                 # (then the higher bitrate) is the better encode.
                 # Ties keep the earlier format — yt-dlp's own order
                 # (e.g. the first of two identical CDN mirrors).
+                # .122: H.264 (avc1) + AAC (mp4a) pehle — VP9/AV1
+                # Media Player Classic mein 'Cannot render' deta hai.
+                _vc = str(f.get("vcodec") or "")
+                _ac = str(f.get("acodec") or "")
                 rank = (
                     0 if "watermark" in item["note"].lower() else 1,
+                    1 if _vc.startswith(("avc1", "avc", "h264")) else 0,
+                    1 if _ac.startswith(("mp4a", "aac")) else 0,
                     size or 0,
                     f.get("tbr") or 0,
                 )
@@ -6272,10 +6278,18 @@ def _download_merged_from_info(info, height):
                 shutil.rmtree(tmpdir, ignore_errors=True)
                 return None
             final = os.path.join(tmpdir, "merged.mp4")
-            for cmd in ([ffmpeg, "-y", "-i", vpath, "-i", apath,
-                         "-c", "copy", final],
-                        [ffmpeg, "-y", "-i", vpath, "-i", apath,
-                         "-c:v", "copy", "-c:a", "aac", final]):
+            _is_avc = str(video.get("vcodec") or "").startswith(
+                ("avc1", "avc", "h264"))
+            _cmds = ([ffmpeg, "-y", "-i", vpath, "-i", apath,
+                      "-c", "copy", "-movflags", "+faststart", final],
+                     [ffmpeg, "-y", "-i", vpath, "-i", apath,
+                      "-c:v", "copy", "-c:a", "aac",
+                      "-movflags", "+faststart", final]) if _is_avc else (
+                     [ffmpeg, "-y", "-i", vpath, "-i", apath,
+                      "-c:v", "libx264", "-preset", "veryfast",
+                      "-crf", "20", "-c:a", "aac", "-b:a", "160k",
+                      "-movflags", "+faststart", final],)
+            for cmd in _cmds:
                 if subprocess.run(cmd, capture_output=True,
                                   timeout=300).returncode == 0 \
                         and os.path.exists(final) \
@@ -6305,7 +6319,8 @@ def download_merged(url, height):
     that can actually read the page from this server's IP.
     """
     fmt = (
-        f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]"
+        f"bestvideo[height<={height}][vcodec^=avc1]+bestaudio[acodec^=mp4a]"
+        f"/bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]"
         f"/bestvideo[height<={height}]+bestaudio"
         f"/best[height<={height}]"
     )
@@ -8203,7 +8218,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-27.121"
+APP_VERSION = "2026-12-27.122"
 
 
 @app.route("/api/version", methods=["GET"])
