@@ -984,16 +984,16 @@ html[data-theme="dark"]:root body header{background:linear-gradient(180deg,#2121
 html[data-theme="eyecare"]:root body header{background:linear-gradient(180deg,#f6efe0 0%,#f6efe0 78%,rgba(246,239,224,0))!important}
 :root:root body .at-head{margin-top:10px!important}
 
-/* ===== .128 module boxes bilkul solid (owner screenshot) =====
+/* ===== .129 module boxes gehra solid bilkul solid (owner screenshot) =====
    Safed box safed page par halka/transparent lag raha tha.
    Ab har module box ka pakka solid rang, mazboot border, shadow;
    peeche ka kuch nazar nahi aata. Teeno themes. */
-html[data-theme="light"] body .qm-workspace,html[data-theme="light"] body #video-ai-tools,html[data-theme="light"] body .qm-launch-strip,html[data-theme="light"] body #qgrabMegaStrip{background:#eef2ff!important;background-color:#eef2ff!important;background-image:none!important;opacity:1!important;border:2px solid #c7d2fe!important;box-shadow:0 14px 36px rgba(79,70,229,.18)!important;color:#0f172a!important}
+html[data-theme="light"] body .qm-workspace,html[data-theme="light"] body #video-ai-tools,html[data-theme="light"] body .qm-launch-strip,html[data-theme="light"] body #qgrabMegaStrip{background:#d7e0ff!important;background-color:#d7e0ff!important;background-image:none!important;opacity:1!important;border:2px solid #818cf8!important;box-shadow:0 14px 36px rgba(79,70,229,.18)!important;color:#0f172a!important}
 html[data-theme="dark"] body .qm-workspace,html[data-theme="dark"] body #video-ai-tools,html[data-theme="dark"] body .qm-launch-strip,html[data-theme="dark"] body #qgrabMegaStrip{background:#1f2430!important;background-color:#1f2430!important;background-image:none!important;opacity:1!important;border:2px solid rgba(255,255,255,.22)!important;color:#f1f5f9!important}
-html[data-theme="eyecare"] body .qm-workspace,html[data-theme="eyecare"] body #video-ai-tools,html[data-theme="eyecare"] body .qm-launch-strip,html[data-theme="eyecare"] body #qgrabMegaStrip{background:#fff3d6!important;background-color:#fff3d6!important;background-image:none!important;opacity:1!important;border:2px solid #e3c98f!important;color:#2f2a24!important}
+html[data-theme="eyecare"] body .qm-workspace,html[data-theme="eyecare"] body #video-ai-tools,html[data-theme="eyecare"] body .qm-launch-strip,html[data-theme="eyecare"] body #qgrabMegaStrip{background:#ffe9b8!important;background-color:#ffe9b8!important;background-image:none!important;opacity:1!important;border:2px solid #d9a441!important;color:#2f2a24!important}
 html body .qm-workspace{animation:none!important}
 html[data-theme="light"] body .qm-workspace .qm-input,html[data-theme="light"] body .qm-workspace .qm-select,html[data-theme="light"] body .qm-workspace .qm-textarea,html[data-theme="light"] body .qm-out-box{background:#ffffff!important;background-color:#ffffff!important;opacity:1!important;color:#0f172a!important;border:2px solid #a5b4fc!important}
 html[data-theme="dark"] body .qm-out-box{background:#141922!important;background-color:#141922!important;opacity:1!important;color:#f1f5f9!important}
 html[data-theme="eyecare"] body .qm-out-box{background:#fffdf4!important;background-color:#fffdf4!important;opacity:1!important;color:#2f2a24!important}
-html[data-theme="light"] body .ai-panel,html[data-theme="light"] body .tk-card,html[data-theme="light"] body .sp-box,html[data-theme="light"] body #result{background:#eef2ff!important;background-color:#eef2ff!important;opacity:1!important;border:2px solid #c7d2fe!important}
-html[data-theme="eyecare"] body .ai-panel,html[data-theme="eyecare"] body .tk-card,html[data-theme="eyecare"] body .sp-box,html[data-theme="eyecare"] body #result{background:#fff3d6!important;background-color:#fff3d6!important;opacity:1!important;border:2px solid #e3c98f!important}
+html[data-theme="light"] body .ai-panel,html[data-theme="light"] body .tk-card,html[data-theme="light"] body .sp-box,html[data-theme="light"] body #result{background:#d7e0ff!important;background-color:#d7e0ff!important;opacity:1!important;border:2px solid #818cf8!important}
+html[data-theme="eyecare"] body .ai-panel,html[data-theme="eyecare"] body .tk-card,html[data-theme="eyecare"] body .sp-box,html[data-theme="eyecare"] body #result{background:#ffe9b8!important;background-color:#ffe9b8!important;opacity:1!important;border:2px solid #d9a441!important}
