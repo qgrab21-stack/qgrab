@@ -82,7 +82,7 @@
       var b = document.querySelector(
         '.ai-grid .ai-tool[data-tool="' + tool + '"]');
       if (b) b.click();
-    }, 700);
+    }, 0);
   }
   function activateTK(tool) {
     setTimeout(function () {
@@ -91,7 +91,7 @@
       var b = document.querySelector(
         '.tk-tool[data-tool="' + tool + '"]');
       if (b) b.click();
-    }, 650);
+    }, 0);
   }
   function activateSP(side) {
     setTimeout(function () {
@@ -109,11 +109,11 @@
         void btn.offsetWidth;
         btn.classList.add('tool-flash');
       }
-    }, 650);
+    }, 0);
   }
 
   try {
-    if (location.hash === '#tools-hub') setTimeout(function(){scrollToId('video-ai-tools');}, 400);
+    if (location.hash === '#tools-hub') scrollToId('video-ai-tools');
     document.querySelectorAll('.hub-card[data-ai-tool]').forEach(
       function (card) {
         card.addEventListener('click', function () {
@@ -222,7 +222,7 @@
           card.click();
           return;
         }
-        if (++tries < 20) setTimeout(openPro, 400);
+        if (++tries < 20) setTimeout(openPro, 50);
       })();
     }
   } catch (e) {}

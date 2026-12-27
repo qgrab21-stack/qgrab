@@ -535,7 +535,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=36">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=37">
 <link rel="prefetch" href="/all-tools" as="document">
 <script type="speculationrules">{"prerender":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}],"prefetch":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}]}</script>
 <style>
@@ -2331,7 +2331,7 @@ document.querySelectorAll('#qmPills .qm-pill').forEach(function(btn){btn.addEven
 var tool=btn.dataset.tool;
 if(active===tool&&ws.style.display==='flex'){ws.style.display='none';btn.classList.remove('active');active=null;return;}
 document.querySelectorAll('#qmPills .qm-pill').forEach(function(b){b.classList.remove('active');});
-btn.classList.add('active');active=tool;ws.style.display='flex';render(tool);setTimeout(function(){ws.scrollIntoView({behavior:'smooth',block:'start'});},60);});});
+btn.classList.add('active');active=tool;ws.style.display='flex';render(tool);ws.scrollIntoView({behavior:'auto',block:'start'});});});
 function render(tool){
 if(tool==='ytPreview'){
 ws.innerHTML='<strong style="font-size:15px;">👁 Live YouTube Home Feed Previewer</strong><p style="font-size:12.5px;color:#94a3b8;">Upload your thumbnail &amp; type your title to see how it looks next to top videos on YouTube.</p>'
