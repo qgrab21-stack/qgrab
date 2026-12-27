@@ -1323,7 +1323,7 @@ def _extract_info_cascade(url, deadline=None):
     bot_hits = 0
     if not _extract_sem.acquire(timeout=8):
         raise yt_dlp.utils.DownloadError(
-            "Server busy hai, dobara try karo.")
+            "The server is busy. Please try again.")
     try:
         return _extract_info_uncached_inner(url)
     finally:
@@ -5816,7 +5816,7 @@ def robots_txt():
 @app.errorhandler(504)
 def _api_json_error(e):
     if request.path.startswith("/api/"):
-        return jsonify({"error": "Server busy hai, dobara try karo."}), 503
+        return jsonify({"error": "The server is busy. Please try again."}), 503
     return e
 
 @app.route("/api/info", methods=["POST"])
@@ -8454,7 +8454,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-27.129"
+APP_VERSION = "2026-12-28.132"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -10907,7 +10907,7 @@ def api_report():
         "Type: " + ", ".join(categories)
         + "\nMessage: " + message[:500]
         + ("\nPage: " + page if page else "")
-        + "\nOwner page par dekho: /owner")
+        + "\nView it on the owner page: /owner")
     return jsonify({"ok": True})
 
 
@@ -11055,7 +11055,7 @@ def api_owner_test_notify():
     if any(channels.values()):
         _owner_notify(
             "test", "QGrab: Test notification",
-            "Ye test hai dear — notification setup kaam kar raha hai.")
+            "This is a test — your notification setup is working.")
     return jsonify({"ok": True, "notify_channels": channels})
 
 
@@ -11754,13 +11754,15 @@ def _sp_local_fallback(text, title, mode):
         script = body
     else:
         script = (
-            f"[Hook] {title} — ye video aap ko aakhir tak rokay gi.\n\n"
-            f"[Main] Is video mein {title} ki sab se khaas baat "
-            "saamne aati hai. Pehle wo lamha dekhen jis ne sab ko "
-            "hairan kiya, phir us ke peeche ki asal wajah samjhen.\n\n"
-            "[Ending] Agar video pasand aayi to like karen, "
-            "channel ko subscribe karen aur comment mein apni "
-            "raaye zaroor likhen.")
+            f"[Hook] {title} — this video will keep you "
+            "watching until the very end.\n\n"
+            f"[Main] In this video, the most important thing "
+            f"about {title} is revealed. First, watch the moment "
+            "that surprised everyone, then understand the real "
+            "reason behind it.\n\n"
+            "[Ending] If you enjoyed this video, please like it, "
+            "subscribe to the channel, and share your thoughts "
+            "in the comments.")
     return {"title": title, "lang": None, "mode": mode,
             "route": "local", "script": script, "prompts": [],
             "truncated": False, "partial": False,
@@ -12519,7 +12521,7 @@ def api_rate():
         "Stars: " + str(stars) + "/5"
         + ("\nName: " + name if name else "")
         + ("\nReview: " + text[:500] if text else "")
-        + "\nOwner page par dekho: /owner")
+        + "\nView it on the owner page: /owner")
     resp = jsonify({"ok": True, **ratings_summary()})
     resp.set_cookie(RATINGS_COOKIE, "1", max_age=31536000, path="/",
                     samesite="Lax", secure=True, httponly=True)
