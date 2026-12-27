@@ -3351,7 +3351,7 @@ PLATFORM_PAGES = {
         "title": "YouTube Video Downloader — Download YouTube Videos Free "
                  "in HD — QGrab",
         "description": "Download YouTube videos free online with "
-                       "QGrab. Save in HD up to 1080p with sound, or "
+                       "QGrab. Save every quality the video offers, 144p to 8K, with sound, or "
                        "audio only as MP3. No sign-up, nothing to "
                        "install — QGrab never adds a watermark.",
         "h1": "YouTube Video Downloader",
@@ -3377,7 +3377,7 @@ PLATFORM_PAGES = {
             ("Download YouTube Videos in HD, With Sound",
              "Many YouTube videos are served as separate picture and "
              "sound streams. QGrab lists the ready-to-watch formats "
-             "with sound first — including merged options up to 1080p "
+             "with sound first — including merged options from 144p up to 8K "
              "HD that it joins into a single MP4 file for you — plus "
              "audio-only options for when you only want the sound."),
             ("Free, With Nothing to Install",
@@ -3392,7 +3392,7 @@ PLATFORM_PAGES = {
              "sign-up and nothing to install. The site is supported by "
              "the ads shown on the page."),
             ("What quality can I download YouTube videos in?",
-             "Whatever the video itself offers, up to 1080p HD. Where "
+             "Whatever the video itself offers — 144p, 240p, 360p, 480p, 720p, 1080p, 1440p, 4K and 8K. Where "
              "YouTube serves picture and sound as separate streams, "
              "QGrab lists \u201cmerged on download\u201d options that "
              "it joins into a single MP4 file with sound for you."),
@@ -3964,6 +3964,39 @@ PLATFORM_PAGES = {
     # "other downloaders" cards. Copy is English-only SEO copy, like
     # the downloaders' titles/meta; platform_strings() has no entries
     # for these keys, so the English body is used in every language.
+    "twitter": {
+        "path": "/twitter-video-downloader",
+        "name": "Twitter / X",
+        "title": "Twitter Video Downloader — Download X Videos Free in HD — QGrab",
+        "description": "Download Twitter (X) videos free online with QGrab. Paste the post link, pick a quality and save the MP4 with sound to your phone or PC. No sign-up, nothing to install.",
+        "h1": "Twitter / X Video Downloader",
+        "tagline": "Save videos from Twitter (X) posts in the best quality available. Paste the post link, choose a format, and download — free, with no account and nothing to install.",
+        "placeholder": "Paste a Twitter / X post link here… e.g. https://x.com/user/status/…",
+        "steps": [
+            ("Copy the post link",
+             "Open the post on X, tap Share and copy the link, or copy the address bar in your browser."),
+            ("Paste it here",
+             "Paste the link into the box at the top of this page and press the Download button."),
+            ("Pick a quality & save",
+             "Choose the quality you want and the MP4 video with sound saves straight to your device."),
+        ],
+        "sections": [
+            ("Download X Videos in HD, With Sound",
+             "QGrab lists every quality the post itself offers, with the file size shown on each option, so you can pick a small file for quick sharing or the sharpest HD version for keeping."),
+            ("Free, With Nothing to Install",
+             "QGrab runs entirely in your browser on phones, tablets and computers. There is no account to create and no app to download first, and QGrab never adds a watermark of its own."),
+        ],
+        "faq": [
+            ("Is the Twitter / X video downloader free?",
+             "Yes. QGrab is completely free to use — no account, no sign-up and nothing to install."),
+            ("Can I download videos from private X accounts?",
+             "No. Only public posts can be downloaded. Private or login-only posts will not work."),
+            ("What quality can I download X videos in?",
+             "Whatever the post itself offers, up to HD. Each option shows its quality and file size before you download."),
+            ("Why did my X link fail?",
+             "Check that the post is public and the link opens in your browser, then try again. Platforms change their systems from time to time."),
+        ],
+    },
     "script": {
         "path": "/video-script-generator",
         "name": "Video Script",
@@ -4141,7 +4174,7 @@ PLATFORM_PAGES = {
 # answers to the downloader pages (see NO_WM_FAQ above). These land
 # in the English page data; a language with its own translated FAQ
 # set keeps that set, exactly as before.
-for _wm_key in ("youtube", "facebook", "instagram", "pinterest",
+for _wm_key in ("youtube", "facebook", "instagram", "pinterest", "twitter",
                 "reddit", "vimeo", "twitch", "dailymotion",
                 "telegram"):
     PLATFORM_PAGES[_wm_key]["faq"].append(NO_WM_FAQ)
@@ -5671,9 +5704,7 @@ def pinterest_downloader():
 
 @app.route("/twitter-video-downloader")
 def twitter_downloader():
-    # No named landing page (owner order): old links land on the
-    # generic downloader, which still accepts any video link.
-    return redirect("/", code=302)
+    return _platform_view("twitter")
 
 
 @app.route("/reddit-video-downloader")
@@ -5735,8 +5766,7 @@ def sitemap():
     lastmod = datetime.date.today().isoformat()
     entries = [("/", "1.0", "weekly")]
     entries += [(p["path"], "0.9", "weekly")
-                for k, p in PLATFORM_PAGES.items()
-                if k not in ("reddit", "vimeo", "dailymotion")]
+                for k, p in PLATFORM_PAGES.items()]
     entries += [("/video-to-script-prompt", "0.8", "weekly")]
     entries += [("/online-teleprompter", "0.85", "weekly"),
                 ("/youtube-thumbnail-resizer", "0.85", "weekly"),
@@ -8424,7 +8454,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-27.123"
+APP_VERSION = "2026-12-27.125"
 
 
 @app.route("/api/version", methods=["GET"])
