@@ -1,12 +1,17 @@
 /* QGrab service worker — caches the app shell so the installed app
    opens instantly and the homepage works offline. API calls and media
    downloads are NEVER cached; they always go to the network. */
-const CACHE = "qgrab-shell-v64-20261227";
+const CACHE = "qgrab-shell-v66-20261227";
 const SHELL = [
   "/",
   "/all-tools",
   "/download-history",
   "/telegram-proxies",
+  "/youtube-video-downloader",
+  "/tiktok-video-downloader",
+  "/facebook-video-downloader",
+  "/instagram-video-downloader",
+  "/twitter-video-downloader",
   "/static/manifest.webmanifest?v=20261225d",
   "/static/icons/qgrab-icon-192-20261225.png",
   "/static/icons/qgrab-icon-512-20261225.png",
@@ -44,9 +49,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Page navigations: network first, fall back to the cached shell offline.
-  if (event.request.mode === "navigate" && ["/all-tools","/download-history","/telegram-proxies"].includes(url.pathname)) {
-    // Creator Hub fast (.110): cache se foran, peeche fresh copy.
+  // Page navigations (.125): SAB pages cache-first — click par foran
+  // khule, peeche fresh copy update hoti rahe. Loading khatam.
+  // /owner private hai, cache nahi.
+  if (event.request.mode === "navigate" && !url.pathname.startsWith("/owner")) {
     event.respondWith(
       caches.open(CACHE).then((cache) =>
         cache.match(url.pathname).then((cached) => {
@@ -59,25 +65,6 @@ self.addEventListener("fetch", (event) => {
           return cached || fresh;
         })
       )
-    );
-    return;
-  }
-
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then((resp) => {
-          // Refresh the cached shell ONLY from the homepage itself.
-          // (Audit fix: this used to store EVERY navigation's
-          // response under "/", so after visiting e.g. /terms the
-          // offline fallback served the Terms page as the homepage.)
-          if (url.pathname === "/" && resp && resp.status === 200) {
-            const copy = resp.clone();
-            caches.open(CACHE).then((cache) => cache.put("/", copy));
-          }
-          return resp;
-        })
-        .catch(() => caches.match("/"))
     );
     return;
   }

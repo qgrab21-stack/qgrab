@@ -976,3 +976,10 @@ html.view-mobile body header #mainNav.hnav.nav-open .nav-right{
   position:absolute!important;top:8px!important;right:8px!important;left:auto!important;
   width:auto!important;display:inline-flex!important;text-align:center!important;
   padding:7px 13px!important;margin:0!important}
+
+/* .125 loading/overlap fix: sticky header ke peeche solid background,
+   scroll par text header ke aas-paas se na dikhe (overlap lagta tha) */
+:root:root body header{background:linear-gradient(180deg,#eef1ff 0%,#eef1ff 78%,rgba(238,241,255,0))!important;padding-bottom:10px!important}
+html[data-theme="dark"]:root body header{background:linear-gradient(180deg,#212121 0%,#212121 78%,rgba(33,33,33,0))!important}
+html[data-theme="eyecare"]:root body header{background:linear-gradient(180deg,#f6efe0 0%,#f6efe0 78%,rgba(246,239,224,0))!important}
+:root:root body .at-head{margin-top:10px!important}
