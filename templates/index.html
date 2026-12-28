@@ -3,6 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>/* .133 glitch fix: embed popup mein homepage flash khatam.
+   Class head mein hi lagti hai, pehle paint se pehle. */
+try{var _eq=new URLSearchParams(location.search);
+if(_eq.get('embed')==='1'){document.documentElement.classList.add('qg-embed');
+if(_eq.get('pro'))document.documentElement.classList.add('qg-embed-pro');}}catch(e){}</script>
+<style>html.qg-embed body{background:#ffffff!important}
+html.qg-embed body>*:not(.wrap){display:none!important}
+html.qg-embed body .wrap{display:block!important;padding:0!important;margin:0!important;max-width:none!important}
+html.qg-embed body .wrap>*:not(#video-ai-tools){display:none!important}
+html.qg-embed body #video-ai-tools{display:block!important;margin:0!important}
+html.qg-embed body .qm-strip-top,html.qg-embed body .qm-tools-heading,html.qg-embed body .qm-tools-search,html.qg-embed body #qmPills,html.qg-embed body .qm-showmore-wrap,html.qg-embed body #qmShareWa,html.qg-embed body .tk-grid,html.qg-embed body .ai-grid{display:none!important}
+html.qg-embed-pro body #video-toolkit,html.qg-embed-pro body #ai-tools,html.qg-embed-pro body #script-prompt{display:none!important}</style>
 <title>{{ seo_title or 'QGrab — Free Online Video Downloader | Download Videos Without Watermark' }}</title>
 <meta name="description" content="{{ seo_desc or 'Download videos free online with QGrab — the video downloader for YouTube, TikTok, Facebook & Instagram in HD. No sign-up, nothing to install — TikTok downloads without a watermark.' }}">
 <meta name="keywords" content="video downloader, free video downloader, online video downloader, video downloader online, download video online, video download without watermark, download video without watermark, download youtube videos, youtube video downloader, tiktok video downloader, download tiktok video without watermark, tiktok no watermark, facebook video downloader, instagram video downloader, download reels, video to script, video script generator, video scripting, youtube video to script, tiktok video to script, video to prompt, ai video prompt generator, video prompt maker, online teleprompter, youtube thumbnail resizer, srt subtitle maker, slowed reverb maker, bass booster, stylish bio fonts, image to pdf online, wifi qr generator, qgrab">
@@ -535,7 +547,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=41">
 <link rel="prefetch" href="/all-tools" as="document">
 <script type="speculationrules">{"prerender":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}],"prefetch":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}]}</script>
 <style>

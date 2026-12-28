@@ -128,8 +128,9 @@
     x.id = 'qgUpdateLater';
     x.textContent = '✕';
     x.setAttribute('aria-label', 'Later');
-    x.style.cssText = 'background:none;border:0;color:#cbd5e1;font:inherit;' +
-      'cursor:pointer;padding:2px 4px';
+    x.style.cssText = 'background:#e81123;border:0;color:#ffffff;font:inherit;' +
+      'font-weight:800;cursor:pointer;width:32px;height:32px;' +
+      'border-radius:50%;padding:0;flex:none;line-height:1';
     x.addEventListener('click', function () {
       if (pendingVersion) sessSet('qgrab_update_dismissed', pendingVersion);
       hidePopup();

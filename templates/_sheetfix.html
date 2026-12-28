@@ -50,12 +50,24 @@ html[data-theme="eyecare"] body div.qg-tool-sheet,html[data-theme="eyecare"] bod
 .qg-tool-head,.nt-head{display:flex!important;align-items:center!important;gap:10px;flex:none;position:sticky;top:0;z-index:6;
   background:inherit!important;padding:2px 0 10px;margin:0!important}
 .qg-tool-head h3,.nt-head h3{flex:1!important;margin:0!important;font-size:1.15rem!important;font-weight:800!important}
-.qg-tool-close,.nt-close{flex:none!important;width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:#e2e8f0!important;color:#0f172a!important;font-size:18px!important;font-weight:800!important;cursor:pointer}
-html[data-theme="dark"] body .qg-tool-close,html[data-theme="dark"] body .nt-close{background:#333b4d!important;color:#fff!important}
-html[data-theme="eyecare"] body .qg-tool-close,html[data-theme="eyecare"] body .nt-close{background:#efdfba!important;color:#2f2a24!important}
+/* .133 owner order: har close button solid red, cross white.
+   Arrow glitch fix: hover par koi transform/animation nahi. */
+.qg-tool-close,.nt-close,#playerClose,.qg-ib-close,.asst-close,.asst-chip-x,#qgUpdateLater{
+  background:#e81123!important;background-color:#e81123!important;
+  background-image:none!important;color:#ffffff!important;
+  border:0!important;opacity:1!important;transform:none!important;
+  transition:none!important;animation:none!important;cursor:pointer}
+.qg-tool-close,.nt-close{flex:none!important;width:40px!important;height:40px!important;border-radius:50%!important;font-size:18px!important;font-weight:800!important;line-height:1!important}
+.qg-tool-close:hover,.nt-close:hover,#playerClose:hover,.qg-ib-close:hover,.asst-close:hover,.asst-chip-x:hover,#qgUpdateLater:hover{
+  background:#c40e1e!important;background-color:#c40e1e!important;color:#ffffff!important;transform:none!important}
+.qg-sub-close,.sub-pop-no{background:#e81123!important;background-color:#e81123!important;
+  color:#ffffff!important;border:0!important;border-radius:999px!important;
+  padding:7px 16px!important;font-weight:800!important;cursor:pointer;
+  transform:none!important;transition:none!important}
 .qg-tool-frame{flex:none!important;min-height:0!important;width:100%!important;
   height:200px;border:0!important;border-radius:0!important;
-  transition:height .18s ease}
+  opacity:0;transition:opacity .12s ease}
+.qg-tool-frame.qg-ready{opacity:1}
 /* .131 likhne wala box chhota shuru, har line par auto grow.
    Owner order: ye tareeqa SAARE tools par — popup, Creator Hub,
    homepage workspace, AI panel, toolkit, script tool sab. */
@@ -165,7 +177,9 @@ html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="e
   function fitFrame(fr,h){
     if(!fr||!h)return;
     var maxF=Math.max(160,Math.round(window.innerHeight*0.92)-122);
-    fr.style.height=Math.max(120,Math.min(h,maxF))+'px';
+    var want=Math.max(120,Math.min(h,maxF));
+    if(Math.abs((parseFloat(fr.style.height)||0)-want)>1)
+      fr.style.height=want+'px';
   }
   function fitOpenFrames(){
     document.querySelectorAll('.qg-tool-overlay.open .qg-tool-frame')
@@ -187,8 +201,17 @@ html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="e
   window.addEventListener('message',function(e){
     if(e.data&&e.data.qgrabEmbedHeight){
       document.querySelectorAll('.qg-tool-overlay.open .qg-tool-frame')
-        .forEach(function(fr){fitFrame(fr,e.data.qgrabEmbedHeight);});
+        .forEach(function(fr){fitFrame(fr,e.data.qgrabEmbedHeight);
+          fr.classList.add('qg-ready');});
     }
+  });
+  /* .133: frame tab tak chhupa jab tak tool ready na ho —
+     homepage ka glitch/flash kabhi nazar nahi aata. */
+  document.querySelectorAll('.qg-tool-frame').forEach(function(fr){
+    fr.addEventListener('load',function(){
+      setTimeout(function(){fitOpenFrames();
+        fr.classList.add('qg-ready');},60);
+    });
   });
   window.addEventListener('resize',function(){
     growAll();reportEmbed();fitOpenFrames();
@@ -315,6 +338,7 @@ html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="e
       setupSheet(ov);
       window.qgrabOpenHomeTool=function(tool,name){
         ti.textContent=name||'Tool';
+        fr.classList.remove('qg-ready');
         fr.src='/?embed=1&pro='+encodeURIComponent(tool);
         ov.classList.add('open');
         document.body.style.overflow='hidden';

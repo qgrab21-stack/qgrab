@@ -190,7 +190,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=41">
 <style>/* ===== Professional Tools chhote cards (.105/.106, owner order) =====
    Reference jaisa card style lekin chhota: animated SVG icon,
    naam, ek line description. Poora card clickable hai, alag button nahi (.106).
@@ -543,6 +543,7 @@ html[data-theme="eyecare"] body .qg-tool-frame{background:#fff8ea!important}
    var url=new URL(href,location.origin);
    url.searchParams.set('embed','1');
    ti.textContent=card.dataset.name||'Tool';
+   fr.classList.remove('qg-ready');
    fr.src=url.pathname+'?'+url.searchParams.toString();
    ov.classList.add('open');
    document.body.style.overflow='hidden';
