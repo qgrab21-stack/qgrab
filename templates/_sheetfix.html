@@ -52,7 +52,7 @@ html[data-theme="eyecare"] body div.qg-tool-sheet,html[data-theme="eyecare"] bod
 .qg-tool-head h3,.nt-head h3{flex:1!important;margin:0!important;font-size:1.15rem!important;font-weight:800!important}
 /* .133 owner order: har close button solid red, cross white.
    Arrow glitch fix: hover par koi transform/animation nahi. */
-.qg-tool-close,.nt-close,#playerClose,.qg-ib-close,.asst-close,.asst-chip-x,#qgUpdateLater{
+html[data-theme] body .qg-tool-close,html[data-theme] body .nt-close,html[data-theme] body #playerClose,.qg-ib-close,.asst-close,.asst-chip-x,#qgUpdateLater{
   background:#e81123!important;background-color:#e81123!important;
   background-image:none!important;color:#ffffff!important;
   border:0!important;opacity:1!important;transform:none!important;
@@ -64,7 +64,7 @@ html[data-theme="eyecare"] body div.qg-tool-sheet,html[data-theme="eyecare"] bod
   color:#ffffff!important;border:0!important;border-radius:999px!important;
   padding:7px 16px!important;font-weight:800!important;cursor:pointer;
   transform:none!important;transition:none!important}
-.qg-tool-frame{flex:none!important;min-height:0!important;width:100%!important;
+.qg-tool-frame{background:transparent!important;color-scheme:light dark;flex:none!important;min-height:0!important;width:100%!important;
   height:200px;border:0!important;border-radius:0!important;
   opacity:0;transition:opacity .12s ease}
 .qg-tool-frame.qg-ready{opacity:1}
@@ -130,8 +130,13 @@ html.qg-embed body .qm-textarea,html.qg-embed body textarea.qm-input{
 html.qg-embed body .qm-input,html.qg-embed body .qm-select{font-size:16px!important}
 html[data-theme][data-theme] body section#video-ai-tools,html[data-theme][data-theme] body section#qgrabMegaStrip{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 html.qg-embed[data-theme][data-theme] body,html.qg-embed[data-theme][data-theme] body section#video-ai-tools,html.qg-embed[data-theme][data-theme] body section#qgrabMegaStrip,html.qg-embed[data-theme][data-theme] body div.qm-workspace,html.qg-embed[data-theme][data-theme] body .ai-panel,html.qg-embed[data-theme][data-theme] body .tk-card,html.qg-embed[data-theme][data-theme] body .sp-box{background:#ffffff!important;background-color:#ffffff!important;border:0!important;box-shadow:none!important;border-radius:0!important}
-html.qg-embed[data-theme="dark"][data-theme] body,html.qg-embed[data-theme="dark"][data-theme] body section#video-ai-tools,html.qg-embed[data-theme="dark"][data-theme] body div.qm-workspace{background:#1f2430!important;background-color:#1f2430!important}
-html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="eyecare"][data-theme] body section#video-ai-tools,html.qg-embed[data-theme="eyecare"][data-theme] body div.qm-workspace{background:#fff8ea!important;background-color:#fff8ea!important}
+html.qg-embed[data-theme="dark"][data-theme] body,html.qg-embed[data-theme="dark"][data-theme] body section#video-ai-tools,html.qg-embed[data-theme="dark"][data-theme] body section#qgrabMegaStrip,html.qg-embed[data-theme="dark"][data-theme] body div.qm-workspace,html.qg-embed[data-theme="dark"][data-theme] body .ai-panel,html.qg-embed[data-theme="dark"][data-theme] body .tk-card,html.qg-embed[data-theme="dark"][data-theme] body .sp-box{background:#1f2430!important;background-color:#1f2430!important}
+html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="eyecare"][data-theme] body section#video-ai-tools,html.qg-embed[data-theme="eyecare"][data-theme] body section#qgrabMegaStrip,html.qg-embed[data-theme="eyecare"][data-theme] body div.qm-workspace,html.qg-embed[data-theme="eyecare"][data-theme] body .ai-panel,html.qg-embed[data-theme="eyecare"][data-theme] body .tk-card,html.qg-embed[data-theme="eyecare"][data-theme] body .sp-box{background:#fff8ea!important;background-color:#fff8ea!important}
+/* .134: embed/frame kabhi white nahi, theme rang hi */
+html.qg-embed[data-theme="dark"]{background:#1f2430!important}
+html.qg-embed[data-theme="eyecare"]{background:#fff8ea!important}
+html[data-theme="dark"] body .qg-tool-frame{background:#1f2430!important}
+html[data-theme="eyecare"] body .qg-tool-frame{background:#fff8ea!important}
 </style>
 <script>
 (function(){
@@ -312,11 +317,12 @@ html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="e
       ov.innerHTML='<div class="qg-tool-sheet">'
         +'<div class="qg-tool-head"><h3 id="qgToolTitle">Tool</h3>'
         +'<button type="button" class="qg-tool-close" aria-label="Close">&#10005;</button></div>'
-        +'<iframe class="qg-tool-frame" id="qgToolFrame" title="QGrab tool"></iframe></div>';
+        +'<iframe class="qg-tool-frame" id="qgToolFrame" title="QGrab tool" allow="microphone; camera; autoplay; clipboard-write"></iframe></div>';
       document.body.appendChild(ov);
       var fr=ov.querySelector('.qg-tool-frame');
       var ti=ov.querySelector('#qgToolTitle');
       function closeHome(){
+        fr.classList.remove('qg-ready');fr.style.opacity='0';
         ov.classList.remove('open');
         fr.removeAttribute('src');
         document.body.style.overflow='';
@@ -330,6 +336,9 @@ html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="e
       document.addEventListener('keydown',function(e){
         if(e.key==='Escape'&&ov.classList.contains('open'))closeHome();
       });
+      window.addEventListener('popstate',function(){
+        if(ov.classList.contains('open'))closeHome();
+      });
       fr.addEventListener('load',function(){
         try{fr.contentDocument.addEventListener('keydown',function(e){
           if(e.key==='Escape')closeHome();
@@ -338,7 +347,8 @@ html.qg-embed[data-theme="eyecare"][data-theme] body,html.qg-embed[data-theme="e
       setupSheet(ov);
       window.qgrabOpenHomeTool=function(tool,name){
         ti.textContent=name||'Tool';
-        fr.classList.remove('qg-ready');
+        fr.classList.remove('qg-ready');fr.style.opacity='';
+        try{history.pushState({qgTool:tool},'');}catch(x){}
         fr.src='/?embed=1&pro='+encodeURIComponent(tool);
         ov.classList.add('open');
         document.body.style.overflow='hidden';

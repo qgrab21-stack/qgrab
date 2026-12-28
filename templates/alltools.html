@@ -522,19 +522,19 @@ html[data-theme="eyecare"] body .qg-tool-frame{background:#fff8ea!important}
 <div class="qg-tool-overlay" id="qgToolOverlay" role="dialog" aria-modal="true">
  <div class="qg-tool-sheet">
   <div class="qg-tool-head"><h3 id="qgToolTitle">Tool</h3><button type="button" class="qg-tool-close" aria-label="Close">&#10005;</button></div>
-  <iframe class="qg-tool-frame" id="qgToolFrame" title="QGrab tool"></iframe>
+  <iframe class="qg-tool-frame" id="qgToolFrame" title="QGrab tool" allow="microphone; camera; autoplay; clipboard-write"></iframe>
  </div>
 </div>
 <script>
 (function(){
  var ov=document.getElementById('qgToolOverlay'),fr=document.getElementById('qgToolFrame'),ti=document.getElementById('qgToolTitle');
  if(!ov||!fr)return;
- function closeTool(){ov.classList.remove('open');fr.removeAttribute('src');document.body.style.overflow='';}
+ function closeTool(){fr.classList.remove('qg-ready');fr.style.opacity='0';ov.classList.remove('open');fr.removeAttribute('src');document.body.style.overflow='';}
  window.qgrabCloseHubTool=closeTool;
  ov.querySelector('.qg-tool-close').addEventListener('click',closeTool);
  fr.addEventListener('load',function(){try{fr.contentDocument.addEventListener('keydown',function(e){if(e.key==='Escape')closeTool();});}catch(x){}});
  ov.addEventListener('click',function(e){if(e.target===ov)closeTool();});
- document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTool();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTool();});window.addEventListener('popstate',function(){if(ov.classList.contains('open'))closeTool();});
  document.querySelectorAll('.at-cat .qm-card').forEach(function(card){
   if(card.hasAttribute('data-newtool'))return;
   card.addEventListener('click',function(e){
@@ -543,7 +543,7 @@ html[data-theme="eyecare"] body .qg-tool-frame{background:#fff8ea!important}
    var url=new URL(href,location.origin);
    url.searchParams.set('embed','1');
    ti.textContent=card.dataset.name||'Tool';
-   fr.classList.remove('qg-ready');
+   fr.classList.remove('qg-ready');fr.style.opacity='';try{history.pushState({qgTool:1},'');}catch(x){}
    fr.src=url.pathname+'?'+url.searchParams.toString();
    ov.classList.add('open');
    document.body.style.overflow='hidden';

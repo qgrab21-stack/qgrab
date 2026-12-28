@@ -2550,15 +2550,31 @@ img.src=URL.createObjectURL(f);};
 }
 else if(tool==='voiceRec'){
 ws.innerHTML='<strong style="font-size:15px;">🎙 Voiceover Recorder</strong><p style="font-size:12.5px;color:#94a3b8;">Record a voiceover with your microphone and download it instantly.</p>'
-+'<div class="qm-row"><button type="button" class="qm-btn" id="qmRecStart">🔴 Start Recording</button><button type="button" class="qm-btn-sec" id="qmRecStop" style="display:none;">⏹ Stop &amp; Save</button><span id="qmRecStatus" style="font-size:12.5px;color:#94a3b8;">Ready</span></div><audio id="qmRecPlayer" controls style="width:100%;display:none;"></audio>';
-var mr=null,chunks=[];
-document.getElementById('qmRecStart').onclick=async function(){try{var stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];
++'<div id="qmRecBar" style="display:flex;align-items:center;gap:10px;background:#f8fafc;border-radius:999px;padding:8px 14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.18);"><span id="qmRecDot" style="width:9px;height:9px;border-radius:50%;background:#cbd5e1;flex:none;"></span><span id="qmRecTime" style="font-size:14px;font-weight:700;color:#334155;min-width:44px;font-variant-numeric:tabular-nums;">0:00</span><canvas id="qmRecWave" width="520" height="36" style="flex:1;min-width:0;height:36px;"></canvas></div>'
++'<div class="qm-row"><button type="button" class="qm-btn" id="qmRecStart">🔴 Start Recording</button><button type="button" class="qm-btn-sec" id="qmRecPause" style="display:none;">⏸ Pause</button><button type="button" class="qm-btn-sec" id="qmRecStop" style="display:none;">⏹ Stop &amp; Save</button><span id="qmRecStatus" style="font-size:12.5px;color:#94a3b8;">Ready</span></div><audio id="qmRecPlayer" controls style="width:100%;display:none;"></audio>';
+var mr=null,chunks=[],recElapsed=0,recSince=0,recTick=null,recCtx=null,recAn=null,recRaf=null,recBars=[],recLastBar=0;
+function recFmt(sec){sec=Math.floor(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
+function recNow(){return recElapsed+(recSince?(Date.now()-recSince)/1000:0);}
+function recShowTime(){var el=document.getElementById('qmRecTime');if(el)el.textContent=recFmt(recNow());}
+function recDraw(){var cv=document.getElementById('qmRecWave');if(!cv)return;var cx=cv.getContext('2d'),W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+var now=Date.now();
+if(recAn&&mr&&mr.state==='recording'&&now-recLastBar>80){recLastBar=now;var d=new Uint8Array(recAn.fftSize);recAn.getByteTimeDomainData(d);var sum=0;for(var i=0;i<d.length;i++){var v=(d[i]-128)/128;sum+=v*v;}var rms=Math.sqrt(sum/d.length);var lvl=rms<0.012?0:Math.min(1,(rms-0.012)*6);recBars.push(lvl);if(recBars.length>90)recBars.shift();}
+var bw=4,gap=2,total=Math.floor(W/(bw+gap)),bars=recBars.slice(-total);
+cx.fillStyle='#2563eb';
+for(var j=0;j<total;j++){var b=j<bars.length?bars[j]:0;var bh=b<=0?2:Math.max(3,b*(H-4));var x=j*(bw+gap);var y=(H-bh)/2;cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,bw,bh,2);else cx.rect(x,y,bw,bh);cx.fill();}
+if(mr&&(mr.state==='recording'||mr.state==='paused'))recRaf=requestAnimationFrame(recDraw);}
+function recStopFx(){if(recTick){clearInterval(recTick);recTick=null;}if(recRaf){cancelAnimationFrame(recRaf);recRaf=null;}if(recCtx){try{recCtx.close();}catch(e){}recCtx=null;recAn=null;}var dot=document.getElementById('qmRecDot');if(dot)dot.style.background='#cbd5e1';}
+recDraw();
+document.getElementById('qmRecStart').onclick=async function(){var st=document.getElementById('qmRecStatus');try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){st.textContent='Microphone is not supported in this browser. Please open QGrab in Chrome.';return;}st.textContent='Waiting for microphone permission...';var stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];recElapsed=0;recBars=[];recShowTime();
+try{recCtx=new (window.AudioContext||window.webkitAudioContext)();if(recCtx.resume)recCtx.resume();recAn=recCtx.createAnalyser();recAn.fftSize=512;recCtx.createMediaStreamSource(stream).connect(recAn);}catch(e){recAn=null;}
 mr.ondataavailable=function(e){chunks.push(e.data);};
 mr.onstop=function(){var blob=new Blob(chunks,{type:(mr.mimeType||'audio/webm')});var url=URL.createObjectURL(blob);var pl=document.getElementById('qmRecPlayer');pl.src=url;pl.style.display='block';
 var a=document.createElement('a');a.href=url;a.download='QGrab-Voiceover.webm';a.click();stream.getTracks().forEach(function(t){t.stop();});};
-mr.start();document.getElementById('qmRecStart').style.display='none';document.getElementById('qmRecStop').style.display='inline-block';document.getElementById('qmRecStatus').textContent='Recording...';
-}catch(e){alert('Please allow microphone access.');}};
-document.getElementById('qmRecStop').onclick=function(){if(mr)mr.stop();document.getElementById('qmRecStart').style.display='inline-block';document.getElementById('qmRecStop').style.display='none';document.getElementById('qmRecStatus').textContent='Saved!';};
+mr.start();recSince=Date.now();recTick=setInterval(recShowTime,250);recShowTime();document.getElementById('qmRecDot').style.background='#e81123';recDraw();
+document.getElementById('qmRecStart').style.display='none';var pb=document.getElementById('qmRecPause');pb.style.display='inline-block';pb.textContent='⏸ Pause';document.getElementById('qmRecStop').style.display='inline-block';document.getElementById('qmRecStatus').textContent='Recording...';
+}catch(e){st.textContent='Microphone blocked. Tap the lock icon in the address bar, allow Microphone, then press Start Recording again.';}};
+document.getElementById('qmRecPause').onclick=function(){if(!mr)return;var pb=document.getElementById('qmRecPause');if(mr.state==='recording'){mr.pause();recElapsed=recNow();recSince=0;recShowTime();document.getElementById('qmRecDot').style.background='#f59e0b';pb.textContent='▶ Continue';document.getElementById('qmRecStop').textContent='💾 Save';document.getElementById('qmRecStatus').textContent='Paused — Continue or Save';}else if(mr.state==='paused'){mr.resume();recSince=Date.now();document.getElementById('qmRecDot').style.background='#e81123';pb.textContent='⏸ Pause';document.getElementById('qmRecStop').textContent='⏹ Stop & Save';document.getElementById('qmRecStatus').textContent='Recording...';recDraw();}};
+document.getElementById('qmRecStop').onclick=function(){recElapsed=recNow();recSince=0;recShowTime();if(mr)mr.stop();recStopFx();document.getElementById('qmRecStart').style.display='inline-block';document.getElementById('qmRecPause').style.display='none';document.getElementById('qmRecStop').style.display='none';document.getElementById('qmRecStatus').textContent='Saved in your Downloads folder as QGrab-Voiceover.webm';};
 }
 else if(tool==='storyboard'){
 ws.innerHTML='<strong style="font-size:15px;">🎬 AI Storyboard &amp; Hook Generator</strong><div class="qm-row"><input type="text" id="qmBoardTopic" placeholder="Enter your video idea (e.g. Mobile Battery Trick)" class="qm-input"><select id="qmBoardLang" class="qm-select"><option value="en">English</option><option value="ur">Urdu / Hindi</option></select><button type="button" class="qm-btn" id="qmBoardBtn">Generate</button></div><div id="qmBoardOut" class="qm-out-box" style="display:none;"></div>';
