@@ -997,3 +997,29 @@ html[data-theme="dark"] body .qm-out-box{background:#141922!important;background
 html[data-theme="eyecare"] body .qm-out-box{background:#fffdf4!important;background-color:#fffdf4!important;opacity:1!important;color:#2f2a24!important}
 html[data-theme="light"] body .ai-panel,html[data-theme="light"] body .tk-card,html[data-theme="light"] body .sp-box,html[data-theme="light"] body #result{background:#d7e0ff!important;background-color:#d7e0ff!important;opacity:1!important;border:2px solid #818cf8!important}
 html[data-theme="eyecare"] body .ai-panel,html[data-theme="eyecare"] body .tk-card,html[data-theme="eyecare"] body .sp-box,html[data-theme="eyecare"] body #result{background:#ffe9b8!important;background-color:#ffe9b8!important;opacity:1!important;border:2px solid #d9a441!important}
+
+/* ===== .133 owner order: har close button solid red, cross white ===== */
+html body .qg-tool-close,html body .nt-close,html body #playerClose,
+html body #qgInstallBanner .qg-ib-close,html body .asst-close,
+html body .asst-chip-x,html body #qgUpdateLater,html body .qgDlClose{
+  background:#e81123!important;background-color:#e81123!important;
+  background-image:none!important;color:#ffffff!important;border:0!important;
+  opacity:1!important;transform:none!important;transition:none!important;
+  animation:none!important;cursor:pointer!important}
+html body .qg-tool-close:hover,html body .nt-close:hover,
+html body #playerClose:hover,html body #qgInstallBanner .qg-ib-close:hover,
+html body .asst-close:hover,html body .asst-chip-x:hover,
+html body #qgUpdateLater:hover,html body .qgDlClose:hover{
+  background:#c40e1e!important;background-color:#c40e1e!important;
+  color:#ffffff!important;transform:none!important}
+html body .asst-close,html body .asst-chip-x,html body #qgUpdateLater{
+  width:34px!important;height:34px!important;border-radius:50%!important;
+  font-size:15px!important;font-weight:800!important;line-height:1!important;
+  padding:0!important;flex:none!important}
+html body #playerClose{border-radius:50%!important;width:38px!important;
+  height:38px!important;padding:0!important;font-size:16px!important}
+html body .qg-sub-close,html body .sub-pop-no{
+  background:#e81123!important;background-color:#e81123!important;
+  color:#ffffff!important;border:0!important;border-radius:999px!important;
+  padding:7px 16px!important;font-weight:800!important;cursor:pointer!important;
+  transform:none!important;transition:none!important}
