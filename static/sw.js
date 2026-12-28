@@ -1,7 +1,7 @@
 /* QGrab service worker — caches the app shell so the installed app
    opens instantly and the homepage works offline. API calls and media
    downloads are NEVER cached; they always go to the network. */
-const CACHE = "qgrab-shell-v75-20261228";
+const CACHE = "qgrab-shell-v76-20261228";
 const SHELL = [
   "/",
   "/all-tools",
