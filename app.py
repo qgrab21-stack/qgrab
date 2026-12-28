@@ -4309,7 +4309,7 @@ def _security_headers(resp):
     scored a D on Mozilla Observatory. Values are chosen to be
     safe for this site: it is HTTPS-only behind Render's proxy
     (which redirects http -> https), it never needs to be framed
-    by third parties, and it uses no camera/mic/geolocation/
+    by third parties, and camera/mic are self-only for recorder/QR; no geolocation/
     payment APIs. No full Content-Security-Policy on purpose: the
     pages rely on inline scripts/styles, so a CSP would have to
     allow 'unsafe-inline' anyway; X-Frame-Options covers the
@@ -4322,7 +4322,7 @@ def _security_headers(resp):
                             "strict-origin-when-cross-origin")
     resp.headers.setdefault(
         "Permissions-Policy",
-        "camera=(), microphone=(), geolocation=(), payment=()")
+        "camera=(self), microphone=(self), geolocation=(), payment=()")
     # Static assets (icons, logo) are immutable in practice: let
     # browsers and the CDN keep them for a week instead of the
     # no-cache Flask's send_file defaults to. The web manifest
@@ -8454,7 +8454,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-28.134"
+APP_VERSION = "2026-12-28.135"
 
 
 @app.route("/api/version", methods=["GET"])
