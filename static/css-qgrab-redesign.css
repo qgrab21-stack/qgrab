@@ -1023,3 +1023,268 @@ html body .qg-sub-close,html body .sub-pop-no{
   color:#ffffff!important;border:0!important;border-radius:999px!important;
   padding:7px 16px!important;font-weight:800!important;cursor:pointer!important;
   transform:none!important;transition:none!important}
+
+/* ===== .140 header pehla wala wapas (owner correction) =====
+   .138 slim bar khatam. Pehla capsule header hi rahega: logo
+   naam ke paas + tagline, pill menu. Sirf Tools options wala
+   dropdown add hai (reference style, QGrab apna version).
+   Tools sirf CLICK par khulta hai, hover/cursor par nahi. */
+:root:root header .qg-tools-dd{position:relative!important;display:inline-block!important}
+:root:root header .qg-tools-btn{display:inline-flex!important;align-items:center!important;gap:5px!important;cursor:pointer!important;font-family:var(--qg-font)!important}
+:root:root header .qg-tools-btn .qg-tools-chev{width:15px!important;height:15px!important;transition:transform .18s ease!important;flex:none!important}
+:root:root header .qg-tools-btn.open .qg-tools-chev{transform:rotate(180deg)!important}
+:root:root header .qg-tools-btn.open{background:var(--qg-chip)!important;color:#3157e8!important}
+:root:root header .qg-tools-panel{position:absolute!important;top:calc(100% + 12px)!important;left:50%!important;
+  transform:translateX(-50%)!important;z-index:9999!important;width:272px!important;display:block!important;
+  background:var(--qg-surface)!important;border:1px solid var(--qg-line)!important;border-radius:16px!important;
+  padding:8px!important;box-shadow:0 22px 48px rgba(15,23,60,.24)!important;text-align:left!important}
+:root:root header .qg-tools-panel[hidden]{display:none!important}
+:root:root header .qg-tools-panel a{display:flex!important;align-items:center!important;gap:12px!important;
+  padding:12px 12px!important;border-radius:11px!important;color:var(--qg-ink)!important;
+  font:700 .97rem var(--qg-font)!important;text-decoration:none!important;white-space:nowrap!important}
+:root:root header .qg-tools-panel a:hover{background:var(--qg-chip)!important;color:#3157e8!important}
+:root:root header .qg-tools-panel a svg{width:21px!important;height:21px!important;flex:none!important;color:#ff3b57!important}
+:root:root header .qg-tools-panel a.qg-tools-sep{border-top:1px solid var(--qg-line)!important;
+  border-radius:0!important;margin-top:6px!important;padding-top:14px!important}
+:root:root header .qg-tools-panel a.qg-tools-hub svg{color:#3157e8!important}
+/* Phone: Proxies samet saare options Menu ke ANDAR hi rahenge;
+   Tools click par menu ke andar inline khulega. */
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open .qg-tools-dd{display:block!important;width:100%!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-tools-btn{display:flex!important;width:100%!important;justify-content:space-between!important;padding:12px 9px!important;text-align:left!important}
+  :root:root body header #mainNav.hnav.nav-open .qg-tools-panel{position:static!important;transform:none!important;width:auto!important;
+    box-shadow:none!important;border:0!important;border-radius:0!important;padding:0 0 6px 16px!important;background:transparent!important}
+}
+/* Forced Mobile View: wahi phone menu, sab options andar */
+html.view-mobile body header #mainNav.hnav.nav-open .qg-tools-dd{display:block!important;width:100%!important}
+html.view-mobile body header #mainNav.hnav.nav-open .qg-tools-btn{display:flex!important;width:100%!important;justify-content:space-between!important}
+html.view-mobile body header #mainNav.hnav.nav-open .qg-tools-panel{position:static!important;transform:none!important;width:auto!important;
+  box-shadow:none!important;border:0!important;padding:0 0 6px 16px!important;background:transparent!important}
+
+/* ===== .141 header right side reference order (owner order) =====
+   Pehla capsule header + logo/tagline waisa hi. Right side par
+   sequence: Tools, History, How it works, FAQ, Contact,
+   globe + EN,
+   phir theme (day sun / night moon / eye-care eye). History
+   Tools ke paas header mein bahar hai; Proxies aur Creator Hub
+   Tools dropdown ke andar hain; Home
+   logo par hai. Download App + Invite sequence ke baad rehte
+   hain taake koi feature ghayab na ho. */
+:root:root header .hnav{justify-content:flex-end!important}
+:root:root header .qg-how-link{display:inline-flex!important}
+:root:root header .nav-right{gap:4px!important;margin-left:2px!important}
+:root:root header .nav-right .langmenu{order:1!important}
+:root:root header .nav-right .theme-toggle{order:2!important}
+:root:root header .nav-right .qg-dl-wrap{order:3!important}
+:root:root header .langmenu-btn{
+  width:auto!important;height:44px!important;min-height:44px!important;
+  padding:9px 12px!important;border-radius:999px!important;gap:7px!important;
+  justify-content:center!important;background:transparent!important;
+  border:1.5px solid transparent!important;color:var(--qg-ink)!important;
+  font:700 .92rem var(--qg-font)!important}
+:root:root header .langmenu-btn:hover,
+:root:root header .langmenu-btn.open{
+  background:var(--qg-chip)!important;border-color:transparent!important;color:#3157e8!important}
+:root:root header .langmenu-btn .lang-globe{
+  display:block!important;width:18px!important;height:18px!important;flex:none!important}
+:root:root header .langmenu-btn .lang-code{
+  display:inline-block!important;direction:ltr!important;letter-spacing:.02em!important}
+:root:root header .langmenu-btn .lang-label,
+:root:root header .langmenu-btn .lang-dots,
+:root:root header .langmenu-btn .lang-chev{display:none!important}
+:root:root header .theme-toggle{
+  width:44px!important;height:44px!important;flex:none!important;
+  background:transparent!important;border:1.5px solid transparent!important;
+  color:var(--qg-ink)!important}
+:root:root header .theme-toggle:hover{
+  background:var(--qg-chip)!important;border-color:transparent!important;color:#3157e8!important}
+@media (min-width:1101px) and (max-width:1400px){
+  :root:root header .hnav{gap:0!important;padding-left:6px!important}
+  :root:root header .hnav .nav-link{padding:9px 6px!important;font-size:.82rem!important}
+  :root:root header .nav-right{gap:2px!important;margin-left:0!important}
+  :root:root header .langmenu-btn{height:40px!important;min-height:40px!important;padding:7px 9px!important;font-size:.84rem!important}
+  :root:root header .theme-toggle{width:40px!important;height:40px!important}
+}
+/* Phone: wahi sequence Menu ke andar; EN + theme ek row mein,
+   Download App aur Invite us ke baad. */
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open .qg-how-link{
+    display:block!important;flex:none!important;width:100%!important;
+    padding:12px 9px!important;text-align:left!important}
+  :root:root body header #mainNav.hnav.nav-open .nav-right{
+    display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+    align-items:center!important;justify-content:flex-start!important;
+    width:100%!important;gap:6px!important;margin:0!important;padding:2px 0!important}
+  :root:root body header #mainNav.hnav.nav-open .nav-right .langmenu{
+    order:1!important;display:inline-block!important;width:auto!important;margin:0!important}
+  :root:root body header #mainNav.hnav.nav-open .nav-right .theme-toggle{
+    order:2!important;align-self:center!important;margin:0!important}
+  :root:root body header #mainNav.hnav.nav-open .nav-right .qg-dl-wrap{
+    order:3!important;flex:1 1 100%!important;width:100%!important;padding:6px 0 8px!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn{
+    display:inline-flex!important;width:auto!important;justify-content:center!important;
+    min-height:44px!important;padding:9px 12px!important;border:1.5px solid transparent!important;
+    background:transparent!important;border-radius:999px!important;font-size:.95rem!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-globe{
+    display:block!important;width:18px!important;height:18px!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-code{display:inline-block!important}
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-label,
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-dots,
+  :root:root body header #mainNav.hnav.nav-open .langmenu-btn .lang-chev{display:none!important}
+  :root:root body header #mainNav.hnav.nav-open > .js-invite{
+    display:block!important;width:100%!important;padding:12px 9px!important}
+}
+/* Forced Mobile View: wahi phone sequence, sab Menu ke andar. */
+html.view-mobile body header #mainNav.hnav.nav-open .qg-how-link{
+  display:block!important;width:100%!important;padding:12px 9px!important;text-align:left!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right{
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-start!important;width:100%!important;gap:6px!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right .langmenu{order:1!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right .theme-toggle{order:2!important;margin:0!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right .qg-dl-wrap{
+  order:3!important;flex:1 1 100%!important;width:100%!important}
+html.view-mobile body header #mainNav.hnav.nav-open .langmenu-btn{
+  display:inline-flex!important;width:auto!important;min-height:44px!important;
+  padding:9px 12px!important;background:transparent!important;border-color:transparent!important}
+html.view-mobile body header #mainNav.hnav.nav-open .langmenu-btn .lang-globe{
+  display:block!important;width:18px!important;height:18px!important}
+html.view-mobile body header #mainNav.hnav.nav-open .langmenu-btn .lang-code{display:inline-block!important}
+html.view-mobile body header #mainNav.hnav.nav-open .langmenu-btn .lang-label,
+html.view-mobile body header #mainNav.hnav.nav-open .langmenu-btn .lang-dots,
+html.view-mobile body header #mainNav.hnav.nav-open .langmenu-btn .lang-chev{display:none!important}
+/* Reference jaisay saaf text options: Tools/EN/theme par grey
+   pill nahi, sirf hover/open par halka chip. */
+html[data-theme] body header #mainNav .qg-tools-btn,
+html[data-theme] body header #mainNav .langmenu-btn,
+html[data-theme] body header #mainNav .theme-toggle{
+  background:transparent!important;background-color:transparent!important;
+  border-color:transparent!important;box-shadow:none!important}
+html[data-theme] body header #mainNav .qg-tools-btn:hover,
+html[data-theme] body header #mainNav .qg-tools-btn.open,
+html[data-theme] body header #mainNav .langmenu-btn:hover,
+html[data-theme] body header #mainNav .langmenu-btn.open,
+html[data-theme] body header #mainNav .theme-toggle:hover{
+  background:var(--qg-chip)!important;background-color:var(--qg-chip)!important;
+  border-color:transparent!important;color:#3157e8!important}
+/* .141 phone sequence by class (script tags bhi nav ke direct
+   children hain, nth-child is liye nahi chalega). */
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open > .qg-tools-dd{order:1!important}
+  :root:root body header #mainNav.hnav.nav-open > .qg-history-link{order:2!important}
+  :root:root body header #mainNav.hnav.nav-open > .qg-how-link{order:3!important}
+  :root:root body header #mainNav.hnav.nav-open > a[href="#faq"],
+  :root:root body header #mainNav.hnav.nav-open > a[href="/#faq"]{order:4!important}
+  :root:root body header #mainNav.hnav.nav-open > .qg-contact-link{order:5!important}
+  :root:root body header #mainNav.hnav.nav-open > .nav-right{order:6!important}
+  :root:root body header #mainNav.hnav.nav-open > .js-invite{order:7!important}
+}
+html.view-mobile body header #mainNav.hnav.nav-open > .qg-tools-dd{order:1!important}
+html.view-mobile body header #mainNav.hnav.nav-open > .qg-history-link{order:2!important}
+html.view-mobile body header #mainNav.hnav.nav-open > .qg-how-link{order:3!important}
+html.view-mobile body header #mainNav.hnav.nav-open > a[href="#faq"],
+html.view-mobile body header #mainNav.hnav.nav-open > a[href="/#faq"]{order:4!important}
+html.view-mobile body header #mainNav.hnav.nav-open > .qg-contact-link{order:5!important}
+html.view-mobile body header #mainNav.hnav.nav-open > .nav-right{order:6!important}
+html.view-mobile body header #mainNav.hnav.nav-open > .js-invite{order:7!important}
+/* Dropdown panel poora solid, peeche ka kuch nazar na aaye. */
+html[data-theme="light"] body header #mainNav .qg-tools-panel,
+html[data-theme="light"] body header #mainNav .langmenu-panel{
+  background:#ffffff!important;background-color:#ffffff!important;opacity:1!important}
+html[data-theme="dark"] body header #mainNav .qg-tools-panel,
+html[data-theme="dark"] body header #mainNav .langmenu-panel{
+  background:#171b34!important;background-color:#171b34!important;opacity:1!important}
+html[data-theme="eyecare"] body header #mainNav .qg-tools-panel,
+html[data-theme="eyecare"] body header #mainNav .langmenu-panel{
+  background:#fffaf0!important;background-color:#fffaf0!important;opacity:1!important}
+
+/* .141 Tools panel row kinare se bahar na jaye. */
+:root:root header .qg-tools-panel{width:min(302px,calc(100vw - 24px))!important}
+
+/* ===== .142 phone/window header setting (owner order) =====
+   Window: Invite LEFT, Download App RIGHT (pehle ulta tha).
+   Phone: Invite Download App ke UPAR, Download App short
+   (full-width nahi). Phone Tools: options POORE menu ke upar
+   khulte hain, right side par nahi; Close par wahi menu wapas. */
+:root:root header .nav-right .langmenu{order:1!important}
+:root:root header .nav-right .theme-toggle{order:2!important}
+:root:root header .nav-right > .js-invite{order:3!important}
+:root:root header .nav-right .qg-dl-wrap{order:4!important}
+@media (max-width:1100px){
+  :root:root body header #mainNav.hnav.nav-open .nav-right > .js-invite{
+    order:3!important;flex:1 1 100%!important;display:block!important;
+    width:100%!important;padding:12px 9px!important;text-align:left!important}
+  :root:root body header #mainNav.hnav.nav-open .nav-right .qg-dl-wrap{
+    order:4!important;flex:0 0 auto!important;width:auto!important;
+    padding:4px 9px 8px!important}
+  :root:root body header #mainNav.hnav.nav-open .nav-right .qg-nav-cta{
+    display:inline-flex!important;width:auto!important;justify-content:center!important;
+    min-height:42px!important;padding:0 16px!important;font-size:.88rem!important;
+    border-radius:14px!important}
+  /* Tools poore menu ke upar: baqi menu chhupa, sirf Tools options */
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 > *:not(.qg-tools-dd){
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-dd{
+    display:block!important;width:100%!important;order:1!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-btn{
+    display:none!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-panel{
+    position:static!important;transform:none!important;width:100%!important;
+    max-width:none!important;box-shadow:none!important;border:0!important;
+    border-radius:0!important;padding:46px 0 0!important;background:transparent!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-panel a{
+    padding:13px 9px!important;white-space:normal!important}
+  :root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-close{
+    display:inline-flex!important;margin:0 0 8px auto!important}
+}
+/* Forced Mobile View: wahi phone setting */
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right > .js-invite{
+  order:3!important;flex:1 1 100%!important;display:block!important;
+  width:100%!important;padding:12px 9px!important;text-align:left!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right .qg-dl-wrap{
+  order:4!important;flex:0 0 auto!important;width:auto!important;padding:4px 9px 8px!important}
+html.view-mobile body header #mainNav.hnav.nav-open .nav-right .qg-nav-cta{
+  display:inline-flex!important;width:auto!important;justify-content:center!important;
+  min-height:42px!important;padding:0 16px!important;font-size:.88rem!important;border-radius:14px!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools2 > *:not(.qg-tools-dd){
+  display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-dd{
+  display:block!important;width:100%!important;order:1!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-btn{
+  display:none!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-panel{
+  position:static!important;transform:none!important;width:100%!important;
+  max-width:none!important;box-shadow:none!important;border:0!important;
+  border-radius:0!important;padding:46px 0 0!important;background:transparent!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-panel a{
+  padding:13px 9px!important;white-space:normal!important}
+html.view-mobile body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-close{
+  display:inline-flex!important;margin:0 0 8px auto!important}
+/* Close button sirf phone Tools sub-panel mein dikhe, window par nahi */
+:root:root header .qg-tools-panel .qg-tools-close{display:none!important}
+
+:root:root header .qg-tools-panel[hidden]{display:none!important}
+:root:root body header #mainNav.hnav.nav-open.qg-sub-tools2 .qg-tools-panel .qg-tools-close{
+  background:#e81123!important;background-color:#e81123!important;
+  color:#ffffff!important;border:0!important}
+:root:root body header #mainNav.qg-sub-tools2 .qg-tools-panel a{text-decoration:none!important}
+
+/* ===== .143 owner correction: logo pehle jaisa, neeche original =====
+   Header left par asal cloud logo naam ke paas lazmi dikhe (preview
+   screenshot mein gayab nazar aaya tha). Baqi header setting .142
+   wali hi hai. Header ke neeche ke options pehle jaisay hi rahenge:
+   view toggle, hero, download box, chips, supported platforms —
+   inhein chhupana/blank karna mana hai. */
+:root:root header .logo{display:inline-flex!important;align-items:center!important;gap:10px!important;opacity:1!important;visibility:visible!important}
+:root:root header .logo img{display:block!important;width:48px!important;height:48px!important;object-fit:contain!important;border-radius:14px!important;opacity:1!important;visibility:visible!important;flex:none!important}
+:root:root header .logo .brand-text{display:flex!important;flex-direction:column!important;opacity:1!important;visibility:visible!important}
+@media (max-width:1100px){:root:root header .logo img{width:42px!important;height:42px!important}}
+html.view-mobile body header .logo img{width:42px!important;height:42px!important}
+:root:root body .wrap > .view-toggle,
+:root:root body .wrap > .hero-stage,
+:root:root body .wrap > .hero-h,
+:root:root body .wrap > .hero-sub,
+:root:root body .wrap > .grab,
+:root:root body .wrap > .qg-strip{opacity:1!important;visibility:visible!important}
