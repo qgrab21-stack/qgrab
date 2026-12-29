@@ -190,7 +190,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=41">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=46">
 <style>/* ===== Professional Tools chhote cards (.105/.106, owner order) =====
    Reference jaisa card style lekin chhota: animated SVG icon,
    naam, ek line description. Poora card clickable hai, alag button nahi (.106).
@@ -381,14 +381,14 @@ html body .qm-card .qm-card-name{font-size:13px!important;font-weight:800!import
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
-      <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
-      <a class="nav-link" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
-      <a class="nav-link" href="/#faq">FAQ</a>
-      <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
-      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+      <a class="nav-link qg-history-link{% if active_page == 'history' %} on{% endif %}" href="/history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link qg-how-link" href="/#how" data-i18n="nav_how">{{ t.nav_how }}</a>
+      <a class="nav-link" href="/#faq" data-i18n="nav_faq">{{ t.nav_faq }}</a>
+      <a class="nav-link qg-contact-link" href="mailto:qgrab21@gmail.com" data-i18n="foot_contact">{{ t.foot_contact }}</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
+        <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
       </div>
     </nav>
   </div>
@@ -554,5 +554,6 @@ html[data-theme="eyecare"] body .qg-tool-frame{background:#fff8ea!important}
 {% include "_newtools.html" %}
 {% include "_backnav.html" %}
 {% include "_sheetfix.html" %}
+{% include "_historyjs.html" %}
 </body>
 </html>

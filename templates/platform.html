@@ -194,7 +194,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=46">
 </head>
 <body class="qg-subpage">
 {% include "_splash.html" %}
@@ -207,14 +207,14 @@
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
-      <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
-      <a class="nav-link" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
-      <a class="nav-link" href="/#faq">FAQ</a>
-      <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
-      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+      <a class="nav-link qg-history-link{% if active_page == 'history' %} on{% endif %}" href="/history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link qg-how-link" href="/#how" data-i18n="nav_how">{{ t.nav_how }}</a>
+      <a class="nav-link" href="/#faq" data-i18n="nav_faq">{{ t.nav_faq }}</a>
+      <a class="nav-link qg-contact-link" href="mailto:qgrab21@gmail.com" data-i18n="foot_contact">{{ t.foot_contact }}</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
+        <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
       </div>
     </nav>
   </div>
@@ -252,7 +252,12 @@
           <div>
             <h2 id="rTitle"></h2>
             <div class="meta" id="rMeta"></div>
+            <div class="rstats" id="rStats"></div>
           </div>
+        </div>
+        <div class="rdesc-wrap" id="rDescWrap">
+          <p class="rdesc clamped" id="rDesc"></p>
+          <button type="button" class="rdesc-btn" id="rDescBtn">See more</button>
         </div>
         <div class="formats" id="rFormats"></div>
         <div id="dlStatus" role="status"></div>
@@ -517,84 +522,13 @@ form.addEventListener('submit', async (e) => {
     const img = document.getElementById('rThumb');
     if (data.thumbnail) { img.src = data.thumbnail; img.style.display = 'block'; }
     else img.style.display = 'none';
-    const box = document.getElementById('rFormats');
-    box.innerHTML = '';
-    const dlUrl = (fid) => '/download?url=' + encodeURIComponent(url) + '&format_id=' + encodeURIComponent(fid);
-    function heading(txt){
-      const h = document.createElement('div');
-      h.className = 'fgroup'; h.textContent = txt;
-      box.appendChild(h);
-    }
-    function fmtRow(label, detail, href, size){
-      const row = document.createElement('div');
-      row.className = 'fmt';
-      const left = document.createElement('div');
-      const q = document.createElement('span'); q.className = 'q'; q.textContent = label;
-      const d = document.createElement('span'); d.className = 'd';
-      d.textContent = ' ' + detail;
-      left.append(q, d);
-      const a = document.createElement('a');
-      a.textContent = I18N.dl;
-      a.href = href;
-      if (size) a.dataset.size = size;
-      row.append(left, a);
-      box.appendChild(row);
-    }
-    const detail = (f) => f.ext.toUpperCase() + ' · ' + kindText(f) + (f.size_h ? ' · ' + f.size_h : '');
-    const vids = data.formats.filter(f => f.kind !== 'audio');
-    const auds = data.formats.filter(f => f.kind === 'audio');
-    const hasCaps = data.captions && data.captions.length;
-    if (!vids.length && !auds.length && !data.mp3 && !hasCaps) throw new Error(I18N.err_formats);
-    if (vids.length) {
-      heading(I18N.group_video);
-      for (const f of vids) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
-    }
-    if (data.mp3 || auds.length) {
-      heading(I18N.group_mp3);
-      if (data.mp3) fmtRow(I18N.mp3, I18N.kind_a + (data.mp3_size_h ? ' · ' + data.mp3_size_h : ''), dlUrl('mp3'), data.mp3_size);
-      for (const f of auds) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
-    }
-    if (hasCaps) {
-      heading(I18N.group_caps);
-      const row = document.createElement('div');
-      row.className = 'fmt capsrow';
-      const sel = document.createElement('select');
-      sel.setAttribute('aria-label', I18N.cap_lang);
-      for (const c of data.captions) {
-        const o = document.createElement('option');
-        o.value = c.code;
-        o.textContent = c.name + ' (' + c.code + ')';
-        sel.appendChild(o);
-      }
-      const a1 = document.createElement('a'); a1.textContent = '⬇ ' + I18N.subs;
-      const a2 = document.createElement('a'); a2.textContent = '⬇ ' + I18N.transcript;
-      const upd = () => {
-        a1.href = dlUrl('subs:' + sel.value);
-        a2.href = dlUrl('transcript:' + sel.value);
-      };
-      sel.addEventListener('change', upd);
-      upd();
-      row.append(sel, a1, a2);
-      box.appendChild(row);
-    }
-    /* Script + Prompts shortcut: sends the visitor to the tool on
-       the homepage with this link pre-filled — generation starts
-       only when they press that section's own Generate button. */
-    const spRow = document.createElement('div');
-    spRow.className = 'fmt sp-row';
-    const spB = document.createElement('button');
-    spB.type = 'button';
-    spB.className = 'sp-result-btn';
-    spB.textContent = I18N.sp_btn_result;
-    spB.addEventListener('click', () => {
+    window.qgRenderResult(data, url, I18N, () => {
       try {
         sessionStorage.setItem('qgrab_sp_prefill', url);
         sessionStorage.setItem('qgrab_sp_auto', '1');
       } catch (e) {}
       window.location.href = '/#script-prompt';
     });
-    spRow.appendChild(spB);
-    box.appendChild(spRow);
     result.style.display = 'block';
     result.scrollIntoView({behavior:'smooth', block:'nearest'});
   } catch (err) {
@@ -606,6 +540,7 @@ form.addEventListener('submit', async (e) => {
 });
 </script>
 {% endif %}
+{% include "_resultjs.html" %}
 {% include "_appupdatejs.html" %}
 {% include "_asstfallback.html" %}
 {% include "_assistantjs.html" %}

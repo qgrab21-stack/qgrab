@@ -547,7 +547,7 @@ if(qgm)qgm.setAttribute('content','width=1100');}}catch(e){}
     html:not(.view-mobile) .sub{max-width:760px}
   }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=41">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=46">
 <link rel="prefetch" href="/all-tools" as="document">
 <script type="speculationrules">{"prerender":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}],"prefetch":[{"urls":["/all-tools","/download-history","/telegram-proxies"],"eagerness":"moderate"}]}</script>
 <style>
@@ -591,14 +591,14 @@ html body .qm-card .qm-card-name{font-size:13px!important;font-weight:800!import
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
-      <a class="nav-link on" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
-      <a class="nav-link" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link qg-history-link{% if active_page == 'history' %} on{% endif %}" href="/history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link qg-how-link" href="/#how" data-i18n="nav_how">{{ t.nav_how }}</a>
       <a class="nav-link" href="#faq" data-i18n="nav_faq">{{ t.nav_faq }}</a>
-      <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
-      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+      <a class="nav-link qg-contact-link" href="mailto:qgrab21@gmail.com" data-i18n="foot_contact">{{ t.foot_contact }}</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
+        <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
         <span class="qg-dl-wrap">
           <a class="qg-nav-cta" id="qgAppDownloadBtn" href="#install" title="Download QGrab app" aria-haspopup="menu" aria-expanded="false" aria-controls="qgDownloadMenu">⬇ <span data-i18n="dl_app">{{ t.dl_app }}</span><span class="qg-dl-arrow" aria-hidden="true">▾</span></a>
           <span class="qg-dl-menu" id="qgDownloadMenu" role="menu" aria-label="Choose download">
@@ -656,7 +656,12 @@ html body .qm-card .qm-card-name{font-size:13px!important;font-weight:800!import
           <div>
             <h2 id="rTitle"></h2>
             <div class="meta" id="rMeta"></div>
+            <div class="rstats" id="rStats"></div>
           </div>
+        </div>
+        <div class="rdesc-wrap" id="rDescWrap">
+          <p class="rdesc clamped" id="rDesc"></p>
+          <button type="button" class="rdesc-btn" id="rDescBtn">See more</button>
         </div>
         <div class="formats" id="rFormats"></div>
         <div id="dlStatus" role="status"></div>
@@ -1118,80 +1123,9 @@ form.addEventListener('submit', async (e) => {
     const img = document.getElementById('rThumb');
     if (data.thumbnail) { img.src = data.thumbnail; img.style.display = 'block'; }
     else img.style.display = 'none';
-    const box = document.getElementById('rFormats');
-    box.innerHTML = '';
-    const dlUrl = (fid) => '/download?url=' + encodeURIComponent(url) + '&format_id=' + encodeURIComponent(fid);
-    function heading(txt){
-      const h = document.createElement('div');
-      h.className = 'fgroup'; h.textContent = txt;
-      box.appendChild(h);
-    }
-    function fmtRow(label, detail, href, size){
-      const row = document.createElement('div');
-      row.className = 'fmt';
-      const left = document.createElement('div');
-      const q = document.createElement('span'); q.className = 'q'; q.textContent = label;
-      const d = document.createElement('span'); d.className = 'd';
-      d.textContent = ' ' + detail;
-      left.append(q, d);
-      const a = document.createElement('a');
-      a.textContent = I18N.dl;
-      a.href = href;
-      if (size) a.dataset.size = size;
-      row.append(left, a);
-      box.appendChild(row);
-    }
-    const detail = (f) => f.ext.toUpperCase() + ' · ' + kindText(f) + (f.size_h ? ' · ' + f.size_h : '');
-    const vids = data.formats.filter(f => f.kind !== 'audio');
-    const auds = data.formats.filter(f => f.kind === 'audio');
-    const hasCaps = data.captions && data.captions.length;
-    if (!vids.length && !auds.length && !data.mp3 && !hasCaps) throw new Error(I18N.err_formats);
-    if (vids.length) {
-      heading(I18N.group_video);
-      for (const f of vids) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
-    }
-    if (data.mp3 || auds.length) {
-      heading(I18N.group_mp3);
-      if (data.mp3) fmtRow(I18N.mp3, I18N.kind_a + (data.mp3_size_h ? ' · ' + data.mp3_size_h : ''), dlUrl('mp3'), data.mp3_size);
-      for (const f of auds) fmtRow(f.label, detail(f), dlUrl(f.id), f.size);
-    }
-    if (hasCaps) {
-      heading(I18N.group_caps);
-      const row = document.createElement('div');
-      row.className = 'fmt capsrow';
-      const sel = document.createElement('select');
-      sel.setAttribute('aria-label', I18N.cap_lang);
-      for (const c of data.captions) {
-        const o = document.createElement('option');
-        o.value = c.code;
-        o.textContent = c.name + ' (' + c.code + ')';
-        sel.appendChild(o);
-      }
-      const a1 = document.createElement('a'); a1.textContent = '⬇ ' + I18N.subs;
-      const a2 = document.createElement('a'); a2.textContent = '⬇ ' + I18N.transcript;
-      const upd = () => {
-        a1.href = dlUrl('subs:' + sel.value);
-        a2.href = dlUrl('transcript:' + sel.value);
-      };
-      sel.addEventListener('change', upd);
-      upd();
-      row.append(sel, a1, a2);
-      box.appendChild(row);
-    }
-    /* Script + Prompts shortcut: scrolls to the tool section below
-       and pre-fills its input — generation starts only when the
-       visitor presses that section's own Generate button. */
-    const spRow = document.createElement('div');
-    spRow.className = 'fmt sp-row';
-    const spB = document.createElement('button');
-    spB.type = 'button';
-    spB.className = 'sp-result-btn';
-    spB.textContent = I18N.sp_btn_result;
-    spB.addEventListener('click', () => {
+    window.qgRenderResult(data, url, I18N, () => {
       if (window.qgrabSpPrefill) window.qgrabSpPrefill(url, true);
     });
-    spRow.appendChild(spB);
-    box.appendChild(spRow);
     result.style.display = 'block';
     result.scrollIntoView({behavior:'smooth', block:'nearest'});
   } catch (err) {
@@ -2016,6 +1950,7 @@ form.addEventListener('submit', async (e) => {
   });
 })();
 </script>
+{% include "_resultjs.html" %}
 {% include "_spjs.html" %}
 {% include "_appupdatejs.html" %}
 {% include "_asstfallback.html" %}
@@ -2551,7 +2486,8 @@ img.src=URL.createObjectURL(f);};
 else if(tool==='voiceRec'){
 ws.innerHTML='<strong style="font-size:15px;">🎙 Voiceover Recorder</strong><p style="font-size:12.5px;color:#94a3b8;">Record a voiceover with your microphone and download it instantly.</p>'
 +'<div id="qmRecBar" style="display:flex;align-items:center;gap:10px;background:#f8fafc;border-radius:999px;padding:8px 14px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.18);"><span id="qmRecDot" style="width:9px;height:9px;border-radius:50%;background:#cbd5e1;flex:none;"></span><span id="qmRecTime" style="font-size:14px;font-weight:700;color:#334155;min-width:44px;font-variant-numeric:tabular-nums;">0:00</span><canvas id="qmRecWave" width="520" height="36" style="flex:1;min-width:0;height:36px;"></canvas></div>'
-+'<div class="qm-row"><button type="button" class="qm-btn" id="qmRecStart">🔴 Start Recording</button><button type="button" class="qm-btn-sec" id="qmRecPause" style="display:none;">⏸ Pause</button><button type="button" class="qm-btn-sec" id="qmRecStop" style="display:none;">⏹ Stop &amp; Save</button><span id="qmRecStatus" style="font-size:12.5px;color:#94a3b8;">Ready</span></div><audio id="qmRecPlayer" controls style="width:100%;display:none;"></audio>';
++'<div class="qm-row"><button type="button" class="qm-btn" id="qmRecStart">🔴 Start Recording</button><button type="button" class="qm-btn-sec" id="qmRecPause" style="display:none;">⏸ Pause</button><button type="button" class="qm-btn-sec" id="qmRecStop" style="display:none;">⏹ Stop &amp; Save</button><span id="qmRecStatus" style="font-size:12.5px;color:#94a3b8;">Ready</span></div>'
++'<div id="qmRecListHead" style="font-size:13.5px;font-weight:800;margin:14px 0 8px;">🎧 My Recordings (0)</div><div id="qmRecList"></div><p style="font-size:11.5px;color:#94a3b8;margin:8px 0 0;">Recordings are saved inside QGrab on this device, so you can play or download them again anytime.</p>';
 var mr=null,chunks=[],recElapsed=0,recSince=0,recTick=null,recCtx=null,recAn=null,recRaf=null,recBars=[],recLastBar=0;
 function recFmt(sec){sec=Math.floor(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
 function recNow(){return recElapsed+(recSince?(Date.now()-recSince)/1000:0);}
@@ -2565,16 +2501,57 @@ for(var j=0;j<total;j++){var b=j<bars.length?bars[j]:0;var bh=b<=0?2:Math.max(3,
 if(mr&&(mr.state==='recording'||mr.state==='paused'))recRaf=requestAnimationFrame(recDraw);}
 function recStopFx(){if(recTick){clearInterval(recTick);recTick=null;}if(recRaf){cancelAnimationFrame(recRaf);recRaf=null;}if(recCtx){try{recCtx.close();}catch(e){}recCtx=null;recAn=null;}var dot=document.getElementById('qmRecDot');if(dot)dot.style.background='#cbd5e1';}
 recDraw();
+var recItems=[],recAudio=new Audio(),recPlayingId=null,recFinalDur=0;
+function recDb(){return new Promise(function(res,rej){try{var rq=indexedDB.open('qgrab-voice',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('recs',{keyPath:'id'});};rq.onsuccess=function(){res(rq.result);};rq.onerror=function(){rej(rq.error);};}catch(e){rej(e);}});}
+function recDbAll(){return recDb().then(function(db){return new Promise(function(res,rej){var rq=db.transaction('recs').objectStore('recs').getAll();rq.onsuccess=function(){res(rq.result||[]);};rq.onerror=function(){rej(rq.error);};});});}
+function recDbPut(it){return recDb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('recs','readwrite');tx.objectStore('recs').put({id:it.id,name:it.name,dur:it.dur,created:it.created,order:it.order,blob:it.blob});tx.oncomplete=res;tx.onerror=function(){rej(tx.error);};});}).catch(function(){});}
+function recUrl(it){if(!it.url)it.url=URL.createObjectURL(it.blob);return it.url;}
+function recRender(){var head=document.getElementById('qmRecListHead'),box=document.getElementById('qmRecList');if(!head||!box)return;
+head.textContent='🎧 My Recordings ('+recItems.length+')';box.innerHTML='';
+if(!recItems.length){box.innerHTML='<p style="font-size:12.5px;color:#94a3b8;margin:0;">No recordings yet. Press Start Recording, then Stop &amp; Save.</p>';return;}
+recItems.forEach(function(it,i){var row=document.createElement('div');
+row.style.cssText='display:flex;align-items:center;gap:8px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.35);border-radius:14px;padding:8px 10px;margin:0 0 8px;';
+var sn=document.createElement('span');sn.textContent=(i+1)+'.';sn.title='S/N '+(i+1);sn.style.cssText='font-weight:800;font-size:13px;min-width:26px;text-align:center;flex:none;';
+var play=document.createElement('button');play.type='button';play.textContent=(recPlayingId===it.id&&!recAudio.paused)?'⏸':'▶';play.title='Play / Pause';play.setAttribute('aria-label','Play recording '+(i+1));
+play.style.cssText='width:38px;height:38px;border:0;border-radius:50%;flex:none;cursor:pointer;color:#fff;font-size:15px;background:linear-gradient(135deg,#6366f1,#ec4899);';
+play.onclick=function(){if(recPlayingId===it.id&&!recAudio.paused){recAudio.pause();}else{if(recPlayingId!==it.id){recAudio.src=recUrl(it);recPlayingId=it.id;}recAudio.play();}setTimeout(recRender,60);};
+var info=document.createElement('div');info.style.cssText='flex:1;min-width:0;';
+var nm=document.createElement('div');nm.textContent=it.name;nm.style.cssText='font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+var sub=document.createElement('div');sub.textContent=recFmt(it.dur||0)+' • '+new Date(it.created).toLocaleString();sub.style.cssText='font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+info.appendChild(nm);info.appendChild(sub);
+var grip=document.createElement('button');grip.type='button';grip.title='Drag to move up or down';grip.setAttribute('aria-label','Drag recording '+(i+1)+' up or down');
+grip.innerHTML='<span style="display:block;width:18px;height:3px;border-radius:99px;background:currentColor;margin:4px auto;"></span><span style="display:block;width:18px;height:3px;border-radius:99px;background:currentColor;margin:4px auto;"></span>';
+grip.style.cssText='width:34px;height:38px;border:0;flex:none;cursor:grab;background:transparent;color:#94a3b8;padding:0;touch-action:none;';
+grip.onpointerdown=function(e){e.preventDefault();var startY=e.clientY,rowH=row.offsetHeight+8,dy=0;
+row.style.position='relative';row.style.zIndex='5';row.style.boxShadow='0 10px 24px rgba(0,0,0,.28)';grip.style.cursor='grabbing';
+try{grip.setPointerCapture(e.pointerId);}catch(err){}
+function mv(ev){dy=ev.clientY-startY;row.style.transform='translateY('+dy+'px)';}
+function done(){grip.removeEventListener('pointermove',mv);row.style.transform='';row.style.zIndex='';row.style.boxShadow='';grip.style.cursor='grab';
+var steps=Math.round(dy/rowH);if(steps)recMoveTo(i,i+steps);}
+grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',done,{once:true});grip.addEventListener('pointercancel',done,{once:true});};
+grip.onkeydown=function(e){if(e.key==='ArrowUp'){e.preventDefault();recMove(i,-1);}else if(e.key==='ArrowDown'){e.preventDefault();recMove(i,1);}};
+var dl=document.createElement('button');dl.type='button';dl.title='Download';dl.setAttribute('aria-label','Download recording '+(i+1));
+dl.innerHTML='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5v11" stroke="#e81123" stroke-width="2.7" stroke-linecap="round"/><path d="M6.3 9.2 12 15l5.7-5.8" stroke="#e81123" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 20.5h17" stroke="#e81123" stroke-width="2.7" stroke-linecap="round"/></svg>';
+dl.style.cssText='width:38px;height:38px;border:0;flex:none;cursor:pointer;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;';
+dl.onclick=function(){var a=document.createElement('a');a.href=recUrl(it);a.download=it.name;a.click();};
+row.appendChild(sn);row.appendChild(play);row.appendChild(info);row.appendChild(grip);row.appendChild(dl);box.appendChild(row);});}
+function recMove(i,d){recMoveTo(i,i+d);}
+function recMoveTo(i,j){j=Math.max(0,Math.min(recItems.length-1,j));if(j===i)return;var t=recItems.splice(i,1)[0];recItems.splice(j,0,t);recItems.forEach(function(it,k){it.order=k;recDbPut(it);});recRender();}
+recAudio.onended=function(){recPlayingId=null;recRender();};
+recAudio.onpause=function(){recRender();};
+recDbAll().then(function(items){recItems=items.sort(function(a,b){return (a.order||0)-(b.order||0);});recRender();}).catch(function(){recRender();});
 document.getElementById('qmRecStart').onclick=async function(){var st=document.getElementById('qmRecStatus');try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){st.textContent='Microphone is not supported in this browser. Please open QGrab in Chrome.';return;}st.textContent='Waiting for microphone permission...';var stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];recElapsed=0;recBars=[];recShowTime();
 try{recCtx=new (window.AudioContext||window.webkitAudioContext)();if(recCtx.resume)recCtx.resume();recAn=recCtx.createAnalyser();recAn.fftSize=512;recCtx.createMediaStreamSource(stream).connect(recAn);}catch(e){recAn=null;}
 mr.ondataavailable=function(e){chunks.push(e.data);};
-mr.onstop=function(){var blob=new Blob(chunks,{type:(mr.mimeType||'audio/webm')});var url=URL.createObjectURL(blob);var pl=document.getElementById('qmRecPlayer');pl.src=url;pl.style.display='block';
-var a=document.createElement('a');a.href=url;a.download='QGrab-Voiceover.webm';a.click();stream.getTracks().forEach(function(t){t.stop();});};
+mr.onstop=function(){var type=(mr.mimeType||'audio/webm');var blob=new Blob(chunks,{type:type});var ext=type.indexOf('mp4')>-1?'m4a':(type.indexOf('ogg')>-1?'ogg':'webm');
+var d=new Date(),pad=function(n){return String(n).padStart(2,'0');};
+var it={id:Date.now(),name:'QGrab-Voiceover-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'.'+ext,dur:recFinalDur,created:Date.now(),order:recItems.length,blob:blob};
+recItems.push(it);recDbPut(it);recRender();stream.getTracks().forEach(function(t){t.stop();});};
 mr.start();recSince=Date.now();recTick=setInterval(recShowTime,250);recShowTime();document.getElementById('qmRecDot').style.background='#e81123';recDraw();
 document.getElementById('qmRecStart').style.display='none';var pb=document.getElementById('qmRecPause');pb.style.display='inline-block';pb.textContent='⏸ Pause';document.getElementById('qmRecStop').style.display='inline-block';document.getElementById('qmRecStatus').textContent='Recording...';
 }catch(e){st.textContent='Microphone blocked. Tap the lock icon in the address bar, allow Microphone, then press Start Recording again.';}};
 document.getElementById('qmRecPause').onclick=function(){if(!mr)return;var pb=document.getElementById('qmRecPause');if(mr.state==='recording'){mr.pause();recElapsed=recNow();recSince=0;recShowTime();document.getElementById('qmRecDot').style.background='#f59e0b';pb.textContent='▶ Continue';document.getElementById('qmRecStop').textContent='💾 Save';document.getElementById('qmRecStatus').textContent='Paused — Continue or Save';}else if(mr.state==='paused'){mr.resume();recSince=Date.now();document.getElementById('qmRecDot').style.background='#e81123';pb.textContent='⏸ Pause';document.getElementById('qmRecStop').textContent='⏹ Stop & Save';document.getElementById('qmRecStatus').textContent='Recording...';recDraw();}};
-document.getElementById('qmRecStop').onclick=function(){recElapsed=recNow();recSince=0;recShowTime();if(mr)mr.stop();recStopFx();document.getElementById('qmRecStart').style.display='inline-block';document.getElementById('qmRecPause').style.display='none';document.getElementById('qmRecStop').style.display='none';document.getElementById('qmRecStatus').textContent='Saved in your Downloads folder as QGrab-Voiceover.webm';};
+document.getElementById('qmRecStop').onclick=function(){recElapsed=recNow();recFinalDur=recElapsed;recSince=0;recShowTime();if(mr)mr.stop();recStopFx();document.getElementById('qmRecStart').style.display='inline-block';document.getElementById('qmRecPause').style.display='none';document.getElementById('qmRecStop').style.display='none';document.getElementById('qmRecStatus').textContent='Saved in My Recordings below — play or download anytime.';};
 }
 else if(tool==='storyboard'){
 ws.innerHTML='<strong style="font-size:15px;">🎬 AI Storyboard &amp; Hook Generator</strong><div class="qm-row"><input type="text" id="qmBoardTopic" placeholder="Enter your video idea (e.g. Mobile Battery Trick)" class="qm-input"><select id="qmBoardLang" class="qm-select"><option value="en">English</option><option value="ur">Urdu / Hindi</option></select><button type="button" class="qm-btn" id="qmBoardBtn">Generate</button></div><div id="qmBoardOut" class="qm-out-box" style="display:none;"></div>';

@@ -48,7 +48,7 @@
   function dedupe(arr) {
     var seen = {}, out = [];
     (arr || []).forEach(function (it) {
-      if (!it || !it.url) return;
+      if (!it || (!it.url && !it.filename)) return;
       var k = itemKey(it);
       if (seen[k]) return;
       seen[k] = 1;
@@ -326,19 +326,36 @@
     return wrap;
   }
 
+  function kindOf(name, hint) {
+    if (hint) return hint;
+    var ext = String(name || '').split('.').pop().toLowerCase();
+    if (['mp4','webm','mkv','mov','avi'].indexOf(ext) >= 0) return 'Video';
+    if (['mp3','m4a','wav','ogg','opus','aac','flac'].indexOf(ext) >= 0) return 'Audio';
+    if (['jpg','jpeg','png','gif','webp','svg'].indexOf(ext) >= 0) return 'Image';
+    if (['srt','vtt'].indexOf(ext) >= 0) return 'Subtitles';
+    if (ext === 'pdf') return 'PDF';
+    if (['txt','md','doc','docx'].indexOf(ext) >= 0) return 'Document';
+    if (['zip','rar'].indexOf(ext) >= 0) return 'Archive';
+    return 'File';
+  }
   function record(item) {
-    if (!item || !item.url) return;
-    var key = itemKey(item);
+    if (!item || (!item.url && !item.filename)) return;
+    var isFile = !item.url;
+    var key = isFile ? 'file:' + item.filename + ':' + Date.now()
+                     : itemKey(item);
     var arr = load().filter(function (it) {
       return itemKey(it) !== key;
     });
     arr.unshift({
-      url: String(item.url),
-      title: String(item.title || ''),
+      url: String(item.url || ''),
+      filename: String(item.filename || ''),
+      kind: kindOf(item.filename || item.format, item.kind),
+      title: String(item.title || item.filename || ''),
       thumb: String(item.thumb || ''),
-      platform: String(item.platform || 'other'),
+      platform: String(item.platform || (isFile ? 'QGrab Tool' : 'other')),
       format: String(item.format || ''),
       format_id: String(item.format_id || ''),
+      file_id: String(item.file_id || ''),
       ts: Date.now()
     });
     save(arr);
@@ -357,6 +374,130 @@
       return d.toLocaleDateString() + ' ' +
         d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } catch (e) { return ''; }
+  }
+
+
+  /* .140 owner correction: har History row par play LEFT aur
+     download RIGHT. Tool downloads ka blob isi device par
+     IndexedDB mein save hota hai taake History se dobara play
+     aur download ho sake (sirf "Saved" likha na rahe). Voice
+     recordings purani qgrab-voice store se naam se milti hain. */
+  var histAudio = null, histPlayingKey = '';
+  function histDb(name, store) {
+    return new Promise(function (res, rej) {
+      try {
+        var rq = indexedDB.open(name, 1);
+        rq.onupgradeneeded = function () {
+          if (!rq.result.objectStoreNames.contains(store))
+            rq.result.createObjectStore(store, {keyPath: 'id'});
+        };
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = function () { rej(rq.error); };
+      } catch (e) { rej(e); }
+    });
+  }
+  function histFilePut(id, name, blob) {
+    return histDb('qgrab-history', 'files').then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').put(
+          {id: id, name: name, blob: blob, created: Date.now()});
+        tx.oncomplete = res; tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function histFileGet(it) {
+    var byId = it.file_id ? histDb('qgrab-history', 'files').then(
+      function (db) {
+        return new Promise(function (res) {
+          var rq = db.transaction('files').objectStore('files')
+                     .get(it.file_id);
+          rq.onsuccess = function () {
+            res(rq.result && rq.result.blob ? rq.result : null);
+          };
+          rq.onerror = function () { res(null); };
+        });
+      }).catch(function () { return null; })
+      : Promise.resolve(null);
+    return byId.then(function (found) {
+      if (found) return found;
+      /* Voice recording: My Recordings wali store se naam match */
+      return histDb('qgrab-voice', 'recs').then(function (db) {
+        return new Promise(function (res) {
+          var rq = db.transaction('recs').objectStore('recs').getAll();
+          rq.onsuccess = function () {
+            var hit = (rq.result || []).filter(function (r) {
+              return r.name === (it.filename || it.title);
+            })[0];
+            res(hit && hit.blob ? {name: hit.name, blob: hit.blob} : null);
+          };
+          rq.onerror = function () { res(null); };
+        });
+      }).catch(function () { return null; });
+    });
+  }
+  var DL_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<path d="M12 2.5v11" stroke="#fff" stroke-width="2.7" stroke-linecap="round"/>' +
+    '<path d="M6.3 9.2 12 15l5.7-5.8" stroke="#fff" stroke-width="2.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M3.5 20.5h17" stroke="#fff" stroke-width="2.7" stroke-linecap="round"/></svg>';
+  function histPlay(it, row, btn) {
+    if (it.url) {
+      var m = String(it.url).match(
+        /(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/);
+      if (m) {
+        var old = row.querySelector('.hist-player');
+        if (old) { old.remove(); btn.textContent = '▶'; return; }
+        var box = document.createElement('div');
+        box.className = 'hist-player';
+        var fr = document.createElement('iframe');
+        fr.src = 'https://www.youtube.com/embed/' + m[1] +
+                 '?autoplay=1&rel=0';
+        fr.allow = 'autoplay; encrypted-media; picture-in-picture';
+        fr.allowFullscreen = true;
+        fr.title = it.title || 'Video player';
+        box.appendChild(fr);
+        row.appendChild(box);
+        btn.textContent = '⏸';
+        return;
+      }
+      window.open(it.url, '_blank', 'noopener');
+      return;
+    }
+    histFileGet(it).then(function (found) {
+      if (!found) {
+        alert('This file is saved in your Downloads folder.');
+        return;
+      }
+      var url = URL.createObjectURL(found.blob);
+      var type = found.blob.type || '';
+      if (type.indexOf('audio') === 0 ||
+          /\.(mp3|m4a|wav|ogg|opus|aac|flac|webm)$/i.test(found.name || '')) {
+        var key = it.file_id || found.name;
+        if (histAudio && histPlayingKey === key && !histAudio.paused) {
+          histAudio.pause(); btn.textContent = '▶'; return;
+        }
+        if (!histAudio) histAudio = new Audio();
+        histAudio.src = url; histPlayingKey = key;
+        histAudio.onended = function () { btn.textContent = '▶'; };
+        histAudio.play();
+        btn.textContent = '⏸';
+      } else {
+        window.open(url, '_blank', 'noopener');
+      }
+    });
+  }
+  function histDownloadFile(it) {
+    histFileGet(it).then(function (found) {
+      if (!found) {
+        alert('This file is saved in your Downloads folder.');
+        return;
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(found.blob);
+      a.download = found.name || it.filename || 'QGrab download';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
   }
 
   function render() {
@@ -386,6 +527,17 @@
     arr.forEach(function (it) {
       var row = document.createElement('div');
       row.className = 'hist-item';
+      var play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'hist-play';
+      play.textContent = '▶';
+      play.title = 'Play';
+      play.setAttribute('aria-label',
+        'Play ' + (it.title || it.filename || 'download'));
+      play.addEventListener('click', function () {
+        histPlay(it, row, play);
+      });
+      row.appendChild(play);
       if (it.thumb && it.thumb.indexOf('data:') !== 0) {
         var img = document.createElement('img');
         img.className = 'hist-thumb';
@@ -397,7 +549,7 @@
       } else {
         var ph = document.createElement('div');
         ph.className = 'hist-ph';
-        ph.textContent = (it.platform || 'QGrab').toUpperCase();
+        ph.textContent = (it.kind || it.platform || 'QGrab').toUpperCase();
         row.appendChild(ph);
       }
       var body = document.createElement('div');
@@ -408,6 +560,7 @@
       var meta = document.createElement('div');
       meta.className = 'hist-meta';
       var bits = [];
+      if (it.kind) bits.push(it.kind);
       if (it.platform) bits.push(it.platform);
       if (it.format) bits.push(it.format);
       bits.push(fmtDate(it.ts));
@@ -419,9 +572,25 @@
         row.classList.add('hist-item-active');
       }
       row.appendChild(body);
+      if (!it.url) {
+        var dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'hist-again hist-dl';
+        dlBtn.innerHTML = DL_ICON + '<span>Download</span>';
+        dlBtn.title = 'Download again';
+        dlBtn.setAttribute('aria-label',
+          'Download ' + (it.filename || it.title || 'file') + ' again');
+        dlBtn.addEventListener('click', function () {
+          histDownloadFile(it);
+        });
+        row.appendChild(dlBtn);
+        list.appendChild(row);
+        return;
+      }
       var again = document.createElement('a');
-      again.className = 'hist-again';
-      again.textContent = 'Download Again';
+      again.className = 'hist-again hist-dl';
+      again.innerHTML = DL_ICON + '<span>Download</span>';
+      again.title = 'Download again';
       again.dataset.title = it.title || '';
       again.dataset.thumb = it.thumb || '';
       again.dataset.platform = it.platform || '';
@@ -459,6 +628,71 @@
       }).length;
     }
   };
+
+
+  /* .139 owner order: History har kisam ki ho — voice, video ya
+     koi bhi download wali cheez yahan aaye. Har tool ka download
+     ek <a download> click hota hai (blob/data/server file), is
+     liye ek global capture sab tools ko cover karta hai: Voiceover
+     Recorder, thumbnails, subtitles, audio, images, PDFs, sab. */
+  function captureDownload(a) {
+    try {
+      if (!a || a.__qgHistSeen) return;
+      var href = a.getAttribute('href') || '';
+      var dl = a.getAttribute('download');
+      var isBlob = href.indexOf('blob:') === 0 ||
+                   href.indexOf('data:') === 0;
+      var isServerFile = /\/download(\?|$)|\/api\/[^?]*download/.test(href);
+      if (dl === null && !isBlob && !isServerFile) return;
+      if (a.classList && a.classList.contains('hist-again')) return;
+      var name = (dl || '').trim();
+      if (!name && isServerFile) return; /* video rows apna record karte hain */
+      if (!name) name = 'QGrab download';
+      /* Video download ka blob bhi yahan aata hai — wo row pehle
+         hi ban chuki hoti hai, doosri row mat banao. */
+      var base = name.replace(/\.[a-z0-9]+$/i, '').toLowerCase();
+      var dup = load().some(function (it) {
+        return it.url && Date.now() - (it.ts || 0) < 5 * 60 * 1000 &&
+          String(it.title || '').toLowerCase().indexOf(base.slice(0, 24)) >= 0;
+      });
+      if (dup) return;
+      a.__qgHistSeen = 1;
+      var voice = /voiceover|voice/i.test(name);
+      var recItem = {filename: name, title: name,
+              kind: voice ? 'Voice' : kindOf(name),
+              platform: voice ? 'Voiceover Recorder' : 'QGrab Tool',
+              format: (name.split('.').pop() || '').toUpperCase()};
+      if (isBlob && window.fetch && window.indexedDB) {
+        /* Blob isi device par save: History se play/download dobara.
+           Bari file (80MB+) sirf naam se record hogi. */
+        fetch(href).then(function (r) { return r.blob(); })
+          .then(function (blob) {
+            if (!blob || blob.size > 80 * 1024 * 1024) {
+              record(recItem); return;
+            }
+            var fid = 'f' + Date.now() + '-' +
+              Math.random().toString(36).slice(2, 8);
+            return histFilePut(fid, name, blob).then(function () {
+              recItem.file_id = fid; record(recItem);
+            });
+          }).catch(function () { record(recItem); });
+      } else {
+        record(recItem);
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a') : null;
+    if (a) captureDownload(a);
+  }, true);
+  if (window.HTMLAnchorElement && !HTMLAnchorElement.prototype.__qgHist) {
+    var origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      captureDownload(this);
+      return origClick.apply(this, arguments);
+    };
+    HTMLAnchorElement.prototype.__qgHist = 1;
+  }
 
   window.addEventListener('storage', function (e) {
     if (e.key === ACTIVE_KEY || e.key === ACTIVES_KEY || e.key === KEY) render();

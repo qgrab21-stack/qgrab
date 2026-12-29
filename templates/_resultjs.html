@@ -1,0 +1,210 @@
+<script>
+/* QGrab download result (.137, owner order 2026-12-29): apna
+   version, reference style se seekha — Video / Audio / Subtitles
+   tabs count ke saath, har row par size, description See more se
+   poori khulti hai, stats chips (duration/views/likes/comments).
+   Homepage + platform pages dono yehi renderer use karte hain. */
+window.qgRenderResult = function (data, url, I18N, spCallback) {
+  var box = document.getElementById('rFormats');
+  box.innerHTML = '';
+  var dlUrl = function (fid) {
+    return '/download?url=' + encodeURIComponent(url) +
+      '&format_id=' + encodeURIComponent(fid);
+  };
+  function kindText(f) {
+    if (f.kind === 'video+audio') return I18N.kind_va;
+    if (f.kind === 'video') return I18N.kind_v;
+    return I18N.kind_a;
+  }
+  function compact(n) {
+    n = Number(n);
+    if (!isFinite(n) || n <= 0) return null;
+    if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(Math.round(n));
+  }
+  var stats = document.getElementById('rStats');
+  if (stats) {
+    stats.innerHTML = '';
+    var chips = [];
+    if (data.duration_h) chips.push('\u23F1 ' + data.duration_h);
+    if (compact(data.view_count)) chips.push('\uD83D\uDC41 ' + compact(data.view_count));
+    if (compact(data.like_count)) chips.push('\u2764 ' + compact(data.like_count));
+    if (compact(data.comment_count)) chips.push('\uD83D\uDCAC ' + compact(data.comment_count));
+    chips.forEach(function (c) {
+      var s = document.createElement('span');
+      s.className = 'rstat'; s.textContent = c;
+      stats.appendChild(s);
+    });
+    stats.style.display = chips.length ? 'flex' : 'none';
+  }
+  var dw = document.getElementById('rDescWrap');
+  if (dw) {
+    var desc = (data.description || '').trim();
+    var dp = document.getElementById('rDesc');
+    var db = document.getElementById('rDescBtn');
+    if (desc) {
+      dp.textContent = desc;
+      dp.classList.add('clamped');
+      db.textContent = 'See more';
+      db.style.display = desc.length > 220 ? 'inline-block' : 'none';
+      if (desc.length <= 220) dp.classList.remove('clamped');
+      db.onclick = function () {
+        var open = dp.classList.toggle('clamped') === false;
+        db.textContent = open ? 'See less' : 'See more';
+      };
+      dw.style.display = 'block';
+    } else {
+      dw.style.display = 'none';
+    }
+  }
+  var vids = (data.formats || []).filter(function (f) { return f.kind !== 'audio'; });
+  var auds = (data.formats || []).filter(function (f) { return f.kind === 'audio'; });
+  var caps = data.captions || [];
+  var audioCount = auds.length + (data.mp3 ? 1 : 0);
+  if (!vids.length && !audioCount && !caps.length) {
+    throw new Error(I18N.err_formats);
+  }
+  var DL_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/>' +
+    '<path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/></svg>';
+  function fmtRow(parent, label, detail, href, size, badge, primary) {
+    var row = document.createElement('div');
+    row.className = 'fmt';
+    var left = document.createElement('div');
+    left.className = 'fmt-left';
+    var top = document.createElement('div');
+    var q = document.createElement('span');
+    q.className = 'q'; q.textContent = label;
+    top.appendChild(q);
+    if (badge) {
+      var b = document.createElement('span');
+      b.className = 'fmt-badge'; b.textContent = badge;
+      top.appendChild(b);
+    }
+    var d = document.createElement('div');
+    d.className = 'd'; d.textContent = detail;
+    left.append(top, d);
+    var a = document.createElement('a');
+    a.className = 'fmt-dl' + (primary ? ' primary' : '');
+    a.innerHTML = DL_ICON + '<span>' +
+      String(I18N.dl || 'Download').replace(/^[^\w]+/, '') + '</span>';
+    a.href = href;
+    if (size) a.dataset.size = size;
+    row.append(left, a);
+    parent.appendChild(row);
+  }
+  function qualityTag(h) {
+    if (!h) return '';
+    if (h >= 2160) return 'UHD';
+    if (h >= 1080) return 'FHD';
+    if (h >= 720) return 'HD';
+    return 'SD';
+  }
+  var tabs = [];
+  if (vids.length) tabs.push({ id: 'video', label: I18N.group_video, n: vids.length });
+  if (audioCount) {
+    var audioLabel = String(I18N.group_mp3 || 'Audio').split('/').pop().trim() || 'Audio';
+    tabs.push({ id: 'audio', label: audioLabel, n: audioCount });
+  }
+  if (caps.length) {
+    var capsLabel = String(I18N.group_caps || 'Subtitles').split('&')[0].trim() || 'Subtitles';
+    tabs.push({ id: 'subs', label: capsLabel, n: caps.length });
+  }
+  var tabBar = document.createElement('div');
+  tabBar.className = 'rtabs';
+  tabBar.setAttribute('role', 'tablist');
+  var panels = {};
+  tabs.forEach(function (t, i) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rtab' + (i === 0 ? ' active' : '');
+    btn.setAttribute('role', 'tab');
+    btn.textContent = t.label + ' ' + t.n;
+    btn.onclick = function () {
+      tabBar.querySelectorAll('.rtab').forEach(function (x) {
+        x.classList.remove('active');
+      });
+      btn.classList.add('active');
+      Object.keys(panels).forEach(function (k) {
+        panels[k].style.display = k === t.id ? 'flex' : 'none';
+      });
+    };
+    tabBar.appendChild(btn);
+    var panel = document.createElement('div');
+    panel.className = 'rpanel';
+    panel.style.display = i === 0 ? 'flex' : 'none';
+    panels[t.id] = panel;
+  });
+  box.appendChild(tabBar);
+  tabs.forEach(function (t) { box.appendChild(panels[t.id]); });
+  if (panels.video) {
+    vids.forEach(function (f, i) {
+      var detail = f.ext.toUpperCase() +
+        (qualityTag(f.height) ? ' \u00B7 ' + qualityTag(f.height) : '') +
+        (f.size_h ? ' \u00B7 ' + f.size_h : '') +
+        ' \u00B7 ' + kindText(f);
+      var badge = (f.note && f.note.indexOf('merged') !== -1)
+        ? 'Merged on download' : '';
+      fmtRow(panels.video, f.label, detail, dlUrl(f.id), f.size, badge, i === 0);
+    });
+  }
+  if (panels.audio) {
+    auds.forEach(function (f, i) {
+      var detail = (i === 0 ? 'Original audio, no conversion' : 'Smaller file') +
+        (f.size_h ? ' \u00B7 ' + f.size_h : '');
+      fmtRow(panels.audio, f.label, detail, dlUrl(f.id), f.size, '', i === 0);
+    });
+    if (data.mp3) {
+      fmtRow(panels.audio, 'MP3',
+        'Converted MP3' + (data.mp3_size_h ? ' \u00B7 ' + data.mp3_size_h : ''),
+        dlUrl('mp3'), data.mp3_size, 'Needs processing', !auds.length);
+    }
+  }
+  if (panels.subs) {
+    caps.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'fmt subsrow';
+      var left = document.createElement('div');
+      left.className = 'fmt-left';
+      var q = document.createElement('span');
+      q.className = 'q';
+      q.textContent = c.name + (c.auto ? ' (auto-generated)' : '');
+      var d = document.createElement('div');
+      d.className = 'd'; d.textContent = 'Subtitles \u00B7 ' + c.code;
+      left.append(q, d);
+      var btns = document.createElement('div');
+      btns.className = 'fmt-btns';
+      [['SRT', 'subs:'], ['VTT', 'vtt:'], ['TXT', 'transcript:']]
+        .forEach(function (pair) {
+          var a = document.createElement('a');
+          a.className = 'fmt-dl small';
+          a.innerHTML = DL_ICON + '<span>' + pair[0] + '</span>';
+          a.href = dlUrl(pair[1] + c.code);
+          btns.appendChild(a);
+        });
+      row.append(left, btns);
+      panels.subs.appendChild(row);
+    });
+  }
+  var foot = document.createElement('div');
+  foot.className = 'rfoot';
+  /* 2026-12-29 owner order: Script + Prompts button result se remove */
+  var again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'sp-result-btn';
+  again.textContent = 'Download another video';
+  again.addEventListener('click', function () {
+    var inp = document.getElementById('urlInput');
+    if (inp) {
+      inp.value = '';
+      inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(function () { inp.focus(); }, 350);
+    }
+  });
+  foot.appendChild(again);
+  box.appendChild(foot);
+};
+</script>

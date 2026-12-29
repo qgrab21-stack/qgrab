@@ -1,4 +1,75 @@
-<a class="nav-link{% if active_page == 'all-tools' %} on{% endif %}" href="/all-tools" >Creator Hub</a>
+<span class="qg-tools-dd">
+  <button type="button" class="nav-link qg-tools-btn{% if active_page in ['all-tools', 'proxies'] %} on{% endif %}" id="qgToolsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="qgToolsPanel"><span data-i18n="nav_tools">{{ t.nav_tools }}</span><svg class="qg-tools-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span class="qg-tools-panel" id="qgToolsPanel" role="menu" hidden>
+    <a role="menuitem" href="/youtube-video-downloader"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>YouTube Video Downloader</a>
+    <a role="menuitem" href="/youtube-video-downloader"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M3 15h18M8 4v16M16 4v16"/></svg>YouTube to MP4</a>
+    <a role="menuitem" href="/youtube-video-downloader"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="m10.5 9.5 4 2.5-4 2.5z"/></svg>Shorts Downloader</a>
+    <a role="menuitem" href="/?toolkit=thumbnail#video-toolkit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4 3 2.5L16 12l3 3"/></svg>Thumbnail Downloader</a>
+    <a role="menuitem" class="qg-tools-sep" href="/proxies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/></svg>Proxies</a>
+    <a role="menuitem" class="qg-tools-hub" href="/all-tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Creator Hub — All Tools</a>
+  </span>
+</span>
+<script>
+/* Tools dropdown (.140 owner correction + .142 phone setting):
+   sirf CLICK par khule, hover/cursor par automatic NAHI.
+   Window: dropdown panel. Phone: Tools options POORE menu ke
+   upar khulte hain (right side par nahi); Close dabane par
+   wahi menu wapas aa jata hai, menu band nahi hota. Bahar tap
+   par bhi sirf Tools band, menu on rehta hai. */
+(function () {
+  var btn = document.getElementById('qgToolsBtn');
+  var pnl = document.getElementById('qgToolsPanel');
+  var nav = document.getElementById('mainNav');
+  if (!btn || !pnl) return;
+  function phoneMenu() {
+    return !!(nav && nav.classList.contains('nav-open') &&
+      ((window.innerWidth && window.innerWidth <= 1100) ||
+       document.documentElement.classList.contains('view-mobile')));
+  }
+  function ensureClose() {
+    if (pnl.querySelector('.qg-tools-close')) return;
+    var c = document.createElement('button');
+    c.type = 'button';
+    c.className = 'qg-sub-close qg-tools-close';
+    c.textContent = '\u2715 Close';
+    c.addEventListener('click', function (e) {
+      e.stopPropagation();
+      set(false);
+      btn.focus();
+    });
+    pnl.insertBefore(c, pnl.firstChild);
+  }
+  function set(open) {
+    pnl.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+    if (nav) {
+      var sub = open && phoneMenu();
+      nav.classList.toggle('qg-sub', sub);
+      nav.classList.toggle('qg-sub-tools2', sub);
+      if (sub) { ensureClose(); nav.scrollTop = 0; }
+    }
+  }
+  window.qgrabCloseTools = function () { if (!pnl.hidden) set(false); };
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    set(pnl.hidden);
+  });
+  pnl.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', function (e) {
+    if (pnl.hidden) return;
+    if (phoneMenu()) e.__qgSubClosed = true;
+    set(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !pnl.hidden) {
+      if (phoneMenu()) e.stopImmediatePropagation();
+      set(false);
+      btn.focus();
+    }
+  });
+})();
+</script>
 <script>
 /* Tools (.110, owner order): Tools par click = alag All Tools
    page (/all-tools), Download History ki tarah. Purani dropdown

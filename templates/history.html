@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Download History — QGrab</title>
+<title>History — QGrab</title>
 <meta name="description" content="Your QGrab download history — every video and MP3 you downloaded, saved in this browser on this device, each with a Download Again button.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{{ site_url }}/download-history">
@@ -11,12 +11,12 @@
 {% endfor %}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QGrab">
-<meta property="og:title" content="Download History — QGrab">
+<meta property="og:title" content="History — QGrab">
 <meta property="og:description" content="Your QGrab download history — every video and MP3 you downloaded, saved in this browser on this device, each with a Download Again button.">
 <meta property="og:url" content="{{ site_url }}/download-history">
 <meta property="og:image" content="{{ site_url }}/static/icons/qgrab-share-card.png?v=20261225">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Download History — QGrab">
+<meta name="twitter:title" content="History — QGrab">
 <meta name="twitter:description" content="Your QGrab download history — every video and MP3 you downloaded, saved in this browser on this device, each with a Download Again button.">
 <meta name="twitter:image" content="{{ site_url }}/static/icons/qgrab-share-card.png?v=20261225">
 <link rel="manifest" href="/static/manifest.webmanifest?v=20261225d">
@@ -189,7 +189,7 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=46">
 
 <style>
   /* Back arrow (2026-12-26 owner screenshot): Google jaisa simple
@@ -221,14 +221,14 @@
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
-      <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
-      <a class="nav-link on" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
-      <a class="nav-link" href="/#faq">FAQ</a>
-      <a class="nav-link" href="/telegram-proxies">Telegram Proxies</a>
-      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+      <a class="nav-link qg-history-link{% if active_page == 'history' %} on{% endif %}" href="/history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link qg-how-link" href="/#how" data-i18n="nav_how">{{ t.nav_how }}</a>
+      <a class="nav-link" href="/#faq" data-i18n="nav_faq">{{ t.nav_faq }}</a>
+      <a class="nav-link qg-contact-link" href="mailto:qgrab21@gmail.com" data-i18n="foot_contact">{{ t.foot_contact }}</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
+        <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
       </div>
     </nav>
   </div>
@@ -236,8 +236,8 @@
 <div class="wrap">
   {% include "_backlink.html" %}
   <section id="download-history">
-    <h2>Download History</h2>
-    <p class="sub">Every video and MP3 you download appears in this list — saved in this browser, on this device.</p>
+    <h2>History</h2>
+    <p class="sub">Everything you download on QGrab appears here — videos, voice recordings, audio, images, subtitles and files from every tool. Saved in this browser, on this device.</p>
     <p class="hist-empty" id="histEmpty">No downloads yet — your downloads will appear here.</p>
     <div class="hist-list" id="histList"></div>
     <button type="button" class="hist-clear" id="histClear" style="display:none">Clear History</button>
