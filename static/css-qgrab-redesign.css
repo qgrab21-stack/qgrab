@@ -1288,3 +1288,14 @@ html.view-mobile body header .logo img{width:42px!important;height:42px!importan
 :root:root body .wrap > .hero-sub,
 :root:root body .wrap > .grab,
 :root:root body .wrap > .qg-strip{opacity:1!important;visibility:visible!important}
+
+/* ===== .144 mistakes fix (owner screenshots) ===== */
+html[data-theme="light"] body header #mainNav .qg-tools-panel a:hover,
+html[data-theme="light"] body header #mainNav .qg-tools-panel a:focus-visible{
+  background:#dbe4ff!important;background-color:#dbe4ff!important;color:#1d2fbf!important;
+  box-shadow:inset 4px 0 0 #4f46e5!important;font-weight:800!important}
+html[data-theme="eyecare"] body header #mainNav .qg-tools-panel a:hover{
+  background:#ffe1a8!important;color:#7c4a03!important;box-shadow:inset 4px 0 0 #d97706!important;font-weight:800!important}
+html[data-theme="dark"] body header #mainNav .qg-tools-panel a:hover{
+  background:#2e3566!important;color:#fff!important;box-shadow:inset 4px 0 0 #818cf8!important;font-weight:800!important}
+:root:root header .nav-right .qg-nav-cta{order:4!important}
