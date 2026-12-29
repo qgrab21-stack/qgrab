@@ -59,6 +59,14 @@ window.qgRenderResult = function (data, url, I18N, spCallback) {
       dw.style.display = 'none';
     }
   }
+  if (data.thumbnail) {
+    var tb = document.createElement('a');
+    tb.id = 'qgThumbDl'; tb.href = data.thumbnail; tb.target = '_blank'; tb.rel = 'noopener';
+    tb.setAttribute('download', 'qgrab-thumbnail.jpg');
+    tb.textContent = '\u2B07 Download Thumbnail';
+    tb.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:9px 16px;border-radius:999px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;font-weight:800;text-decoration:none;font-size:.9rem';
+    box.appendChild(tb);
+  }
   var vids = (data.formats || []).filter(function (f) { return f.kind !== 'audio'; });
   var auds = (data.formats || []).filter(function (f) { return f.kind === 'audio'; });
   var caps = data.captions || [];

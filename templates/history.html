@@ -189,27 +189,9 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=46">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=47">
 
-<style>
-  /* Back arrow (2026-12-26 owner screenshot): Google jaisa simple
-     left arrow, koi pill/box nahi. Pehle kala pill tha aur us par
-     "Back" text theme rang ki wajah se ghayab tha. Ab sirf bara
-     saaf arrow left side par, teeno modes mein visible. */
-  .qg-back-row{margin:10px 0 0;text-align:left!important;direction:ltr}
-  .qg-back{display:inline-flex!important;align-items:center;justify-content:center;
-    width:44px;height:44px;background:transparent!important;
-    background-color:transparent!important;background-image:none!important;
-    border:0!important;border-radius:50%!important;box-shadow:none!important;
-    color:#111827!important;opacity:1!important;text-decoration:none!important;
-    -webkit-tap-highlight-color:transparent}
-  .qg-back svg{width:26px;height:26px;display:block;color:inherit!important}
-  .qg-back:hover,.qg-back:focus-visible{background:rgba(99,102,241,.14)!important;
-    background-color:rgba(99,102,241,.14)!important;outline:none}
-  html[data-theme="light"] .qg-back{color:#111827!important}
-  html[data-theme="dark"] .qg-back{color:#ffffff!important}
-  html[data-theme="eyecare"] .qg-back{color:#3b2f1a!important}
-</style>
+
 </head>
 <body class="qg-subpage">
 {% include "_splash.html" %}
@@ -229,6 +211,7 @@
       <div class="nav-right">
         {% include "_langmenu.html" %}
         <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+        <a class="qg-nav-cta" href="/#install" title="Download QGrab app">⬇ <span data-i18n="dl_app">{{ t.dl_app }}</span></a>
       </div>
     </nav>
   </div>
