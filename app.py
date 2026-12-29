@@ -2061,7 +2061,7 @@ def _extract_info_cobalt(url):
 # Cobalt caps at 1080p H.264 (verified live 2026-12-27:
 # 2160 request returned the 1080p file); 1440p+ rows come
 # from the yt-dlp/Surfshark full-format routes + merge.
-_COBALT_QUALITIES = (144, 240, 360, 480, 1080)
+_COBALT_QUALITIES = (144, 240, 360, 480, 720, 1080)
 
 
 def _probe_remote_size(url, timeout=4):
@@ -2083,7 +2083,38 @@ def _probe_remote_size(url, timeout=4):
                 return int(cl)
     except Exception:
         pass
+    try:
+        req = urllib.request.Request(
+            url, method="HEAD",
+            headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            cl = r.headers.get("Content-Length")
+            if cl and int(cl) > 0:
+                return int(cl)
+    except Exception:
+        pass
     return None
+
+
+def _probe_missing_sizes(formats):
+    """Jin rows ka size nahi, un ka asal size tunnel URL se
+    probe karo (parallel). Owner screenshot .137: Cobalt rows
+    par size khali tha — initial row probe hi nahi hoti thi."""
+    todo = [f for f in formats
+            if f.get("url") and not f.get("filesize")]
+    if not todo:
+        return
+    ex = ThreadPoolExecutor(max_workers=min(8, len(todo)))
+    try:
+        futs = {ex.submit(_probe_remote_size, f["url"]): f
+                for f in todo}
+        for fut, f in futs.items():
+            try:
+                f["filesize"] = fut.result(timeout=6)
+            except Exception:
+                f["filesize"] = None
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
 
 
 def _cobalt_enrich(url, info):
@@ -2119,6 +2150,9 @@ def _cobalt_enrich(url, info):
         jobs.append((q, instances[i % len(instances)],
                      egress[i % len(egress)]))
     if not jobs:
+        info = dict(info)
+        info["formats"] = [dict(f) for f in info.get("formats") or []]
+        _probe_missing_sizes(info["formats"])
         return info
     def _one_quality(q, base, proxy):
         # Rotated egress first (own quota); the known no-auth
@@ -2158,23 +2192,11 @@ def _cobalt_enrich(url, info):
                     found[h] = f
     finally:
         ex.shutdown(wait=False, cancel_futures=True)
-    if not found:
-        return info
-    # Probe real sizes in parallel (1-byte range each).
-    ex = ThreadPoolExecutor(max_workers=min(8, len(found)))
-    try:
-        futs = {ex.submit(_probe_remote_size, f["url"]): f
-                for f in found.values()}
-        for fut, f in futs.items():
-            try:
-                f["filesize"] = fut.result(timeout=5)
-            except Exception:
-                f["filesize"] = None
-    finally:
-        ex.shutdown(wait=False, cancel_futures=True)
     info = dict(info)
-    info["formats"] = list(info.get("formats") or []) + \
+    info["formats"] = [dict(f) for f in info.get("formats") or []] + \
         [found[h] for h in sorted(found)]
+    # Har row ka size: nayi rows + initial row bhi (.137).
+    _probe_missing_sizes(info["formats"])
     if not info.get("duration"):
         info["duration"] = None
     app.logger.info("cobalt enrich: heights now %s for %s",
@@ -2933,6 +2955,76 @@ def _trim_memory():
 _extract_sem = threading.BoundedSemaphore(1)  # memory: one extraction race at a time
 
 
+def _youtube_meta_enrich(url, info):
+    """Cobalt jeet jaye to description/duration/views/captions
+    nahi aate (.137 owner order: description See more, stats,
+    subtitles tab). Piped + Invidious parallel poochho, jo
+    metadata de de us se khali jagah bharo; audio rows bhi
+    wahi se (M4A options). Video rows Cobalt ki hi rehti hain.
+    Best-effort: fail ho to info waisa hi wapas."""
+    if site_of(url) != "youtube":
+        return info
+    missing = (not info.get("description")
+               or not info.get("duration")
+               or not (info.get("subtitles")
+                       or info.get("automatic_captions")))
+    if not missing:
+        return info
+    ex = ThreadPoolExecutor(max_workers=2)
+    meta = None
+    try:
+        futs = [ex.submit(_extract_info_piped, url),
+                ex.submit(_extract_info_invidious, url)]
+        deadline = time.monotonic() + 7
+        for fut in futs:
+            try:
+                got = fut.result(
+                    timeout=max(0.1, deadline - time.monotonic()))
+            except Exception as e:
+                app.logger.info("meta enrich failed: %s", e)
+                continue
+            if got and (got.get("description")
+                        or got.get("subtitles")
+                        or got.get("automatic_captions")):
+                meta = got
+                break
+            if got and meta is None:
+                meta = got
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    if not meta:
+        # oEmbed se kam az kam channel naam.
+        oe = _youtube_oembed_info(url)
+        if oe and not info.get("uploader"):
+            info = dict(info)
+            info["uploader"] = oe.get("uploader")
+        return info
+    info = dict(info)
+    for key in ("description", "duration", "uploader",
+                "view_count", "like_count", "comment_count",
+                "timestamp", "upload_date", "thumbnail"):
+        if not info.get(key) and meta.get(key):
+            info[key] = meta[key]
+    if info.get("title") in (None, "", "Video") and meta.get("title"):
+        info["title"] = meta["title"]
+    for key in ("subtitles", "automatic_captions"):
+        if not info.get(key) and meta.get(key):
+            info[key] = meta[key]
+    # Audio-only rows metadata route se (Cobalt audio nahi deta).
+    have_audio = any(f.get("acodec") != "none"
+                     and f.get("vcodec") == "none"
+                     for f in info.get("formats") or [])
+    if not have_audio:
+        audios = [f for f in meta.get("formats") or []
+                  if f.get("url") and f.get("vcodec") == "none"
+                  and f.get("acodec") != "none"]
+        if audios:
+            info["formats"] = list(info.get("formats") or []) + audios
+    app.logger.info("meta enrich via %s for %s",
+                    meta.get("_qgrab_source"), url)
+    return info
+
+
 def _extract_info_uncached(url):
     """extract_info()'s engine room: ALL routes for this URL race
     in hedged waves (see _race_routes) — first real formats win,
@@ -2955,7 +3047,7 @@ def _extract_info_uncached(url):
         if (site_of(url) == "youtube"
                 and len(_info_heights(info)) < 3):
             info = _cobalt_enrich(url, info)
-        return info
+        return _youtube_meta_enrich(url, info)
     last_error = result
     # Round 2: platforms refuse in bursts and recover. Re-race
     # the top routes once after a short pause — unless the video
@@ -2982,7 +3074,7 @@ def _extract_info_uncached(url):
         if info is not None:
             if _yt_public and len(_info_heights(info)) < 3:
                 info = _cobalt_enrich(url, info)
-            return info
+            return _youtube_meta_enrich(url, info)
         last_error = result or last_error
     if last_error is not None:
         raise last_error
@@ -3187,7 +3279,9 @@ def pick_formats(info):
         elif has_a:
             item["kind"] = "audio"
             abr = f.get("abr") or 0
-            item["label"] = f"Audio {int(abr)}kbps" if abr else "Audio"
+            ext_u = (f.get("ext") or "audio").upper()
+            item["label"] = (f"{ext_u} \u00b7 {int(abr)} kbps"
+                             if abr else ext_u)
             audio_only.append(item)
         elif has_v and height:
             # has_v and not has_a: a silent video-only stream — never
@@ -3240,9 +3334,17 @@ def pick_formats(info):
         m = re.search(r"(\d+)", x.get("label") or "")
         return int(m.group(1)) if m else 0
     audio_only.sort(key=_abr, reverse=True)
+    # Ek hi ext+bitrate ki do rows nahi (.137 audio tab saaf).
+    seen_audio, deduped = set(), []
+    for item in audio_only:
+        key = (item["ext"], item["label"])
+        if key in seen_audio:
+            continue
+        seen_audio.add(key)
+        deduped.append(item)
 
     # Video rows (every one downloads with sound) first, then audio.
-    return (combined + audio_only[:3])[:MAX_FORMATS]
+    return (combined + deduped[:6])[:MAX_FORMATS]
 
 
 def _mp3_est_size(info):
@@ -3268,15 +3370,22 @@ def pick_captions(info):
     """
     subs = info.get("subtitles") or {}
     auto = info.get("automatic_captions") or {}
-    source = subs if subs else auto
     out = []
-    for code, fmts in source.items():
-        name = None
-        for f in fmts or []:
-            if f.get("name"):
-                name = f["name"]
-                break
-        out.append({"code": code, "name": name or code})
+    seen = set()
+    # Uploader tracks pehle, phir auto-generated (.137 subtitles
+    # tab: har language SRT/VTT, auto par label saaf).
+    for source, is_auto in ((subs, False), (auto, True)):
+        for code, fmts in source.items():
+            if code in seen:
+                continue
+            seen.add(code)
+            name = None
+            for f in fmts or []:
+                if f.get("name"):
+                    name = f["name"]
+                    break
+            out.append({"code": code, "name": name or code,
+                        "auto": is_auto})
     order = {c: i for i, c in enumerate(i18n.LANG_CODES)}
 
     def _rank(item):
@@ -5493,15 +5602,17 @@ def dmca():
     return render_template("dmca.html")
 
 
+@app.route("/history")
 @app.route("/download-history")
 def download_history():
-    """Download History page (2026-11-16.25, owner's order): the
+    """History page (2026-11-16.25, owner's order): the
     history used to be a section on the homepage; it is now its
     own page, like Chrome's downloads tab. The list itself lives
     in the visitor's browser (localStorage qgrab_dl_history_v1,
     rendered by _historyjs.html) — this route only serves the
     page shell, exactly like the legal pages above."""
-    return render_template("history.html", site_url=SITE_URL)
+    return render_template("history.html", site_url=SITE_URL,
+                           active_page="history")
 
 
 @app.route("/all-tools")
@@ -5638,9 +5749,10 @@ def _load_proxy_list():
     return [], ""
 
 
+@app.route("/proxies")
 @app.route("/telegram-proxies")
 def telegram_proxies():
-    """Telegram Proxies page (2026-11-16 round 3). The list is
+    """Proxies page (2026-11-16 round 3). The list is
     baked from proxies.json — REAL MTProto proxies fetched from
     public lists at build time (see PROXIES-SOURCE-NOTE.md);
     nothing is invented and nothing is fetched live, so the page
@@ -5648,7 +5760,30 @@ def telegram_proxies():
     through _load_proxy_list(): runtime data first, then the
     copies bundled with the code (2026-11-16.21 fix)."""
     proxies, updated = _load_proxy_list()
+    # .139 owner order: Proxies har jagah kaam aayein, sirf Telegram
+    # nahi. General HTTP/SOCKS5 list wahi free pool hai jo download
+    # routes use karte hain (public lists, refreshed background mein).
+    general = []
+    for _u in _free_proxies(60):
+        try:
+            _scheme, _rest = _u.split("://", 1)
+            _host, _port = _rest.rsplit(":", 1)
+            general.append({"type": _scheme.upper(), "host": _host,
+                            "port": _port, "addr": _rest, "url": _u})
+        except Exception:
+            continue
     faq = [
+        ("Where can I use these proxies?",
+         "The HTTP and SOCKS5 proxies work anywhere a proxy can be "
+         "entered — browsers, apps and tools that have proxy "
+         "settings. Copy the address and port, choose the same "
+         "type (HTTP or SOCKS5) in that app's settings. The "
+         "MTProto section below is only for Telegram."),
+        ("Are free proxies safe?",
+         "Free public proxies can see unencrypted traffic. Use "
+         "them for general browsing only — never for banking, "
+         "passwords or private accounts. If one stops working, "
+         "try the next one."),
         ("How do I use a Telegram proxy from this page?",
          "Tap “Connect in Telegram” next to any proxy in the list. "
          "Telegram opens with that proxy's server, port and secret "
@@ -5671,6 +5806,8 @@ def telegram_proxies():
          "regularly with working entries."),
     ]
     return render_template("proxies.html", proxies=proxies,
+                           active_page="proxies",
+                           general_proxies=general,
                            proxies_updated=updated,
                            site_url=SITE_URL,
                            faq=faq,
@@ -5874,6 +6011,11 @@ def api_info():
         "duration_h": _duration_h(info),
         "site": info.get("extractor_key") or info.get("extractor"),
         "uploader": info.get("uploader"),
+        # .137 result card: description (See more), stats chips.
+        "description": (info.get("description") or "")[:20000] or None,
+        "view_count": info.get("view_count"),
+        "like_count": info.get("like_count"),
+        "comment_count": info.get("comment_count"),
         "webpage_url": info.get("webpage_url") or url,
         "formats": pick_formats(info),
         # Extra download options (see download_mp3/download_captions):
@@ -6973,7 +7115,7 @@ def _send_text_download(text, filename, mimetype):
     return resp
 
 
-def download_captions(url, lang, as_transcript):
+def download_captions(url, lang, as_transcript, as_vtt=False):
     """Serve the 'Subtitles (.srt)' or 'Transcript (.txt)' option."""
     if not _CAPTION_LANG_RE.match(lang or ""):
         abort(400, "Bad caption language")
@@ -6991,6 +7133,10 @@ def download_captions(url, lang, as_transcript):
         return _send_text_download(
             text, safe_filename(f"{title} - transcript", "txt"),
             "text/plain; charset=utf-8")
+    if as_vtt:
+        return _send_text_download(
+            vtt, safe_filename(f"{title} - subtitles", "vtt"),
+            "text/vtt; charset=utf-8")
     # .srt is the preferred subtitle shape; ffmpeg converts the VTT.
     # When ffmpeg is missing or the conversion fails, the visitor
     # still gets the captions — as the original .vtt.
@@ -8454,7 +8600,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-28.135"
+APP_VERSION = "2026-12-29.143"
 
 
 @app.route("/api/version", methods=["GET"])
@@ -10168,8 +10314,9 @@ ASSISTANT_SYSTEM_PROMPT = (
     "Download button. MP3 audio, subtitles and transcripts "
     "can also be downloaded when offered. Starting a download "
     "also starts the video's Script + Prompt automatically.\n"
-    "- Download History: every video and MP3 you download is "
-    "listed on the Download History page (linked in the top "
+    "- History: everything you download on QGrab — videos, "
+    "voice recordings, audio, images and tool files — is "
+    "listed on the History page (linked in the top "
     "menu). It is saved in your own browser on this device — "
     "there is no account, so it does not follow you to other "
     "devices. Each item has a Download Again button, and "
@@ -10208,7 +10355,7 @@ ASSISTANT_SYSTEM_PROMPT = (
     "accounts or sign-up. QGrab never asks anyone to pay; if "
     "a person or a page asks for money for QGrab, it is not "
     "from us.\n"
-    "- Telegram Proxies: the Telegram Proxies page (linked "
+    "- Proxies: the Proxies page (linked "
     "in the top menu and in the Tools section) lists free "
     "MTProto proxies — tap one and Telegram opens with the "
     "connect prompt, so Telegram can run without a VPN. The "
@@ -10434,11 +10581,11 @@ def _assistant_local_fallback(message):
          "Facebook, Pinterest aur 1000+ sites support hain.",
          "download"),
         (("telegram", "proxy", "proxies"),
-         "Open the Telegram Proxies page from the menu, tap "
+         "Open the Proxies page from the menu, tap "
          "'Connect in Telegram' on any proxy, and Telegram will "
          "add it — no VPN needed. If one proxy does not connect, "
          "try the next one in the list.",
-         "Telegram Proxies page menu se kholen, kisi proxy par "
+         "Proxies page menu se kholen, kisi proxy par "
          "'Connect in Telegram' dabayen — VPN ki zaroorat nahi. "
          "Ek proxy na chale to list mein agla try karen.",
          None),
@@ -10484,9 +10631,9 @@ def _assistant_local_fallback(message):
          "multi-link aur bohat se tools, sab free.",
          "tools"),
         (("history", "previous", "purana"),
-         "Your past downloads are on the Download History page "
+         "Your past downloads are on the History page "
          "(menu at the top).",
-         "Aap ke purane downloads Download History page par hain "
+         "Aap ke purane downloads History page par hain "
          "(upar wale menu mein).",
          "download-history"),
     ]
@@ -11325,15 +11472,15 @@ def api_unsubscribe():
 # The digest's standing content — the owner edits this list as
 # new features ship; the template and sender stay the same.
 DIGEST_UPDATES = [
-    ("Telegram Proxies are here",
-     "A fresh list of free MTProto proxies — tap one and "
-     "Telegram runs without a VPN."),
+    ("Proxies are here",
+     "Free HTTP and SOCKS5 proxies to use anywhere, plus "
+     "Telegram MTProto proxies — no VPN needed."),
     ("QGrab for PC",
      "Our IDM-style browser extension puts a QGrab download "
      "panel on YouTube and Facebook video pages."),
-    ("Download History",
-     "Every download is saved in your browser — with a "
-     "Download Again button for each one."),
+    ("History",
+     "Everything you download — videos, voice, audio, "
+     "images and files — is saved in your browser."),
     ("Eye Care mode",
      "The theme button now cycles Day, Night and a warm Eye "
      "Care theme that is easy on the eyes."),
@@ -12368,6 +12515,9 @@ def _download_impl():
     if format_id.startswith("subs:"):
         return download_captions(url, format_id[len("subs:"):],
                                  as_transcript=False)
+    if format_id.startswith("vtt:"):
+        return download_captions(url, format_id[len("vtt:"):],
+                                 as_transcript=False, as_vtt=True)
     if format_id.startswith("transcript:"):
         return download_captions(url, format_id[len("transcript:"):],
                                  as_transcript=True)
