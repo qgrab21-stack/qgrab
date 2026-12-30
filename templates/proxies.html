@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Telegram Proxies — Free MTProto Proxy List, No VPN Needed — QGrab</title>
-<meta name="description" content="Free Telegram proxy list from QGrab — working MTProto proxies you tap to connect in Telegram, so you can run Telegram without a VPN. Updated regularly.">
+<title>Proxies — Free HTTP, SOCKS5 and Telegram Proxy List — QGrab</title>
+<meta name="description" content="Free proxy list from QGrab — HTTP and SOCKS5 proxies to copy and use in any browser or app, plus Telegram MTProto proxies. Updated regularly.">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="{{ site_url }}/telegram-proxies">
+<link rel="canonical" href="{{ site_url }}/proxies">
 {% for h in hreflangs %}<link rel="alternate" hreflang="{{ h.code }}" href="{{ h.url }}">
 {% endfor %}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QGrab">
-<meta property="og:title" content="Telegram Proxies — Free MTProto Proxy List, No VPN Needed — QGrab">
-<meta property="og:description" content="Free Telegram proxy list — tap an MTProto proxy to connect in Telegram, no VPN needed. Updated regularly.">
-<meta property="og:url" content="{{ site_url }}/telegram-proxies">
+<meta property="og:title" content="Proxies — Free HTTP, SOCKS5 and Telegram Proxy List — QGrab">
+<meta property="og:description" content="Free HTTP and SOCKS5 proxies to use anywhere, plus Telegram MTProto proxies. Updated regularly.">
+<meta property="og:url" content="{{ site_url }}/proxies">
 <meta property="og:image" content="{{ site_url }}/static/icons/qgrab-share-card.png?v=20261225">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Telegram Proxies — Free MTProto Proxy List, No VPN Needed — QGrab">
-<meta name="twitter:description" content="Free Telegram proxy list — tap an MTProto proxy to connect in Telegram, no VPN needed. Updated regularly.">
+<meta name="twitter:title" content="Proxies — Free HTTP, SOCKS5 and Telegram Proxy List — QGrab">
+<meta name="twitter:description" content="Free HTTP and SOCKS5 proxies to use anywhere, plus Telegram MTProto proxies. Updated regularly.">
 <meta name="twitter:image" content="{{ site_url }}/static/icons/qgrab-share-card.png?v=20261225">
 <script type="application/ld+json">{{ faq_ld | tojson }}</script>
 <link rel="manifest" href="/static/manifest.webmanifest?v=20261225d">
@@ -190,27 +190,9 @@
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
   @media (min-width:1024px){ .wrap{max-width:1180px;padding:0 24px} }
 </style>
-<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=40">
+<link rel="stylesheet" href="/static/css-qgrab-redesign.css?v=47">
 
-<style>
-  /* Back arrow (2026-12-26 owner screenshot): Google jaisa simple
-     left arrow, koi pill/box nahi. Pehle kala pill tha aur us par
-     "Back" text theme rang ki wajah se ghayab tha. Ab sirf bara
-     saaf arrow left side par, teeno modes mein visible. */
-  .qg-back-row{margin:10px 0 0;text-align:left!important;direction:ltr}
-  .qg-back{display:inline-flex!important;align-items:center;justify-content:center;
-    width:44px;height:44px;background:transparent!important;
-    background-color:transparent!important;background-image:none!important;
-    border:0!important;border-radius:50%!important;box-shadow:none!important;
-    color:#111827!important;opacity:1!important;text-decoration:none!important;
-    -webkit-tap-highlight-color:transparent}
-  .qg-back svg{width:26px;height:26px;display:block;color:inherit!important}
-  .qg-back:hover,.qg-back:focus-visible{background:rgba(99,102,241,.14)!important;
-    background-color:rgba(99,102,241,.14)!important;outline:none}
-  html[data-theme="light"] .qg-back{color:#111827!important}
-  html[data-theme="dark"] .qg-back{color:#ffffff!important}
-  html[data-theme="eyecare"] .qg-back{color:#3b2f1a!important}
-</style>
+
 </head>
 <body class="qg-subpage">
 {% include "_splash.html" %}
@@ -222,30 +204,58 @@
     </div>
     <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="mainNav"><svg class="burger-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bl bl1" d="M4 7h16"/><path class="bl bl2" d="M4 12h16"/><path class="bl bl3" d="M4 17h16"/></svg>Menu</button>
     <nav class="hnav" id="mainNav" aria-label="Main">
-      <a class="nav-link" href="/" data-i18n="nav_home">{{ t.nav_home }}</a>
       {% include "_toolsmenu.html" %}
-      <a class="nav-link" href="/download-history" data-i18n="nav_history">{{ t.nav_history }}</a>
-      <a class="nav-link" href="/#faq">FAQ</a>
-      <a class="nav-link on" href="/telegram-proxies">Telegram Proxies</a>
-      <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+      <a class="nav-link qg-history-link{% if active_page == 'history' %} on{% endif %}" href="/history" data-i18n="nav_history">{{ t.nav_history }}</a>
+      <a class="nav-link qg-how-link" href="/#how" data-i18n="nav_how">{{ t.nav_how }}</a>
+      <a class="nav-link" href="/#faq" data-i18n="nav_faq">{{ t.nav_faq }}</a>
+      <a class="nav-link qg-contact-link" href="mailto:qgrab21@gmail.com" data-i18n="foot_contact">{{ t.foot_contact }}</a>
       <div class="nav-right">
         {% include "_langmenu.html" %}
+        <a class="nav-link js-invite" href="#invite" data-i18n="nav_invite">{{ t.nav_invite }}</a>
+        <a class="qg-nav-cta" href="/#install" title="Download QGrab app">⬇ <span data-i18n="dl_app">{{ t.dl_app }}</span></a>
       </div>
     </nav>
   </div>
 </header>
 <div class="wrap">
   {% include "_backlink.html" %}
-  <h1 class="hero-h">Telegram Proxies — Add your Telegram proxy and run without VPN</h1>
-  <p class="sub">Free MTProto proxies for Telegram. Tap <b>Connect in
-     Telegram</b> on any proxy below and Telegram opens with the connect
-     prompt — one tap and Telegram runs without a VPN. These are public
-     proxies collected from open public lists; they are free, so speeds
-     vary.</p>
-  <p class="works-note">Last updated: {{ proxies_updated or '—' }} ·
-     {{ proxies|length }} proxies. Free public proxies can stop working
-     at any time — if one does not connect, simply try the next one.
-     This list is refreshed regularly.</p>
+  <h1 class="hero-h">Proxies — Free proxies you can use anywhere</h1>
+  <p class="sub">Free <b>HTTP</b> and <b>SOCKS5</b> proxies for browsers,
+     apps and tools — copy an address and port, choose the same type in
+     that app's proxy settings, and you are connected. Telegram users
+     have their own MTProto section below. These are public proxies
+     collected from open public lists; they are free, so speeds vary.</p>
+  <p class="works-note">Free public proxies can stop working at any
+     time — if one does not connect, simply try the next one. Never use
+     a free proxy for banking, passwords or private accounts.</p>
+
+  <section>
+    <h2>HTTP &amp; SOCKS5 Proxies — for browsers and apps</h2>
+    <p class="sub">{{ general_proxies|length }} proxies. Tap <b>Copy</b>,
+       then paste the address into your browser or app proxy settings
+       and select the matching type (HTTP or SOCKS5).</p>
+    <div class="px-list">
+      {% for p in general_proxies %}
+      <div class="px-item">
+        <div>
+          <div class="px-addr">{{ p.addr }}</div>
+          <div class="px-meta">{{ p.type }} proxy · Port {{ p.port }}</div>
+        </div>
+        <button type="button" class="px-connect px-copy" data-copy="{{ p.addr }}">Copy</button>
+      </div>
+      {% else %}
+      <p class="sub">The proxy list is being refreshed — please check back shortly.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>Telegram Proxies — MTProto, no VPN needed</h2>
+    <p class="sub">Tap <b>Connect in Telegram</b> on any proxy below and
+       Telegram opens with the connect prompt — one tap and Telegram
+       runs without a VPN.</p>
+    <p class="works-note">Last updated: {{ proxies_updated or '—' }} ·
+       {{ proxies|length }} Telegram proxies.</p>
 
   <div class="px-list">
     {% for p in proxies %}
@@ -261,6 +271,8 @@
     {% endfor %}
   </div>
 
+  </section>
+
   <section>
     <h2>How it works</h2>
     <p class="sub">MTProto is Telegram's own proxy protocol. Tapping a
@@ -273,7 +285,7 @@
   </section>
 
   <section class="faq">
-    <h2>Telegram Proxies — Frequently Asked Questions</h2>
+    <h2>Proxies — Frequently Asked Questions</h2>
     {% for q, a in faq %}
     <details>
       <summary>{{ q }}</summary>
@@ -291,6 +303,21 @@
 {% include "_subscribejs.html" %}
 <script>
 /* Proxy connect clicks are counted (round-3 usage stats). */
+document.querySelectorAll('.px-copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var v = b.getAttribute('data-copy') || '';
+    function done() { b.textContent = 'Copied ✓'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(v).then(done, done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = v; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove(); done();
+    }
+    if (window.qgStat) window.qgStat('proxy_copy');
+  });
+});
 document.querySelectorAll('.px-connect').forEach(function (a) {
   a.addEventListener('click', function () {
     if (window.qgStat) window.qgStat('proxy_connect');

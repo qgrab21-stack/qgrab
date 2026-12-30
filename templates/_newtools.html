@@ -30,6 +30,36 @@
 .nt-pages img{width:100%;border-radius:8px;border:1px solid var(--line,#d7deea)}
 .nt-pages a{display:block;margin-top:6px;font-weight:800;font-size:.88rem}
 .nt-note{font-size:.82rem;color:var(--muted,#5a6474);margin-top:10px;text-align:center}
+.nt-live{display:none;margin-top:12px;border:1.5px solid var(--line,#d7deea);border-radius:12px;padding:10px;background:rgba(99,102,241,.05);text-align:center}
+.nt-live-head{font-size:.72rem;font-weight:800;letter-spacing:.07em;color:var(--muted,#5a6474)}
+.nt-live-name{font-weight:800;word-break:break-all;margin:4px 0;font-size:.9rem}
+.nt-live-canvas{max-width:100%;max-height:300px;border-radius:10px;background:repeating-conic-gradient(#d9d9d9 0 25%,#f4f4f4 0 50%) 0 0/18px 18px}
+.nt-live-meta{font-size:.85rem;font-weight:700;margin-top:6px}
+.nt-live-media video,.nt-live-media audio,.nt-live-media img{width:100%;max-height:260px;border-radius:10px}
+.nt-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.nt-thumb{position:relative;width:72px;text-align:center;font-size:.68rem;word-break:break-all}
+.nt-thumb img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1.5px solid var(--line,#d7deea)}
+.nt-thumb button{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border:0;border-radius:50%;background:#e81123;color:#fff;font-weight:800;cursor:pointer}
+.nt-filelist{text-align:left;font-size:.88rem;font-weight:600}
+.nt-filelist div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line,#d7deea)}
+.nt-filelist button{border:0;background:#e81123;color:#fff;border-radius:50%;width:24px;height:24px;font-weight:800;cursor:pointer;flex:none}
+.nt-meme-sugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-top:8px}
+.nt-meme-sug{border:2px solid var(--line,#d7deea);background:rgba(99,102,241,.07);border-radius:12px;padding:6px;cursor:pointer;color:inherit;font-weight:800;font-size:.78rem;text-align:center}
+.nt-meme-sug canvas{width:100%;height:auto;border-radius:8px;display:block;margin-bottom:5px}
+.nt-meme-sug.sel{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.28)}
+.nt-meme-types,.nt-meme-captions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.nt-meme-chip{border:1.5px solid rgba(99,102,241,.55);background:#fff;color:#1e1b4b;border-radius:999px;padding:7px 12px;font-size:.8rem;font-weight:800;cursor:pointer}
+.nt-meme-chip.sel{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border-color:transparent}
+html[data-theme="dark"] body .nt-meme-chip{background:#262d3d;color:#f1f5f9}
+html[data-theme="eyecare"] body .nt-meme-chip{background:#fffdf4;color:#2f2a24}
+.nt-sugs{border:1.5px solid rgba(139,92,246,.45);background:rgba(139,92,246,.10);border-radius:14px;padding:10px 12px;margin:4px 0 10px}
+.nt-sugs-head{font-size:.78rem;font-weight:800;letter-spacing:.04em;margin-bottom:8px}
+.nt-sugs-row{display:flex;flex-wrap:wrap;gap:7px}
+.nt-sug{border:1.5px solid rgba(99,102,241,.55);background:#fff;color:#1e1b4b;border-radius:999px;padding:7px 12px;font-size:.8rem;font-weight:800;cursor:pointer}
+.nt-sug:hover,.nt-sug.sel{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border-color:transparent}
+.nt-sugs-guide{font-size:.82rem;font-weight:600;margin-top:8px;line-height:1.45}
+html[data-theme="dark"] body .nt-sug{background:#262d3d;color:#f1f5f9}
+html[data-theme="eyecare"] body .nt-sug{background:#fffdf4;color:#2f2a24}
 </style>
 <style>/* .126 popup bilkul solid (owner order): transparent bilkul nahi,
    teeno themes mein pakka rang, peeche ka kuch nazar nahi aata.
@@ -60,6 +90,14 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
 
   <div class="nt-tool" data-tool="image-compressor">
     <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <div class="nt-imgprev" style="display:none;margin-top:12px;">
+      <div class="nt-imgname" style="font-weight:800;word-break:break-all;"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <figure style="flex:1;min-width:140px;margin:0;text-align:center;"><figcaption style="font-weight:800;font-size:.85rem;margin-bottom:5px;">Before (original)</figcaption><img class="nt-before" alt="Original image preview" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;border:1.5px solid #d7deea;"><div class="nt-before-meta" style="font-size:.82rem;margin-top:5px;"></div></figure>
+        <figure style="flex:1;min-width:140px;margin:0;text-align:center;"><figcaption style="font-weight:800;font-size:.85rem;margin-bottom:5px;">After (compressed preview)</figcaption><img class="nt-after" alt="Compressed image preview" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;border:1.5px solid #22c55e;"><div class="nt-after-meta" style="font-size:.82rem;margin-top:5px;font-weight:700;"></div></figure>
+      </div>
+      <p class="nt-note">Move Quality / Target size / Max width — the After preview and size update live, before you download.</p>
+    </div>
     <div class="nt-row"><div><label>Quality <span class="nt-qval">80</span>%</label><input type="range" min="10" max="100" value="80" class="nt-quality"></div>
     <div><label>Target size (KB, optional)</label><input type="number" min="5" placeholder="e.g. 100" class="nt-target"></div></div>
     <label>Max width (px, optional)</label><input type="number" min="50" placeholder="Original" class="nt-maxw">
@@ -67,20 +105,20 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
   </div>
 
   <div class="nt-tool" data-tool="image-converter">
-    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — updates as you change settings</div><div class="nt-live-name"></div><canvas class="nt-live-canvas"></canvas><div class="nt-live-meta"></div></div>
     <label>Convert to</label><select class="nt-format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
     <button type="button" class="nt-go">Convert Image</button>
   </div>
 
   <div class="nt-tool" data-tool="background-remover">
-    <label>Choose image (plain background works best)</label><input type="file" accept="image/*" class="nt-file">
+    <label>Choose image (plain background works best)</label><input type="file" accept="image/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — updates as you change settings</div><div class="nt-live-name"></div><canvas class="nt-live-canvas"></canvas><div class="nt-live-meta"></div></div>
     <label>Strength <span class="nt-qval">40</span></label><input type="range" min="10" max="90" value="40" class="nt-quality">
     <button type="button" class="nt-go">Remove Background</button>
     <p class="nt-note">Works best on a plain, single-colour background. Result is a transparent PNG.</p>
   </div>
 
   <div class="nt-tool" data-tool="social-image-resizer">
-    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — updates as you change settings</div><div class="nt-live-name"></div><canvas class="nt-live-canvas"></canvas><div class="nt-live-meta"></div></div>
     <label>Size</label><select class="nt-preset">
       <option value="1080x1080">Instagram Post 1080x1080</option>
       <option value="1080x1350">Instagram Portrait 1080x1350</option>
@@ -95,13 +133,19 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
   </div>
 
   <div class="nt-tool" data-tool="photo-collage">
-    <label>Choose photos (2 or more)</label><input type="file" accept="image/*" multiple class="nt-file">
-    <label>Columns</label><select class="nt-cols"><option>2</option><option>3</option><option>4</option></select>
+    <label>Choose photos (1 or more — choose again to add more)</label><input type="file" accept="image/*" multiple class="nt-file">
+    <div class="nt-thumbs"></div>
+    <p class="nt-note nt-collage-note">Add 1 photo and repeat it, or add many photos. Settings adjust to your photo count.</p>
+    <div class="nt-row"><div><label>Copies of each photo</label><select class="nt-copies"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>9</option></select></div>
+    <div><label>Columns</label><select class="nt-cols"><option>1</option><option>2</option><option>3</option><option>4</option></select></div></div>
+    <div class="nt-row"><div><label>Gap <span class="nt-gapval">12</span>px</label><input type="range" min="0" max="40" value="12" class="nt-gap"></div>
+    <div><label>Background</label><select class="nt-bg"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="#1e3a8a">Blue</option><option value="#ec4899">Pink</option></select></div></div>
+    <div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — updates as you change settings</div><div class="nt-live-name"></div><canvas class="nt-live-canvas"></canvas><div class="nt-live-meta"></div></div>
     <button type="button" class="nt-go">Make Collage</button>
   </div>
 
   <div class="nt-tool" data-tool="watermark-maker">
-    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>Choose image</label><input type="file" accept="image/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — updates as you change settings</div><div class="nt-live-name"></div><canvas class="nt-live-canvas"></canvas><div class="nt-live-meta"></div></div>
     <label>Watermark text</label><input type="text" class="nt-text" placeholder="e.g. QGrab" value="QGrab">
     <div class="nt-row"><div><label>Opacity <span class="nt-qval">45</span>%</label><input type="range" min="10" max="100" value="45" class="nt-quality"></div>
     <div><label>Position</label><select class="nt-pos"><option value="br">Bottom Right</option><option value="bl">Bottom Left</option><option value="center">Center</option><option value="tile">All Over</option></select></div></div>
@@ -109,14 +153,53 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
   </div>
 
   <div class="nt-tool" data-tool="meme-generator">
-    <label>Choose image</label><input type="file" accept="image/*" class="nt-file">
+    <label>What type of meme do you want?</label>
+    <input type="text" class="nt-meme-type" placeholder="Type anything — exam, wifi, cricket, salary, sad, badshah...">
+    <div class="nt-meme-types" role="group" aria-label="Meme types"></div>
+    <label class="nt-meme-suglabel">Meme suggestions for you — tap one</label>
+    <div class="nt-meme-sugs" role="group" aria-label="Meme suggestions"></div>
+    <p class="nt-note">Type your topic and matching memes will appear. Any word works — QGrab will also make custom memes from your word. Tap one, change text, then Make Meme.</p>
+    <label>Caption ideas for this type — tap to use</label>
+    <div class="nt-meme-captions"></div>
+    <label>Or edit your reference picture</label><input type="file" accept="image/*" class="nt-file">
+    <p class="nt-note">Choose any reference picture — the same style, text and settings below will be applied to your picture, with live preview.</p>
+    <div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — exactly what will download</div><div class="nt-live-name"></div><canvas class="nt-live-canvas"></canvas><div class="nt-live-meta"></div></div>
     <label>Top text</label><input type="text" class="nt-top" placeholder="TOP TEXT">
     <label>Bottom text</label><input type="text" class="nt-bottom" placeholder="BOTTOM TEXT">
+    <div class="nt-row"><div><label>Meme style</label><select class="nt-meme-style">
+      <option value="classic">Classic — top + bottom</option>
+      <option value="bottom-bar">White bar at bottom</option>
+      <option value="top-bar">White bar at top</option>
+      <option value="bubble">Speech bubble</option>
+      <option value="sticker">Emoji sticker</option>
+    </select></div>
+    <div><label>Size</label><select class="nt-meme-size">
+      <option value="auto">Auto / Original</option>
+      <option value="square">Square 1:1</option>
+      <option value="story">Story 9:16</option>
+      <option value="wide">Wide 16:9</option>
+    </select></div></div>
+    <div class="nt-row"><div><label>Picture effect</label><select class="nt-meme-effect">
+      <option value="none">Normal</option>
+      <option value="bw">Black &amp; White</option>
+      <option value="bright">Bright</option>
+      <option value="warm">Warm</option>
+      <option value="cool">Cool</option>
+      <option value="funny">Funny colours</option>
+    </select></div>
+    <div><label>Text colour</label><select class="nt-meme-color">
+      <option value="#ffffff">White</option>
+      <option value="#fde047">Yellow</option>
+      <option value="#111827">Black</option>
+      <option value="#f9a8d4">Pink</option>
+    </select></div></div>
+    <label>Text size <span class="nt-meme-textval">100</span>%</label>
+    <input type="range" min="60" max="150" value="100" class="nt-meme-textsize">
     <button type="button" class="nt-go">Make Meme</button>
   </div>
 
   <div class="nt-tool" data-tool="pdf-tools">
-    <label>Choose PDF file(s)</label><input type="file" accept="application/pdf" multiple class="nt-file">
+    <label>Choose PDF file(s) — choose again to add more</label><input type="file" accept="application/pdf" multiple class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — selected file</div><div class="nt-live-name"></div><div class="nt-live-media"></div><div class="nt-live-meta"></div></div>
     <label>What to do</label><select class="nt-mode">
       <option value="merge">Merge PDFs into one</option>
       <option value="split">Split — extract pages</option>
@@ -124,24 +207,24 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
     </select>
     <label>Pages for split (e.g. 1-3,5)</label><input type="text" class="nt-pages-input" placeholder="Leave empty for all pages separately">
     <button type="button" class="nt-go">Process PDF</button>
-    <p class="nt-note">Merge needs 2+ PDFs. Split and Compress use the first PDF.</p>
+    <p class="nt-note">Merge needs 2+ PDFs. Split and Compress use the first PDF. Selected PDFs are listed in the preview above.</p>
   </div>
 
   <div class="nt-tool" data-tool="pdf-to-jpg">
-    <label>Choose PDF</label><input type="file" accept="application/pdf" class="nt-file">
+    <label>Choose PDF</label><input type="file" accept="application/pdf" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — selected file</div><div class="nt-live-name"></div><div class="nt-live-media"></div><div class="nt-live-meta"></div></div>
     <button type="button" class="nt-go">Convert Pages to JPG</button>
     <div class="nt-pages"></div>
   </div>
 
   <div class="nt-tool" data-tool="video-compressor">
-    <label>Choose video</label><input type="file" accept="video/*" class="nt-file">
+    <label>Choose video</label><input type="file" accept="video/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — selected file</div><div class="nt-live-name"></div><div class="nt-live-media"></div><div class="nt-live-meta"></div></div>
     <label>Size</label><select class="nt-vsize"><option value="854">480p — smaller</option><option value="640">360p — much smaller</option><option value="1280">720p — balanced</option></select>
     <button type="button" class="nt-go">Compress Video</button>
     <p class="nt-note">Compression runs in your browser and takes about as long as the video.</p>
   </div>
 
   <div class="nt-tool" data-tool="video-trimmer">
-    <label>Choose video</label><input type="file" accept="video/*" class="nt-file">
+    <label>Choose video</label><input type="file" accept="video/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — selected file</div><div class="nt-live-name"></div><div class="nt-live-media"></div><div class="nt-live-meta"></div></div>
     <div class="nt-row"><div><label>Start (seconds)</label><input type="number" min="0" step="0.1" value="0" class="nt-start"></div>
     <div><label>End (seconds)</label><input type="number" min="0" step="0.1" value="5" class="nt-end"></div></div>
     <button type="button" class="nt-go">Trim Video</button>
@@ -149,7 +232,7 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
   </div>
 
   <div class="nt-tool" data-tool="transcript-downloader">
-    <label>YouTube video link</label><input type="url" class="nt-url" placeholder="Paste YouTube link">
+    <label>YouTube video link</label><input type="url" class="nt-url" placeholder="Paste YouTube link"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — selected file</div><div class="nt-live-name"></div><div class="nt-live-media"></div><div class="nt-live-meta"></div></div>
     <div class="nt-row"><div><label>Language</label><select class="nt-lang">
       <option value="en">English</option><option value="ur">Urdu</option>
       <option value="hi">Hindi</option><option value="ar">Arabic</option>
@@ -160,7 +243,7 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
   </div>
 
   <div class="nt-tool" data-tool="audio-converter">
-    <label>Choose audio file</label><input type="file" accept="audio/*,video/*" class="nt-file">
+    <label>Choose audio file</label><input type="file" accept="audio/*,video/*" class="nt-file"><div class="nt-live"><div class="nt-live-head">LIVE PREVIEW — selected file</div><div class="nt-live-name"></div><div class="nt-live-media"></div><div class="nt-live-meta"></div></div>
     <label>Convert to</label><select class="nt-aformat"><option value="wav">WAV — best quality</option><option value="webm">WebM Audio — small size</option></select>
     <button type="button" class="nt-go">Convert Audio</button>
   </div>
@@ -244,6 +327,7 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   }
   function needFile(box) {
+    if (box._files && box._files.length) return box._files;
     var f = box.querySelector('.nt-file');
     if (!f || !f.files || !f.files.length) {
       throw new Error('Please choose a file first.');
@@ -263,8 +347,7 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
   }
 
   /* ---------- image tools ---------- */
-  async function toolImageCompressor(box) {
-    var file = needFile(box)[0];
+  async function compressImageBlob(box, file) {
     var got = await loadImage(file);
     var img = got.img;
     var maxw = parseInt(box.querySelector('.nt-maxw').value, 10);
@@ -288,10 +371,54 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
         if (blob.size <= target * 1024) break;
       }
     }
+    var dims = { w: canvas.width, h: canvas.height,
+                 ow: img.naturalWidth, oh: img.naturalHeight };
     URL.revokeObjectURL(got.url);
-    offerDownload(blob, baseName(file) + '-compressed.jpg', 'image');
+    return { blob: blob, dims: dims };
   }
-
+  function fmtKB(n) {
+    return n > 1048576 ? (n / 1048576).toFixed(2) + ' MB'
+      : Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+  async function refreshCompressorPreview(box) {
+    var input = box.querySelector('.nt-file');
+    var file = input.files && input.files[0];
+    var wrap = box.querySelector('.nt-imgprev');
+    if (!file || !wrap) return;
+    wrap.style.display = 'block';
+    box.querySelector('.nt-imgname').textContent =
+      'Selected: ' + file.name;
+    var before = box.querySelector('.nt-before');
+    if (before.dataset.name !== file.name + file.size) {
+      before.src = URL.createObjectURL(file);
+      before.dataset.name = file.name + file.size;
+    }
+    try {
+      var out = await compressImageBlob(box, file);
+      box._compressed = out;
+      var after = box.querySelector('.nt-after');
+      if (after.src) URL.revokeObjectURL(after.src);
+      after.src = URL.createObjectURL(out.blob);
+      box.querySelector('.nt-before-meta').textContent =
+        out.dims.ow + ' × ' + out.dims.oh + ' • ' + fmtKB(file.size);
+      var saved = file.size > 0
+        ? Math.round((1 - out.blob.size / file.size) * 100) : 0;
+      box.querySelector('.nt-after-meta').textContent =
+        out.dims.w + ' × ' + out.dims.h + ' • ' + fmtKB(out.blob.size) +
+        (saved > 0 ? ' • ' + saved + '% smaller ✓' :
+         ' • already small at this quality');
+    } catch (e) {
+      box.querySelector('.nt-after-meta').textContent =
+        'Preview could not be made for this image.';
+    }
+  }
+  async function toolImageCompressor(box) {
+    var file = needFile(box)[0];
+    var out = box._compressed &&
+      box._compressed.blob ? box._compressed
+      : await compressImageBlob(box, file);
+    offerDownload(out.blob, baseName(file) + '-compressed.jpg', 'image');
+  }
   async function toolImageConverter(box) {
     var file = needFile(box)[0];
     var type = box.querySelector('.nt-format').value;
@@ -386,31 +513,114 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
                   'image');
   }
 
-  async function toolCollage(box) {
-    var files = needFile(box);
-    if (files.length < 2) throw new Error('Choose at least 2 photos.');
-    var cols = parseInt(box.querySelector('.nt-cols').value, 10);
-    var rows = Math.ceil(files.length / cols);
-    var cell = 600, gap = 12;
+  function collageSettings(box) {
+    var files = box._files || [];
+    var copies = parseInt(box.querySelector('.nt-copies').value, 10) || 1;
+    var total = files.length * copies;
+    var cols = Math.max(1, Math.min(total || 1,
+      parseInt(box.querySelector('.nt-cols').value, 10) || 1));
+    return { files: files, copies: copies, total: total, cols: cols,
+      rows: total ? Math.ceil(total / cols) : 0,
+      gap: parseInt(box.querySelector('.nt-gap').value, 10) || 0,
+      bg: box.querySelector('.nt-bg').value };
+  }
+  function autoCollageCols(box) {
+    var st = collageSettings(box);
+    var want = st.total <= 1 ? 1 : st.total <= 4 ? 2
+      : st.total <= 9 ? 3 : 4;
+    var sel = box.querySelector('.nt-cols');
+    sel.innerHTML = '';
+    for (var i = 1; i <= Math.max(1, Math.min(st.total, 6)); i++) {
+      var o = document.createElement('option');
+      o.value = i; o.textContent = i;
+      if (i === want) o.selected = true;
+      sel.appendChild(o);
+    }
+  }
+  async function drawCollage(box, cell) {
+    var st = collageSettings(box);
+    if (!st.files.length) throw new Error('Choose at least 1 photo.');
+    var gap = Math.round(st.gap * cell / 600);
     var canvas = document.createElement('canvas');
-    canvas.width = cols * cell + gap * (cols + 1);
-    canvas.height = rows * cell + gap * (rows + 1);
+    canvas.width = st.cols * cell + gap * (st.cols + 1);
+    canvas.height = st.rows * cell + gap * (st.rows + 1);
     var ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = st.bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (var i = 0; i < files.length; i++) {
-      var got = await loadImage(files[i]);
-      var cx = gap + (i % cols) * (cell + gap);
-      var cy = gap + Math.floor(i / cols) * (cell + gap);
+    var tiles = [];
+    st.files.forEach(function (f) {
+      for (var c = 0; c < st.copies; c++) tiles.push(f);
+    });
+    for (var i = 0; i < tiles.length; i++) {
+      var got = await loadImage(tiles[i]);
+      var cx = gap + (i % st.cols) * (cell + gap);
+      var cy = gap + Math.floor(i / st.cols) * (cell + gap);
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(cx, cy, cell, cell);
-      ctx.clip();
+      ctx.beginPath(); ctx.rect(cx, cy, cell, cell); ctx.clip();
       ctx.translate(cx, cy);
       drawCover(ctx, got.img, cell, cell);
       ctx.restore();
       URL.revokeObjectURL(got.url);
     }
+    return canvas;
+  }
+  async function refreshCollagePreview(box) {
+    var wrap = box.querySelector('.nt-live');
+    var st = collageSettings(box);
+    var note = box.querySelector('.nt-collage-note');
+    if (!st.files.length) {
+      wrap.style.display = 'none';
+      note.textContent = 'Add 1 photo and repeat it, or add many photos. Settings adjust to your photo count.';
+      return;
+    }
+    note.textContent = st.files.length === 1
+      ? '1 photo selected — set Copies to repeat it in the grid, or choose again to add more photos.'
+      : st.files.length + ' photos selected — choose again to add more, or tap × on a photo to remove it.';
+    wrap.style.display = 'block';
+    box.querySelector('.nt-live-name').textContent =
+      st.files.map(function (f) { return f.name; }).join(', ');
+    try {
+      var made = await drawCollage(box, 240);
+      var cv = box.querySelector('.nt-live-canvas');
+      cv.width = made.width; cv.height = made.height;
+      cv.getContext('2d').drawImage(made, 0, 0);
+      box.querySelector('.nt-live-meta').textContent =
+        st.files.length + ' photo(s) × ' + st.copies + ' copy = ' +
+        st.total + ' tile(s) • ' + st.cols + ' columns × ' +
+        st.rows + ' rows';
+    } catch (e) {
+      box.querySelector('.nt-live-meta').textContent =
+        'Preview could not be made for these photos.';
+    }
+  }
+  function renderCollageThumbs(box) {
+    var wrap = box.querySelector('.nt-thumbs');
+    wrap.innerHTML = '';
+    (box._files || []).forEach(function (f, idx) {
+      var d = document.createElement('div');
+      d.className = 'nt-thumb';
+      var img = document.createElement('img');
+      img.src = URL.createObjectURL(f); img.alt = f.name;
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = '×';
+      b.setAttribute('aria-label', 'Remove ' + f.name);
+      b.addEventListener('click', function () {
+        box._files.splice(idx, 1);
+        autoCollageCols(box);
+        renderCollageThumbs(box);
+        refreshCollagePreview(box);
+      });
+      var cap = document.createElement('div');
+      cap.textContent = (idx + 1) + '. ' + f.name;
+      d.appendChild(img); d.appendChild(b); d.appendChild(cap);
+      wrap.appendChild(d);
+    });
+  }
+  async function toolCollage(box) {
+    if (!box._files || !box._files.length) {
+      throw new Error('Choose at least 1 photo.');
+    }
+    var canvas = await drawCollage(box, 600);
     var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
     offerDownload(blob, 'qgrab-collage.jpg', 'image');
   }
@@ -464,37 +674,399 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
     offerDownload(blob, baseName(file) + '-watermarked.jpg', 'image');
   }
 
+  /* Meme type hisaab (.145 owner order): banda jis type ka
+     meme likhe / select kare, usi hisaab suggestions aati
+     hain. Koi bhi word likhe to us word se custom memes bhi
+     bante hain. Reference picture choose kare to wahi style,
+     text, size aur effect us picture par lagta hai. Sab
+     original QGrab templates hain, kisi ki copy nahi. */
+  var MEME_TYPES = ['All', 'Funny', 'Exam', 'Work', 'Money',
+    'Phone & WiFi', 'Food', 'Sleep', 'Love', 'Sad', 'Angry',
+    'Cricket', 'Party'];
+  var MEME_SUGS = [
+    { name: 'WiFi Panic', types: ['Funny', 'Phone & WiFi'],
+      keys: 'wifi internet net slow signal router online',
+      emoji: '\u{1F602}', top: 'WHEN WIFI STOPS',
+      bottom: 'EVERYONE PANICS', c1: '#f59e0b', c2: '#ef4444' },
+    { name: 'Low Battery', types: ['Funny', 'Phone & WiFi'],
+      keys: 'battery charger phone mobile charge 1%',
+      emoji: '\u{1F4F1}', top: 'BATTERY 1%',
+      bottom: 'CHARGER, WHERE ARE YOU?', c1: '#f97316', c2: '#dc2626' },
+    { name: 'No Signal', types: ['Sad', 'Phone & WiFi'],
+      keys: 'signal network tower call no service village',
+      emoji: '\u{1F61E}', top: 'NO SIGNAL',
+      bottom: 'HELLO? ANYONE THERE?', c1: '#64748b', c2: '#1e3a8a' },
+    { name: 'Sleepy Monday', types: ['Funny', 'Sleep', 'Work'],
+      keys: 'monday morning sleep neend subah office school',
+      emoji: '\u{1F634}', top: 'MONDAY MORNING',
+      bottom: 'STILL SLEEPY', c1: '#38bdf8', c2: '#6366f1' },
+    { name: 'Sleep First', types: ['Sleep', 'Funny'],
+      keys: 'sleep sona neend night raat tired thak',
+      emoji: '\u{1F6CF}\uFE0F', top: 'WORK CAN WAIT',
+      bottom: 'SLEEP FIRST', c1: '#312e81', c2: '#7c3aed' },
+    { name: 'What To Eat', types: ['Funny', 'Food'],
+      keys: 'food khana eat hungry bhook dinner lunch',
+      emoji: '\u{1F914}', top: 'ME THINKING',
+      bottom: 'WHAT TO EAT?', c1: '#34d399', c2: '#0ea5e9' },
+    { name: 'Biryani Day', types: ['Food', 'Party', 'Funny'],
+      keys: 'biryani food khana party dawat friday',
+      emoji: '\u{1F35B}', top: 'BIRYANI IS READY',
+      bottom: 'NO ONE IS LATE TODAY', c1: '#f97316', c2: '#db2777' },
+    { name: 'Tea Time', types: ['Food', 'Work', 'Funny'],
+      keys: 'chai tea cup break office dost',
+      emoji: '\u2615', top: 'ONE CUP OF TEA',
+      bottom: 'THEN WE TALK', c1: '#b45309', c2: '#f59e0b' },
+    { name: 'Exam Night', types: ['Exam', 'Sad'],
+      keys: 'exam paper test study parhai result fail night',
+      emoji: '\u{1F4DA}', top: 'EXAM TOMORROW',
+      bottom: 'BOOK OPEN, BRAIN CLOSED', c1: '#7c3aed', c2: '#312e81' },
+    { name: 'Exam Passed', types: ['Exam', 'Party'],
+      keys: 'exam pass result party khushi success kamyab',
+      emoji: '\u{1F389}', top: 'EXAM PASSED',
+      bottom: 'PARTY TIME!', c1: '#ec4899', c2: '#8b5cf6' },
+    { name: 'Last Minute Study', types: ['Exam', 'Funny'],
+      keys: 'study last minute parhai syllabus revision',
+      emoji: '\u{1F605}', top: 'WHOLE SYLLABUS',
+      bottom: 'ONE NIGHT ONLY', c1: '#0ea5e9', c2: '#22c55e' },
+    { name: 'Salary Day', types: ['Money', 'Party', 'Work'],
+      keys: 'salary tankhwa paisa money pay rich kharcha',
+      emoji: '\u{1F4B8}', top: 'SALARY ARRIVED',
+      bottom: 'RICH FOR ONE DAY', c1: '#16a34a', c2: '#84cc16' },
+    { name: 'Month End', types: ['Money', 'Sad'],
+      keys: 'month end paisa khatam broke budget kharcha',
+      emoji: '\u{1F62D}', top: 'MONTH END',
+      bottom: 'WALLET IS EMPTY', c1: '#475569', c2: '#0f172a' },
+    { name: 'Boss Calling', types: ['Work', 'Funny', 'Angry'],
+      keys: 'boss office work job kaam meeting call',
+      emoji: '\u{1F4DE}', top: 'BOSS IS CALLING',
+      bottom: 'PRETEND TO BE BUSY', c1: '#2563eb', c2: '#7c3aed' },
+    { name: 'Work Done', types: ['Work', 'Party'],
+      keys: 'work done kaam complete office finish holiday',
+      emoji: '\u{1F64C}', top: 'WORK DONE',
+      bottom: 'NOW FULL REST', c1: '#059669', c2: '#0ea5e9' },
+    { name: 'Love Mood', types: ['Love'],
+      keys: 'love pyar dil heart mohabbat crush',
+      emoji: '\u2764\uFE0F', top: 'YOU SMILED',
+      bottom: 'MY DAY IS MADE', c1: '#ec4899', c2: '#f43f5e' },
+    { name: 'Missing You', types: ['Love', 'Sad'],
+      keys: 'miss yaad love sad dil door',
+      emoji: '\u{1F97A}', top: 'MISSING YOU',
+      bottom: 'EVERY SINGLE DAY', c1: '#8b5cf6', c2: '#ec4899' },
+    { name: 'Sad Mood', types: ['Sad'],
+      keys: 'sad dukh udaas cry rona mood off',
+      emoji: '\u{1F622}', top: 'MOOD OFF',
+      bottom: 'PLEASE DO NOT ASK', c1: '#334155', c2: '#64748b' },
+    { name: 'Angry Mood', types: ['Angry', 'Funny'],
+      keys: 'angry gussa naraz mood garam',
+      emoji: '\u{1F621}', top: 'DO NOT TEST ME',
+      bottom: 'I AM ALREADY ANGRY', c1: '#dc2626', c2: '#7f1d1d' },
+    { name: 'Cricket Fever', types: ['Cricket', 'Party'],
+      keys: 'cricket match pakistan six wicket game khel',
+      emoji: '\u{1F3CF}', top: 'LAST OVER',
+      bottom: 'HEART IS RACING', c1: '#16a34a', c2: '#14532d' },
+    { name: 'Match Won', types: ['Cricket', 'Party'],
+      keys: 'cricket win jeet match celebration pakistan',
+      emoji: '\u{1F3C6}', top: 'MATCH WON!',
+      bottom: 'FULL CELEBRATION', c1: '#22c55e', c2: '#f59e0b' },
+    { name: 'Party Mood', types: ['Party', 'Funny'],
+      keys: 'party dance music dost fun maza',
+      emoji: '\u{1F973}', top: 'PARTY MOOD ON',
+      bottom: 'NO SLEEP TONIGHT', c1: '#d946ef', c2: '#6366f1' },
+    { name: 'King Mood', types: ['Funny'],
+      keys: 'king badshah boss attitude style swag',
+      emoji: '\u{1F451}', top: 'KING MOOD',
+      bottom: 'FULL ATTITUDE', c1: '#f59e0b', c2: '#92400e' },
+    { name: 'Rain Day', types: ['Funny', 'Sad'],
+      keys: 'rain barish mausam weather pakora',
+      emoji: '\u{1F327}\uFE0F', top: 'RAIN STARTED',
+      bottom: 'PAKORA TIME', c1: '#38bdf8', c2: '#475569' }
+  ];
+  var MEME_CAPTIONS = {
+    'Funny': [['WHEN IT HAPPENS', 'EVERYONE LAUGHS'],
+      ['ME VS REALITY', 'REALITY WINS'],
+      ['WAIT FOR IT', 'FULL COMEDY']],
+    'Exam': [['EXAM TOMORROW', 'BOOK OPEN, BRAIN CLOSED'],
+      ['RESULT DAY', 'HEART IS RACING'],
+      ['ONE NIGHT ONLY', 'WHOLE SYLLABUS']],
+    'Work': [['BOSS IS CALLING', 'PRETEND TO BE BUSY'],
+      ['WORK DONE', 'NOW FULL REST'],
+      ['MONDAY AGAIN', 'SEND HELP']],
+    'Money': [['SALARY ARRIVED', 'RICH FOR ONE DAY'],
+      ['MONTH END', 'WALLET IS EMPTY'],
+      ['SHOPPING PLAN', 'BUDGET SAID NO']],
+    'Phone & WiFi': [['WHEN WIFI STOPS', 'EVERYONE PANICS'],
+      ['BATTERY 1%', 'CHARGER, WHERE ARE YOU?'],
+      ['NO SIGNAL', 'HELLO? ANYONE THERE?']],
+    'Food': [['WHAT TO EAT?', 'THE BIG QUESTION'],
+      ['BIRYANI IS READY', 'NO ONE IS LATE'],
+      ['ONE CUP OF TEA', 'THEN WE TALK']],
+    'Sleep': [['SLEEP FIRST', 'WORK CAN WAIT'],
+      ['FIVE MORE MINUTES', 'SAID EVERY MORNING'],
+      ['GOOD NIGHT', 'PHONE STILL IN HAND']],
+    'Love': [['YOU SMILED', 'MY DAY IS MADE'],
+      ['MISSING YOU', 'EVERY SINGLE DAY'],
+      ['DIL KI BAAT', 'SIRF TUM SE']],
+    'Sad': [['MOOD OFF', 'PLEASE DO NOT ASK'],
+      ['SMILING OUTSIDE', 'TIRED INSIDE'],
+      ['ONE DAY', 'EVERYTHING WILL BE FINE']],
+    'Angry': [['DO NOT TEST ME', 'I AM ALREADY ANGRY'],
+      ['MOOD GARAM', 'STAY AWAY'],
+      ['LAST WARNING', 'SERIOUSLY']],
+    'Cricket': [['LAST OVER', 'HEART IS RACING'],
+      ['MATCH WON!', 'FULL CELEBRATION'],
+      ['ONE SIX', 'FULL CROWD GOES MAD']],
+    'Party': [['PARTY MOOD ON', 'NO SLEEP TONIGHT'],
+      ['EXAM PASSED', 'PARTY TIME!'],
+      ['DOST JAMAA', 'MAZA SHURU']]
+  };
+  function memeOpts(box) {
+    function val(sel, fallback) {
+      var el = box.querySelector(sel);
+      return el ? el.value : fallback;
+    }
+    return {
+      style: val('.nt-meme-style', 'classic'),
+      size: val('.nt-meme-size', 'auto'),
+      effect: val('.nt-meme-effect', 'none'),
+      color: val('.nt-meme-color', '#ffffff'),
+      textScale: (+val('.nt-meme-textsize', '100') || 100) / 100
+    };
+  }
+  function memeCaption(ctx, w, h, text, y, baseline, color, scale) {
+    if (!text) return;
+    var size = Math.round(w / 10 * (scale || 1));
+    ctx.textAlign = 'center'; ctx.textBaseline = baseline;
+    do {
+      ctx.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif';
+      size -= 4;
+    } while (ctx.measureText(text).width > w * 0.94 && size > 12);
+    ctx.lineWidth = Math.max(2, size / 8);
+    ctx.strokeStyle = (color === '#111827') ? '#ffffff' : '#000000';
+    ctx.fillStyle = color || '#ffffff';
+    ctx.strokeText(text, w / 2, y);
+    ctx.fillText(text, w / 2, y);
+  }
+  function memeBarText(ctx, w, text, centerY, barH, scale) {
+    if (!text) return;
+    var size = Math.round(barH * 0.42 * (scale || 1));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    do {
+      ctx.font = '900 ' + size + 'px Arial, sans-serif';
+      size -= 3;
+    } while (ctx.measureText(text).width > w * 0.92 && size > 11);
+    ctx.fillStyle = '#111827';
+    ctx.fillText(text, w / 2, centerY);
+  }
+  function drawMemeText(canvas, sug, top, bottom, opts) {
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    if (opts.style === 'bottom-bar' || opts.style === 'top-bar') {
+      var barH = Math.round(h * 0.2);
+      var barY = opts.style === 'bottom-bar' ? h - barH : 0;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, barY, w, barH);
+      var barText = opts.style === 'bottom-bar'
+        ? (bottom || top) : (top || bottom);
+      var other = opts.style === 'bottom-bar'
+        ? (bottom ? top : '') : (top ? bottom : '');
+      memeBarText(ctx, w, barText, barY + barH / 2, barH,
+                  opts.textScale);
+      if (other) {
+        memeCaption(ctx, w, h, other,
+          opts.style === 'bottom-bar' ? h * 0.04 : h * 0.96,
+          opts.style === 'bottom-bar' ? 'top' : 'bottom',
+          opts.color, opts.textScale);
+      }
+      return;
+    }
+    if (opts.style === 'bubble' && top) {
+      var bw = w * 0.78, bh = h * 0.2;
+      var bx = (w - bw) / 2, by = h * 0.045, r = Math.min(36, bh / 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(bx + r, by);
+      ctx.arcTo(bx + bw, by, bx + bw, by + bh, r);
+      ctx.arcTo(bx + bw, by + bh, bx, by + bh, r);
+      ctx.arcTo(bx, by + bh, bx, by, r);
+      ctx.arcTo(bx, by, bx + bw, by, r);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.46, by + bh - 2);
+      ctx.lineTo(w * 0.54, by + bh - 2);
+      ctx.lineTo(w * 0.5, by + bh + h * 0.055);
+      ctx.closePath(); ctx.fill();
+      memeBarText(ctx, w, top, by + bh / 2, bh, opts.textScale);
+      memeCaption(ctx, w, h, bottom, h * 0.96, 'bottom',
+                  opts.color, opts.textScale);
+      return;
+    }
+    if (opts.style === 'sticker') {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = Math.round(h * 0.24) + 'px "Segoe UI Emoji", ' +
+        '"Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      ctx.fillText((sug && sug.emoji) || '\u{1F602}',
+                   w * 0.84, h * 0.2);
+    }
+    memeCaption(ctx, w, h, top, h * 0.04, 'top',
+                opts.color, opts.textScale);
+    memeCaption(ctx, w, h, bottom, h * 0.96, 'bottom',
+                opts.color, opts.textScale);
+  }
+  function memeEffectFilter(effect) {
+    return {
+      none: 'none', bw: 'grayscale(1) contrast(1.08)',
+      bright: 'brightness(1.18) saturate(1.15)',
+      warm: 'sepia(.35) saturate(1.25) brightness(1.05)',
+      cool: 'hue-rotate(18deg) saturate(1.15) brightness(1.03)',
+      funny: 'saturate(1.8) contrast(1.12) hue-rotate(-12deg)'
+    }[effect] || 'none';
+  }
+  function memeCanvasSize(opts, img, preview) {
+    var cap = preview ? 640 : 1600;
+    if (opts.size === 'square') {
+      var sq = preview ? 560 : 1080; return [sq, sq];
+    }
+    if (opts.size === 'story') {
+      return preview ? [360, 640] : [1080, 1920];
+    }
+    if (opts.size === 'wide') {
+      return preview ? [640, 360] : [1280, 720];
+    }
+    if (img) {
+      var scale = Math.min(1, cap /
+        Math.max(img.naturalWidth, img.naturalHeight));
+      return [Math.max(2, Math.round(img.naturalWidth * scale)),
+              Math.max(2, Math.round(img.naturalHeight * scale))];
+    }
+    return preview ? [640, 480] : [1080, 810];
+  }
+  function drawMemeScene(canvas, sug, top, bottom, opts) {
+    opts = opts || { style: 'classic', color: '#ffffff',
+                     textScale: 1, effect: 'none' };
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    ctx.filter = memeEffectFilter(opts.effect);
+    var grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, sug.c1); grad.addColorStop(1, sug.c2);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
+    [[0.14, 0.2, 0.16], [0.88, 0.16, 0.12], [0.82, 0.84, 0.18],
+     [0.12, 0.86, 0.1]].forEach(function (c) {
+      ctx.beginPath();
+      ctx.arc(w * c[0], h * c[1], w * c[2], 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = Math.round(h * 0.44) + 'px "Segoe UI Emoji", ' +
+      '"Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(sug.emoji, w / 2, h * 0.52);
+    ctx.filter = 'none';
+    drawMemeText(canvas, sug, top, bottom, opts);
+  }
+  function drawMemeReference(canvas, img, sug, top, bottom, opts) {
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    var scale = Math.max(w / img.naturalWidth,
+                         h / img.naturalHeight);
+    var dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+    ctx.filter = memeEffectFilter(opts.effect);
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    ctx.filter = 'none';
+    drawMemeText(canvas, sug, top, bottom, opts);
+  }
+  function customMemeSugs(word) {
+    var clean = word.trim().replace(/\s+/g, ' ');
+    var up = clean.toUpperCase().slice(0, 42);
+    var variants = [
+      { name: clean + ' Mood', emoji: '\u{1F602}',
+        top: up, bottom: 'FULL MOOD ON',
+        c1: '#f59e0b', c2: '#ef4444' },
+      { name: clean + ' Style', emoji: '\u{1F60E}',
+        top: 'THIS IS ' + up, bottom: 'FULL STYLE',
+        c1: '#3b82f6', c2: '#8b5cf6' },
+      { name: clean + ' King', emoji: '\u{1F451}',
+        top: up, bottom: 'KING MOOD',
+        c1: '#f59e0b', c2: '#92400e' },
+      { name: clean + ' Party', emoji: '\u{1F973}',
+        top: up + ' TIME', bottom: 'PARTY SHURU',
+        c1: '#ec4899', c2: '#6366f1' }
+    ];
+    variants.forEach(function (v) {
+      v.types = ['Custom']; v.keys = clean.toLowerCase();
+    });
+    return variants;
+  }
+  function memeMatches(query) {
+    var q = query.trim().toLowerCase();
+    if (!q) return MEME_SUGS.slice(0, 8);
+    var typeHit = MEME_TYPES.filter(function (t) {
+      return t.toLowerCase() === q;
+    })[0];
+    var hits = MEME_SUGS.filter(function (sug) {
+      if (typeHit) return sug.types.indexOf(typeHit) >= 0;
+      var hay = (sug.name + ' ' + sug.types.join(' ') + ' ' +
+        sug.keys + ' ' + sug.top + ' ' + sug.bottom).toLowerCase();
+      return q.split(/\s+/).every(function (part) {
+        return hay.indexOf(part) >= 0;
+      }) || hay.indexOf(q) >= 0;
+    });
+    /* Jis type/word ka ready meme na mile, usi word se custom
+       memes bana do — banda jo likhe, waisa hi meme mile. */
+    return hits.length ? hits.concat(customMemeSugs(query).slice(0, 2))
+                       : customMemeSugs(query);
+  }
+  function memeCaptionIdeas(query) {
+    var q = query.trim().toLowerCase();
+    var typeHit = MEME_TYPES.filter(function (t) {
+      return t.toLowerCase() === q;
+    })[0];
+    if (typeHit && MEME_CAPTIONS[typeHit]) {
+      return MEME_CAPTIONS[typeHit];
+    }
+    var hits = memeMatches(query);
+    var ideas = hits.slice(0, 3).map(function (sug) {
+      return [sug.top, sug.bottom];
+    });
+    if (q && !typeHit) {
+      var up = query.trim().toUpperCase().slice(0, 42);
+      ideas.push([up, 'FULL MOOD ON']);
+    }
+    return ideas.slice(0, 4);
+  }
+
   async function toolMeme(box) {
-    var file = needFile(box)[0];
     var top = box.querySelector('.nt-top').value.trim().toUpperCase();
     var bottom = box.querySelector('.nt-bottom').value.trim().toUpperCase();
-    if (!top && !bottom) throw new Error('Write top or bottom text first.');
-    var got = await loadImage(file);
-    var img = got.img;
+    var opts = memeOpts(box);
+    var list = box._memeList || MEME_SUGS;
+    var sug = (box._memeSug != null && list[box._memeSug])
+      ? list[box._memeSug] : null;
+    var input = box.querySelector('.nt-file');
+    var file = input.files && input.files[0];
     var canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    var ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    URL.revokeObjectURL(got.url);
-    function memeText(text, y, baseline) {
-      var size = Math.round(canvas.width / 9);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = baseline;
-      do {
-        ctx.font = '900 ' + size + 'px Impact, "Arial Black", sans-serif';
-        size -= 4;
-      } while (ctx.measureText(text).width > canvas.width * 0.94 && size > 14);
-      ctx.lineWidth = Math.max(2, size / 9);
-      ctx.strokeStyle = '#000';
-      ctx.fillStyle = '#fff';
-      ctx.strokeText(text, canvas.width / 2, y);
-      ctx.fillText(text, canvas.width / 2, y);
+    if (file) {
+      if (!top && !bottom && !sug) {
+        throw new Error('Write top or bottom text first.');
+      }
+      var got = await loadImage(file);
+      var dims = memeCanvasSize(opts, got.img, false);
+      canvas.width = dims[0]; canvas.height = dims[1];
+      drawMemeReference(canvas, got.img, sug,
+        top || (sug && sug.top) || '',
+        bottom || (sug && sug.bottom) || '', opts);
+      URL.revokeObjectURL(got.url);
+      var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+      offerDownload(blob, baseName(file) + '-meme.jpg', 'image');
+      return;
     }
-    if (top) memeText(top, canvas.height * 0.03, 'top');
-    if (bottom) memeText(bottom, canvas.height * 0.97, 'bottom');
-    var blob = await canvasBlob(canvas, 'image/jpeg', 0.92);
-    offerDownload(blob, baseName(file) + '-meme.jpg', 'image');
+    if (!sug) sug = list[0] || MEME_SUGS[0];
+    var tdims = memeCanvasSize(opts, null, false);
+    canvas.width = tdims[0]; canvas.height = tdims[1];
+    drawMemeScene(canvas, sug, top || sug.top,
+                  bottom || sug.bottom, opts);
+    var sblob = await canvasBlob(canvas, 'image/jpeg', 0.92);
+    offerDownload(sblob,
+      'qgrab-meme-' + sug.name.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-') + '.jpg', 'image');
   }
 
   /* ---------- PDF tools ---------- */
@@ -822,6 +1394,268 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
                   baseName(file) + '.webm', 'audio');
   }
 
+  /* ---------- live previews (.145 owner order) ----------
+     Har tool jahan setting se result badalta hai, wahan
+     file/setting badalte hi preview live update hota hai. */
+  async function liveImage(box) {
+    var input = box.querySelector('.nt-file');
+    var file = input.files && input.files[0];
+    if (!file) return null;
+    if (box._liveFile === file && box._liveImg) return box._liveImg;
+    var got = await loadImage(file);
+    box._liveFile = file; box._liveImg = got.img;
+    return got.img;
+  }
+  function scaledCanvas(img, maxSide) {
+    var scale = Math.min(1, maxSide /
+      Math.max(img.naturalWidth, img.naturalHeight));
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    return cv;
+  }
+  function showLive(box, name, meta) {
+    var wrap = box.querySelector('.nt-live');
+    if (!wrap) return null;
+    wrap.style.display = 'block';
+    box.querySelector('.nt-live-name').textContent = name || '';
+    if (meta !== undefined) {
+      box.querySelector('.nt-live-meta').textContent = meta;
+    }
+    return wrap;
+  }
+  async function refreshLivePreview(box) {
+    var tool = box.dataset.tool;
+    if (tool === 'photo-collage') return refreshCollagePreview(box);
+    if (tool === 'image-compressor') return;
+    if (tool === 'meme-generator') {
+      var mlist = box._memeList || MEME_SUGS;
+      var msug = (box._memeSug != null && mlist[box._memeSug])
+        ? mlist[box._memeSug] : mlist[0];
+      var mopts = memeOpts(box);
+      var mtop = box.querySelector('.nt-top').value.trim()
+        .toUpperCase() || (msug && msug.top) || '';
+      var mbottom = box.querySelector('.nt-bottom').value.trim()
+        .toUpperCase() || (msug && msug.bottom) || '';
+      var mfileInput = box.querySelector('.nt-file');
+      var mfile = mfileInput.files && mfileInput.files[0];
+      var mcv = box.querySelector('.nt-live-canvas');
+      if (mfile) {
+        var mimg = await liveImage(box);
+        if (!mimg) return;
+        var mdims = memeCanvasSize(mopts, mimg, true);
+        mcv.width = mdims[0]; mcv.height = mdims[1];
+        drawMemeReference(mcv, mimg, msug, mtop, mbottom, mopts);
+        showLive(box, 'Your reference picture: ' + mfile.name,
+          'Style, size, effect aur text live badlo — ' +
+          'download bilkul yahi preview hoga');
+      } else if (msug) {
+        var tdims2 = memeCanvasSize(mopts, null, true);
+        mcv.width = tdims2[0]; mcv.height = tdims2[1];
+        drawMemeScene(mcv, msug, mtop, mbottom, mopts);
+        showLive(box, 'Meme: ' + msug.name,
+          'Type badlo to usi type ke memes aayenge. ' +
+          'Reference picture choose karo to yahi style us par lagega');
+      }
+      return;
+    }
+    var input = box.querySelector('.nt-file');
+    if (tool === 'transcript-downloader') {
+      var url = box.querySelector('.nt-url').value.trim();
+      var m = url.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);
+      var media = box.querySelector('.nt-live-media');
+      if (!m) { box.querySelector('.nt-live').style.display = 'none'; return; }
+      showLive(box, 'Selected video',
+        box.querySelector('.nt-lang').selectedOptions[0].textContent +
+        ' • ' + box.querySelector('.nt-tformat').value.toUpperCase());
+      media.innerHTML = '';
+      var timg = document.createElement('img');
+      timg.src = 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg';
+      timg.alt = 'Selected video thumbnail';
+      media.appendChild(timg);
+      return;
+    }
+    var files = box._files && box._files.length ? box._files
+      : (input && input.files ? Array.from(input.files) : []);
+    if (!files.length) return;
+    var file = files[0];
+    if (tool === 'pdf-tools' || tool === 'pdf-to-jpg') {
+      showLive(box, files.length + ' PDF(s) selected',
+        tool === 'pdf-tools'
+          ? box.querySelector('.nt-mode').selectedOptions[0].textContent +
+            (files.length < 2 &&
+             box.querySelector('.nt-mode').value === 'merge'
+             ? ' — add 1 more PDF to merge' : '')
+          : 'Pages will appear below after Convert.');
+      var list = document.createElement('div');
+      list.className = 'nt-filelist';
+      files.forEach(function (f, idx) {
+        var row = document.createElement('div');
+        var span = document.createElement('span');
+        span.textContent = (idx + 1) + '. ' + f.name +
+          ' (' + fmtKB(f.size) + ')';
+        row.appendChild(span);
+        if (tool === 'pdf-tools') {
+          var b = document.createElement('button');
+          b.type = 'button'; b.textContent = '×';
+          b.addEventListener('click', function () {
+            box._files.splice(idx, 1);
+            refreshLivePreview(box);
+          });
+          row.appendChild(b);
+        }
+        list.appendChild(row);
+      });
+      var pmedia = box.querySelector('.nt-live-media');
+      pmedia.innerHTML = ''; pmedia.appendChild(list);
+      return;
+    }
+    if (tool === 'video-compressor' || tool === 'video-trimmer' ||
+        tool === 'audio-converter') {
+      var isVideo = file.type.indexOf('video') === 0;
+      var meta = fmtKB(file.size);
+      if (tool === 'video-compressor') {
+        meta += ' • output ' +
+          box.querySelector('.nt-vsize').selectedOptions[0].textContent;
+      } else if (tool === 'video-trimmer') {
+        var st0 = parseFloat(box.querySelector('.nt-start').value) || 0;
+        var en0 = parseFloat(box.querySelector('.nt-end').value) || 0;
+        meta += ' • selected part ' + Math.max(0, en0 - st0).toFixed(1) +
+          ' seconds (' + st0 + 's to ' + en0 + 's)';
+      } else {
+        meta += ' • convert to ' +
+          box.querySelector('.nt-aformat').value.toUpperCase();
+      }
+      showLive(box, 'Selected: ' + file.name, meta);
+      var vmedia = box.querySelector('.nt-live-media');
+      if (vmedia.dataset.name !== file.name + file.size) {
+        vmedia.dataset.name = file.name + file.size;
+        vmedia.innerHTML = '';
+        var el = document.createElement(isVideo ? 'video' : 'audio');
+        el.controls = true; el.playsInline = true;
+        el.src = URL.createObjectURL(file);
+        el.addEventListener('loadedmetadata', function () {
+          box.querySelector('.nt-live-meta').textContent =
+            meta + ' • duration ' + Math.round(el.duration) + 's';
+        });
+        vmedia.appendChild(el);
+        box._liveMedia = el;
+      }
+      if (tool === 'video-trimmer' && box._liveMedia) {
+        var startAt = parseFloat(box.querySelector('.nt-start').value) || 0;
+        try { box._liveMedia.currentTime = startAt; } catch (e) {}
+      }
+      return;
+    }
+    /* image tools: processed live preview */
+    var img = await liveImage(box);
+    if (!img) return;
+    var cv = box.querySelector('.nt-live-canvas');
+    var made;
+    if (tool === 'image-converter') {
+      made = scaledCanvas(img, 640);
+      made.getContext('2d').drawImage(img, 0, 0, made.width, made.height);
+      showLive(box, 'Selected: ' + file.name,
+        img.naturalWidth + ' × ' + img.naturalHeight + ' • convert to ' +
+        box.querySelector('.nt-format').selectedOptions[0].textContent);
+    } else if (tool === 'social-image-resizer') {
+      var parts = box.querySelector('.nt-preset').value.split('x');
+      var pw = +parts[0], ph = +parts[1];
+      made = document.createElement('canvas');
+      var sc = Math.min(1, 480 / pw);
+      made.width = Math.round(pw * sc);
+      made.height = Math.round(ph * sc);
+      drawCover(made.getContext('2d'), img, made.width, made.height);
+      showLive(box, 'Selected: ' + file.name,
+        'Output size ' + pw + ' × ' + ph + ' (' +
+        box.querySelector('.nt-preset').selectedOptions[0].textContent + ')');
+    } else if (tool === 'background-remover') {
+      made = scaledCanvas(img, 560);
+      var bctx = made.getContext('2d', { willReadFrequently: true });
+      bctx.drawImage(img, 0, 0, made.width, made.height);
+      var strength = parseInt(box.querySelector('.nt-quality').value, 10);
+      var data = bctx.getImageData(0, 0, made.width, made.height);
+      var px = data.data, w = made.width, h = made.height;
+      var corners = [0, (w - 1) * 4, (h - 1) * w * 4,
+                     ((h - 1) * w + w - 1) * 4];
+      var br = 0, bg = 0, bb = 0;
+      corners.forEach(function (i) {
+        br += px[i]; bg += px[i + 1]; bb += px[i + 2];
+      });
+      br /= 4; bg /= 4; bb /= 4;
+      var tol = strength * 2.2, soft = tol + 40;
+      for (var i = 0; i < px.length; i += 4) {
+        var dr = px[i] - br, dg = px[i + 1] - bg, db = px[i + 2] - bb;
+        var d = Math.sqrt(dr * dr + dg * dg + db * db);
+        if (d <= tol) px[i + 3] = 0;
+        else if (d < soft) px[i + 3] = Math.round(255 * (d - tol) / 40);
+      }
+      bctx.putImageData(data, 0, 0);
+      showLive(box, 'Selected: ' + file.name,
+        'Strength ' + strength + ' — checkered area becomes transparent');
+    } else if (tool === 'watermark-maker') {
+      made = scaledCanvas(img, 640);
+      var wctx = made.getContext('2d');
+      wctx.drawImage(img, 0, 0, made.width, made.height);
+      var text = box.querySelector('.nt-text').value.trim() || 'QGrab';
+      var opacity = parseInt(box.querySelector('.nt-quality').value, 10) / 100;
+      var pos = box.querySelector('.nt-pos').value;
+      var size = Math.max(14, Math.round(made.width / 18));
+      wctx.font = '800 ' + size + 'px Arial, sans-serif';
+      wctx.fillStyle = 'rgba(255,255,255,' + opacity + ')';
+      wctx.strokeStyle = 'rgba(0,0,0,' + (opacity * 0.55) + ')';
+      wctx.lineWidth = Math.max(1, size / 14);
+      var pad = Math.round(size * 0.7);
+      function stamp(x, y, align) {
+        wctx.textAlign = align;
+        wctx.strokeText(text, x, y); wctx.fillText(text, x, y);
+      }
+      if (pos === 'br') stamp(made.width - pad, made.height - pad, 'right');
+      else if (pos === 'bl') stamp(pad, made.height - pad, 'left');
+      else if (pos === 'center') {
+        wctx.save();
+        wctx.translate(made.width / 2, made.height / 2);
+        wctx.rotate(-0.35); stamp(0, size / 3, 'center');
+        wctx.restore();
+      } else {
+        wctx.save(); wctx.rotate(-0.35);
+        var stepX = wctx.measureText(text).width + size * 2.4;
+        for (var yy = -made.height; yy < made.height * 1.6; yy += size * 3.2) {
+          for (var xx = -made.width; xx < made.width * 1.6; xx += stepX) {
+            stamp(xx, yy, 'left');
+          }
+        }
+        wctx.restore();
+      }
+      showLive(box, 'Selected: ' + file.name,
+        '"' + text + '" • opacity ' + Math.round(opacity * 100) + '%');
+    } else if (tool === 'meme-generator') {
+      made = scaledCanvas(img, 640);
+      var mctx = made.getContext('2d');
+      mctx.drawImage(img, 0, 0, made.width, made.height);
+      function memeText(t, y, baseline) {
+        if (!t) return;
+        var sz = Math.round(made.width / 9);
+        mctx.textAlign = 'center'; mctx.textBaseline = baseline;
+        do {
+          mctx.font = '900 ' + sz + 'px Impact, "Arial Black", sans-serif';
+          sz -= 4;
+        } while (mctx.measureText(t).width > made.width * 0.94 && sz > 12);
+        mctx.lineWidth = Math.max(2, sz / 9);
+        mctx.strokeStyle = '#000'; mctx.fillStyle = '#fff';
+        mctx.strokeText(t, made.width / 2, y);
+        mctx.fillText(t, made.width / 2, y);
+      }
+      memeText(box.querySelector('.nt-top').value.trim().toUpperCase(),
+               made.height * 0.03, 'top');
+      memeText(box.querySelector('.nt-bottom').value.trim().toUpperCase(),
+               made.height * 0.97, 'bottom');
+      showLive(box, 'Selected: ' + file.name, 'Meme text preview');
+    } else return;
+    cv.width = made.width; cv.height = made.height;
+    cv.getContext('2d').drawImage(made, 0, 0);
+  }
+
   var handlers = {
     'image-compressor': toolImageCompressor,
     'image-converter': toolImageConverter,
@@ -838,12 +1672,272 @@ html[data-theme="eyecare"] body .nt-sheet .nt-close{background:#efdfba!important
     'audio-converter': toolAudioConverter
   };
 
+
+  /* Suggestions har naye tool mein (.145 owner order):
+     type ke hisaab se ready presets + guide. Tap karne par
+     setting khud lag jati hai aur live preview foran update
+     hota hai. Apni setting bhi chalegi. Meme ki apni ready
+     suggestions upar pehle se hain. */
+  function ntSug(label,set,guide){return{label:label,set:set||{},guide:guide||''};}
+  var NT_SUGS={
+  'image-compressor':[
+    ntSug('WhatsApp Small',{'.nt-quality':'60','.nt-target':'100','.nt-maxw':'1280'},'Photo choose karo — After preview mein size live dikhega.'),
+    ntSug('Balanced',{'.nt-quality':'80','.nt-target':'','.nt-maxw':'1920'},'Quality aur size dono theek.'),
+    ntSug('High Quality',{'.nt-quality':'92','.nt-target':'','.nt-maxw':''},'Sab se saaf photo, size thoda bada.'),
+    ntSug('Website Fast',{'.nt-quality':'70','.nt-target':'150','.nt-maxw':'1600'},'Website ke liye halki photo.')],
+  'image-converter':[
+    ntSug('JPG — Photo',{'.nt-format':'image/jpeg'},'Photo choose karo, preview dekho, Convert dabao.'),
+    ntSug('PNG — Logo',{'.nt-format':'image/png'},'Logo/graphic ke liye PNG best hai.'),
+    ntSug('WebP — Website',{'.nt-format':'image/webp'},'Website ke liye sab se halki file.')],
+  'background-remover':[
+    ntSug('Soft 25',{'.nt-quality':'25'},'Halka background hatana — photo choose karo, checkered hissa transparent hoga.'),
+    ntSug('Normal 40',{'.nt-quality':'40'},'Aam photo ke liye best setting.'),
+    ntSug('Strong 60',{'.nt-quality':'60'},'Ziddi background ke liye.'),
+    ntSug('Extra Strong 80',{'.nt-quality':'80'},'Bohat zyada — kinare check kar lena preview mein.')],
+  'social-image-resizer':[
+    ntSug('Instagram Post',{'.nt-preset':'1080x1080'},'Photo choose karo — size preview live dikhega.'),
+    ntSug('Story / Reel',{'.nt-preset':'1080x1920'},'Full screen vertical size.'),
+    ntSug('YouTube Thumbnail',{'.nt-preset':'1280x720'},'Thumbnail size.'),
+    ntSug('Facebook Post',{'.nt-preset':'1200x630'},'Facebook share size.'),
+    ntSug('Profile Picture',{'.nt-preset':'800x800'},'DP size.')],
+  'photo-collage':[
+    ntSug('Single Photo',{'.nt-copies':'1','.nt-cols':'1','.nt-gap':'0','.nt-bg':'#ffffff'},'Photos add karo — preview har setting par live badlega.'),
+    ntSug('2x2 Grid',{'.nt-copies':'1','.nt-cols':'2','.nt-gap':'12','.nt-bg':'#ffffff'},'4 photos ka grid. Ek photo ho to Copies badha do.'),
+    ntSug('3x3 Grid',{'.nt-copies':'1','.nt-cols':'3','.nt-gap':'10','.nt-bg':'#000000'},'9 photos ka grid, black background.'),
+    ntSug('Repeat 1 Photo x4',{'.nt-copies':'4','.nt-cols':'2','.nt-gap':'12','.nt-bg':'#ec4899'},'Ek hi photo 4 baar grid mein.')],
+  'watermark-maker':[
+    ntSug('QGrab Corner',{'.nt-text':'QGrab','.nt-quality':'45','.nt-pos':'br'},'Photo choose karo — watermark preview live dikhega.'),
+    ntSug('Center Big',{'.nt-text':'QGrab','.nt-quality':'35','.nt-pos':'center'},'Beech mein bada watermark.'),
+    ntSug('All Over',{'.nt-text':'QGrab','.nt-quality':'30','.nt-pos':'tile'},'Poori photo par watermark — copy mushkil.'),
+    ntSug('My Channel',{'.nt-text':'My Channel','.nt-quality':'50','.nt-pos':'bl'},'Text mein apne channel ka naam likh do.')],
+  'pdf-tools':[
+    ntSug('Merge PDFs',{'.nt-mode':'merge'},'2 ya zyada PDF choose karo (dobara choose = add), phir Process dabao.'),
+    ntSug('Split Pages 1-3',{'.nt-mode':'split','.nt-pages-input':'1-3'},'Pehle 3 pages alag niklenge.'),
+    ntSug('Split Page 1,5',{'.nt-mode':'split','.nt-pages-input':'1,5'},'Sirf page 1 aur 5.'),
+    ntSug('Compress PDF',{'.nt-mode':'compress'},'PDF ka size chhota karne ke liye.')],
+  'pdf-to-jpg':[
+    ntSug('Har Page Image',{},'PDF choose karo, Convert dabao — har page JPG banega, neeche download links aayenge.'),
+    ntSug('Document Share',{},'PDF ko photo bana kar WhatsApp par bhejna asaan ho jata hai.'),
+    ntSug('Ek Page Chahiye',{},'Convert ke baad sirf usi page ki image download karo jo chahiye.')],
+  'video-compressor':[
+    ntSug('480p — Small',{'.nt-vsize':'854'},'Video choose karo, preview dekho, Compress dabao. Time video jitna lagega.'),
+    ntSug('360p — Much Smaller',{'.nt-vsize':'640'},'WhatsApp bhejne ke liye halki video.'),
+    ntSug('720p — Balanced',{'.nt-vsize':'1280'},'Quality behtar, size darmiyana.')],
+  'video-trimmer':[
+    ntSug('First 5s',{'.nt-start':'0','.nt-end':'5'},'Video choose karo — Start badalne par preview wahi second par jayega.'),
+    ntSug('15s Clip',{'.nt-start':'0','.nt-end':'15'},'15 second ka clip.'),
+    ntSug('30s Short',{'.nt-start':'0','.nt-end':'30'},'Shorts/Reels ke liye 30s.'),
+    ntSug('Best Part 5-20s',{'.nt-start':'5','.nt-end':'20'},'Beech ka best hissa.')],
+  'transcript-downloader':[
+    ntSug('English TXT',{'.nt-lang':'en','.nt-tformat':'txt'},'YouTube link paste karo — thumbnail preview aayega, phir Download. Video mein captions hona chahiye.'),
+    ntSug('Urdu TXT',{'.nt-lang':'ur','.nt-tformat':'txt'},'Urdu captions wali video ke liye.'),
+    ntSug('English SRT',{'.nt-lang':'en','.nt-tformat':'srt'},'Subtitle file chahiye to SRT.'),
+    ntSug('Hindi SRT',{'.nt-lang':'hi','.nt-tformat':'srt'},'Hindi subtitles file.')],
+  'audio-converter':[
+    ntSug('WAV — Best Quality',{'.nt-aformat':'wav'},'Audio/video choose karo, preview suno, Convert dabao.'),
+    ntSug('WebM — Small Size',{'.nt-aformat':'webm'},'Chhoti file, share karna asaan.')]
+  };
+  function ntAddSuggestions(box){
+    var list=NT_SUGS[box.dataset.tool]; if(!list) return;
+    if(box.querySelector('.nt-sugs')) return;
+    var bar=document.createElement('div'); bar.className='nt-sugs';
+    var head=document.createElement('div'); head.className='nt-sugs-head';
+    head.textContent='💡 Suggestions — tap one, or use your own';
+    var row=document.createElement('div'); row.className='nt-sugs-row';
+    var guide=document.createElement('div'); guide.className='nt-sugs-guide';
+    guide.textContent='Suggestion tap karne par setting khud lag jayegi aur preview live update hoga.';
+    list.forEach(function(sug){
+      var b=document.createElement('button'); b.type='button';
+      b.className='nt-sug'; b.textContent=sug.label;
+      b.addEventListener('click',function(){
+        row.querySelectorAll('.nt-sug').forEach(function(x){x.classList.remove('sel');});
+        b.classList.add('sel');
+        Object.keys(sug.set).forEach(function(sel){
+          var el=box.querySelector(sel); if(!el) return;
+          el.value=sug.set[sel];
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          el.dispatchEvent(new Event('change',{bubbles:true}));
+        });
+        guide.textContent=sug.guide;
+      });
+      row.appendChild(b);
+    });
+    bar.appendChild(head); bar.appendChild(row); bar.appendChild(guide);
+    box.insertBefore(bar,box.firstChild);
+  }
   overlay.querySelectorAll('.nt-tool').forEach(function (box) {
+    ntAddSuggestions(box);
     var range = box.querySelector('.nt-quality');
     var val = box.querySelector('.nt-qval');
     if (range && val) {
       range.addEventListener('input', function () {
         val.textContent = range.value;
+      });
+    }
+    if (box.dataset.tool === 'image-compressor') {
+      var deb = null;
+      var refresh = function () {
+        clearTimeout(deb);
+        deb = setTimeout(function () {
+          refreshCompressorPreview(box);
+        }, 250);
+      };
+      box.querySelector('.nt-file')
+        .addEventListener('change', refresh);
+      box.querySelector('.nt-quality')
+        .addEventListener('input', refresh);
+      box.querySelector('.nt-target')
+        .addEventListener('input', refresh);
+      box.querySelector('.nt-maxw')
+        .addEventListener('input', refresh);
+    }
+    if (box.dataset.tool === 'meme-generator') {
+      var sugWrap = box.querySelector('.nt-meme-sugs');
+      var typeWrap = box.querySelector('.nt-meme-types');
+      var capWrap = box.querySelector('.nt-meme-captions');
+      var typeInput = box.querySelector('.nt-meme-type');
+      var sugLabel = box.querySelector('.nt-meme-suglabel');
+      function selectMeme(idx, fillText) {
+        var list = box._memeList || [];
+        if (!list[idx]) return;
+        box._memeSug = idx;
+        if (fillText) {
+          box.querySelector('.nt-top').value = list[idx].top;
+          box.querySelector('.nt-bottom').value = list[idx].bottom;
+        }
+        sugWrap.querySelectorAll('.nt-meme-sug')
+          .forEach(function (x, i) {
+            x.classList.toggle('sel', i === idx);
+          });
+        refreshLivePreview(box).catch(function () {});
+      }
+      function renderMemeSugs(query, fillText) {
+        var list = memeMatches(query || '');
+        box._memeList = list;
+        sugWrap.innerHTML = '';
+        sugLabel.textContent = query
+          ? 'Memes for "' + query + '" — tap one'
+          : 'Meme suggestions for you — tap one';
+        list.forEach(function (sug, idx) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'nt-meme-sug';
+          var thumb = document.createElement('canvas');
+          thumb.width = 240; thumb.height = 180;
+          drawMemeScene(thumb, sug, sug.top, sug.bottom,
+                        memeOpts(box));
+          b.appendChild(thumb);
+          b.appendChild(document.createTextNode(sug.name));
+          b.addEventListener('click', function () {
+            /* Ready meme tap = reference picture hat jati hai,
+               taake download wahi meme ho jo preview mein hai. */
+            box.querySelector('.nt-file').value = '';
+            box._liveFile = null; box._liveImg = null;
+            selectMeme(idx, true);
+          });
+          sugWrap.appendChild(b);
+        });
+        capWrap.innerHTML = '';
+        memeCaptionIdeas(query || '').forEach(function (pair) {
+          var c = document.createElement('button');
+          c.type = 'button'; c.className = 'nt-meme-chip';
+          c.textContent = pair[0] + ' / ' + pair[1];
+          c.addEventListener('click', function () {
+            box.querySelector('.nt-top').value = pair[0];
+            box.querySelector('.nt-bottom').value = pair[1];
+            refreshLivePreview(box).catch(function () {});
+          });
+          capWrap.appendChild(c);
+        });
+        selectMeme(0, fillText);
+      }
+      MEME_TYPES.forEach(function (typeName) {
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'nt-meme-chip' +
+          (typeName === 'All' ? ' sel' : '');
+        chip.textContent = typeName;
+        chip.addEventListener('click', function () {
+          typeWrap.querySelectorAll('.nt-meme-chip')
+            .forEach(function (x) { x.classList.remove('sel'); });
+          chip.classList.add('sel');
+          typeInput.value = typeName === 'All' ? '' : typeName;
+          renderMemeSugs(typeInput.value, true);
+        });
+        typeWrap.appendChild(chip);
+      });
+      var typeDeb = null;
+      typeInput.addEventListener('input', function () {
+        clearTimeout(typeDeb);
+        typeDeb = setTimeout(function () {
+          typeWrap.querySelectorAll('.nt-meme-chip')
+            .forEach(function (x) {
+              x.classList.toggle('sel',
+                x.textContent.toLowerCase() ===
+                  typeInput.value.trim().toLowerCase() ||
+                (!typeInput.value.trim() &&
+                 x.textContent === 'All'));
+            });
+          renderMemeSugs(typeInput.value.trim(), true);
+        }, 220);
+      });
+      box.querySelector('.nt-meme-textsize')
+        .addEventListener('input', function () {
+          box.querySelector('.nt-meme-textval').textContent =
+            this.value;
+        });
+      box.querySelector('.nt-file')
+        .addEventListener('change', function () {
+          if (this.files && this.files.length) {
+            /* Reference picture: selected meme ka style/text
+               rehta hai, picture apni lag jati hai. */
+            sugWrap.querySelectorAll('.nt-meme-sug')
+              .forEach(function (x) { x.classList.remove('sel'); });
+          }
+        });
+      renderMemeSugs('', true);
+    }
+    if (box.dataset.tool !== 'image-compressor') {
+      var liveDeb = null;
+      var liveRefresh = function () {
+        clearTimeout(liveDeb);
+        liveDeb = setTimeout(function () {
+          refreshLivePreview(box).catch(function () {});
+        }, box.dataset.tool === 'background-remover' ? 350 : 180);
+      };
+      var fileInput = box.querySelector('.nt-file');
+      if (fileInput) {
+        fileInput.addEventListener('change', function () {
+          /* Multiple wale tools mein dobara choose karne par
+             nayi files purani ke saath ADD hoti hain, replace
+             nahi — dusri picture add na hone wala masla khatam. */
+          if (fileInput.multiple) {
+            box._files = box._files || [];
+            Array.from(fileInput.files).forEach(function (f) {
+              var dup = box._files.some(function (x) {
+                return x.name === f.name && x.size === f.size &&
+                  x.lastModified === f.lastModified;
+              });
+              if (!dup) box._files.push(f);
+            });
+            fileInput.value = '';
+            if (box.dataset.tool === 'photo-collage') {
+              autoCollageCols(box);
+              renderCollageThumbs(box);
+            }
+          }
+          liveRefresh();
+        });
+      }
+      box.querySelectorAll('input, select, textarea').forEach(function (el) {
+        if (el === fileInput) return;
+        el.addEventListener('input', function () {
+          if (box.dataset.tool === 'photo-collage' &&
+              el.classList.contains('nt-copies')) autoCollageCols(box);
+          if (el.classList.contains('nt-gap')) {
+            box.querySelector('.nt-gapval').textContent = el.value;
+          }
+          liveRefresh();
+        });
+        el.addEventListener('change', liveRefresh);
       });
     }
     var go = box.querySelector('.nt-go');
