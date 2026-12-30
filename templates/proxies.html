@@ -185,6 +185,17 @@
   .foot-bottom{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;
                text-align:center;font-size:.82rem;line-height:1.65}
 {% include "_extras.html" %}
+
+  /* .146 owner: top section tabs */
+  .px-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 6px}
+  .px-tab{flex:1 1 220px;cursor:pointer;border:2px solid #c7d2fe;background:#fff;color:#1e293b;border-radius:16px;padding:14px 16px;font:inherit;font-weight:800;font-size:16px;text-align:center;box-shadow:0 4px 14px rgba(30,41,59,.08)}
+  .px-tab small{display:block;font-weight:600;font-size:13px;opacity:.75;margin-top:3px}
+  .px-tab.on{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-color:transparent}
+  html[data-theme="night"] .px-tab{background:#1f2430;color:#e5e7eb;border-color:#374151}
+  html[data-theme="night"] .px-tab.on{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}
+  html[data-theme="eyecare"] .px-tab{background:#fff8ea;color:#3f2d12;border-color:#e7c98a}
+  html[data-theme="eyecare"] .px-tab.on{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}
+  .px-panel[hidden]{display:none!important}
 </style>
 <style>
   /* Desktop wide layout (2026-12-25): use the PC window, mobile untouched */
@@ -229,7 +240,13 @@
      time — if one does not connect, simply try the next one. Never use
      a free proxy for banking, passwords or private accounts.</p>
 
-  <section>
+  <div class="px-tabs" role="tablist" aria-label="Proxy sections">
+    <button type="button" class="px-tab on" id="pxTabGeneral" role="tab" aria-selected="true">🌐 HTTP &amp; SOCKS5 Proxies<small>For browsers and apps · {{ general_proxies|length }} proxies</small></button>
+    <button type="button" class="px-tab" id="pxTabTelegram" role="tab" aria-selected="false">✈️ Telegram Proxies<small>MTProto, no VPN needed · {{ proxies|length }} proxies</small></button>
+  </div>
+  <p class="sub" style="text-align:center">Tap a section above — only that section's proxies will show.</p>
+
+  <section class="px-panel" id="pxPanelGeneral">
     <h2>HTTP &amp; SOCKS5 Proxies — for browsers and apps</h2>
     <p class="sub">{{ general_proxies|length }} proxies. Tap <b>Copy</b>,
        then paste the address into your browser or app proxy settings
@@ -249,7 +266,7 @@
     </div>
   </section>
 
-  <section>
+  <section class="px-panel" id="pxPanelTelegram" hidden>
     <h2>Telegram Proxies — MTProto, no VPN needed</h2>
     <p class="sub">Tap <b>Connect in Telegram</b> on any proxy below and
        Telegram opens with the connect prompt — one tap and Telegram
@@ -327,5 +344,9 @@ document.querySelectorAll('.px-connect').forEach(function (a) {
 {% include "_invitejs.html" %}
 {% include "_animjs.html" %}
 {% include "_backnav.html" %}
+
+<script>
+(function(){var g=document.getElementById('pxTabGeneral'),t=document.getElementById('pxTabTelegram'),pg=document.getElementById('pxPanelGeneral'),pt=document.getElementById('pxPanelTelegram');if(!g||!t)return;function show(which){var gen=which==='general';pg.hidden=!gen;pt.hidden=gen;g.classList.toggle('on',gen);t.classList.toggle('on',!gen);g.setAttribute('aria-selected',gen);t.setAttribute('aria-selected',!gen);try{history.replaceState(null,'','#'+which)}catch(e){}}g.addEventListener('click',function(){show('general')});t.addEventListener('click',function(){show('telegram')});if(location.hash==='#telegram')show('telegram');})();
+</script>
 </body>
 </html>
