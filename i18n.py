@@ -9188,6 +9188,42 @@ INSTANT_KEYS = ["nav_home", "nav_how", "nav_faq", "foot_contact", "menu_language
                 "btn_download"] + _INSTANT_KEYS_EXTRA
 
 
+
+# .145 owner order: language sirf header nahi, poori website.
+# Jo tool cards hardcoded English thay un ke keys bhi har language mein.
+_EXTRA_TOOLS = [("reddit", "Reddit"), ("vimeo", "Vimeo"),
+                ("twitch", "Twitch"), ("dailymotion", "Dailymotion")]
+for _key, _name in _EXTRA_TOOLS:
+    EN[f"tool_{_key}_t"] = f"{_name} Video Downloader"
+    EN[f"tool_{_key}_p"] = f"Download public {_name} videos free, with sound where the post has it"
+EN["tool_soundcloud_t"] = "SoundCloud Downloader"
+EN["tool_soundcloud_p"] = "Save public SoundCloud tracks as MP3"
+EN["tool_proxies_t"] = "Proxies"
+EN["tool_proxies_p"] = "Free HTTP, SOCKS5 and Telegram proxies — use anywhere"
+EN["tool_pc_t"] = "QGrab for PC"
+EN["tool_pc_p"] = "IDM-style browser extension for Chrome & Edge"
+for _code in LANG_CODES:
+    if _code == "en":
+        continue
+    _d = TRANSLATIONS.setdefault(_code, {})
+    _yt_t = _d.get("tool_yt_t", EN["tool_yt_t"])
+    _yt_p = _d.get("tool_yt_p", EN["tool_yt_p"])
+    for _key, _name in _EXTRA_TOOLS:
+        _d[f"tool_{_key}_t"] = _yt_t.replace("YouTube", _name)
+        _d[f"tool_{_key}_p"] = _yt_p.replace("YouTube", _name)
+    _d["tool_soundcloud_t"] = _yt_t.replace("YouTube", "SoundCloud")
+    _d["tool_soundcloud_p"] = _d.get("tool_mp3_p", EN["tool_soundcloud_p"])
+    _d["tool_proxies_t"] = EN["tool_proxies_t"]
+    _d["tool_proxies_p"] = EN["tool_proxies_p"]
+    _d["tool_pc_t"] = EN["tool_pc_t"]
+    _d["tool_pc_p"] = EN["tool_pc_p"]
+
+
+def full_strings(code):
+    """Poori website ke strings ek language mein (instant switch)."""
+    return get_strings(code)
+
+
 def instant_strings():
     """{code: {key: text}} for the no-reload language switch."""
     return {code: {k: get_strings(code).get(k, EN.get(k, ""))

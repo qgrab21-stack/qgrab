@@ -8600,7 +8600,19 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-29.144"
+APP_VERSION = "2026-12-30.145"
+
+
+@app.route("/api/lang/<code>", methods=["GET"])
+def api_lang(code):
+    """Poori website ke strings — instant language switch bina reload."""
+    code = (code or "").strip().lower()
+    if not i18n.is_valid(code):
+        return jsonify({"error": "unknown language"}), 404
+    resp = jsonify({"code": code, "en": i18n.full_strings("en"),
+                    "strings": i18n.full_strings(code)})
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 @app.route("/api/version", methods=["GET"])
