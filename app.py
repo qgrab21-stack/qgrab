@@ -6031,6 +6031,83 @@ def api_info():
     })
 
 
+
+@app.route("/api/playlist", methods=["POST"])
+def api_playlist():
+    """Playlist Downloader (.147): playlist link -> video list.
+
+    Flat extraction only (titles/thumbnails/durations, max 50) —
+    downloading each video still goes through the normal
+    /download route, so every existing route/fallback applies.
+    """
+    data = request.get_json(silent=True) or {}
+    url = clean_url(data.get("url", ""))
+    if not url:
+        return jsonify({"error": "Paste a valid playlist link first."}), 400
+    info = None
+    last_err = None
+    for spec in ({}, {"client": "mweb"}):
+        try:
+            opts = _build_opts(spec, extra={
+                "noplaylist": False,
+                "extract_flat": "in_playlist",
+                "playlistend": 50,
+                "skip_download": True,
+            }, url=url)
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+            if info:
+                break
+        except Exception as e:  # noqa: BLE001 - friendly error below
+            last_err = e
+            app.logger.warning("playlist failed for %s: %s", url, e)
+    if not info:
+        _e = str(last_err or "").lower()
+        if any(k in _e for k in ("private", "does not exist",
+                                 "not exist", "unavailable")):
+            return jsonify({"error": "This playlist is private or "
+                            "does not exist. Please use a public "
+                            "playlist link."}), 422
+        return jsonify({"error": "Playlist could not be loaded "
+                        "right now. Please check the link and try "
+                        "again after a few minutes."}), 422
+    entries = []
+    raw = info.get("entries") or []
+    if not raw and info.get("id"):
+        raw = [info]  # single video link bhi chal jaye
+    for e in raw:
+        if not e:
+            continue
+        vid = e.get("id")
+        link = e.get("webpage_url") or e.get("url") or ""
+        if vid and ("youtube" in url or "youtu.be" in url):
+            link = "https://www.youtube.com/watch?v=" + str(vid)
+        if not link.startswith("http"):
+            continue
+        thumb = e.get("thumbnail")
+        if not thumb and e.get("thumbnails"):
+            thumb = e["thumbnails"][-1].get("url")
+        if not thumb and vid and "youtube" in link:
+            thumb = "https://i.ytimg.com/vi/%s/hqdefault.jpg" % vid
+        entries.append({
+            "title": e.get("title") or "Untitled video",
+            "url": link,
+            "duration": e.get("duration"),
+            "thumbnail": thumb,
+        })
+        if len(entries) >= 50:
+            break
+    if not entries:
+        return jsonify({"error": "No videos found in this "
+                        "playlist. Please use a public playlist "
+                        "link."}), 422
+    return jsonify({
+        "title": info.get("title") or "Playlist",
+        "count": len(entries),
+        "entries": entries,
+    })
+
+
 @app.route("/api/search", methods=["GET"])
 def api_search():
     platform = (request.args.get("platform") or "").strip().lower()
@@ -7287,7 +7364,12 @@ SP_AUDIO_SLOW_MAX_ATTEMPTS = 3  # audio: pairs tried after a slow failure
 # pair — but Ant Ling ASR is now the primary route, so this
 # budget only bounds the fallback's worst case: 3 x 75 s instead
 # of 6 x 150 s.)
-SP_DEFAULT_MODEL = "gemini-3.5-flash"  # Dahot-probed fast primary
+SP_DEFAULT_MODEL = "gemini-3.1-flash-lite"  # .148h measured fast primary
+# (2026-12-30 asal test connected Gemini par: purana primary
+# gemini-3.5-flash 11.49s baad HTTP 503 high-demand; 
+# gemini-3.1-flash-lite wahi Urdu script JSON 1.47s mein,
+# gemini-flash-lite-latest 5.67s. Isi liye Lite pehle hai —
+# script/title/assistant/TTS translation sab isi fast route par.)
 # (2026-11-17: Dahot probed this on 2026-11-09 — gemini-3.5-flash
 # answers in ~2 s on v1beta while gemini-3.8-flash HANGS on
 # generateContent. QGrab's chain used to START with the hanging
@@ -7301,9 +7383,12 @@ SP_DEFAULT_MODEL = "gemini-3.5-flash"  # Dahot-probed fast primary
 # primary falls to the model most likely to answer fast instead
 # of walking two more quota-starved Flash models first.
 # thinkingBudget 0 (below) already disables hidden thinking.
-SP_MODEL_CHAIN = ["gemini-3.5-flash", "gemini-3.5-flash-lite",
-                  "gemini-3.6-flash", "gemini-3.7-flash",
-                  "gemini-3.1-flash-lite", "gemini-3.8-flash"]
+SP_MODEL_CHAIN = ["gemini-3.1-flash-lite",
+                  "gemini-flash-lite-latest",
+                  "gemini-3.5-flash-lite",
+                  "gemini-2.5-flash-lite",
+                  "gemini-3.5-flash", "gemini-3.6-flash",
+                  "gemini-3.7-flash", "gemini-3.8-flash"]
 # Attempt policy (see _gemini_call): a failure that comes back in
 # under this many seconds is the quota/error signature and the
 # cascade keeps walking the chain; once a failure is SLOW (a
@@ -7671,7 +7756,7 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
         # fallback carrying thinkingBudget 0, answered 400, and the
         # cascade treated 400 as fatal — AI Tools/Assistant died
         # without ever trying the remaining four models.
-        lite = model.endswith("-flash-lite")
+        lite = "flash-lite" in model
         gen = {
             "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
@@ -7723,8 +7808,10 @@ def _gemini_call(parts, system_instruction, timeout, max_models=None,
                      "x-goog-api-key": api_key})
         failed = False
         try:
+            _attempt_timeout = min(timeout, 12) \
+                if "flash-lite" in model else timeout
             with urllib.request.urlopen(
-                    req, timeout=timeout) as resp:
+                    req, timeout=_attempt_timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             last_error = f"HTTP {e.code}"
@@ -7914,31 +8001,152 @@ def _antling_transcribe_file(path, timeout=None):
     return text.strip() if isinstance(text, str) else ""
 
 
+# ---------------------------------------------------------------------------
+# .154 speed layer (2027-01-01, owner: draqee tools website se
+# connect karo, fast/smooth, lag/issue na ho). Jo routes asal
+# connect ho sakte hain woh code mein lag gaye, key sirf Render
+# Environment mein owner paste karega — key kabhi code/chat mein
+# nahi. Key na ho to purani routes waisi hi chalti hain, koi
+# tool tootta nahi:
+#   GROQ_API_KEY       -> Groq fast chat (Gemini fail ho to
+#                         Ant Ling se pehle, tez jawab)
+#   DEEPL_API_KEY      -> DeepL translation (Urdu samet),
+#                         free routes se pehle race
+#   CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
+#                      -> Workers AI FLUX image (pehle se race
+#                         mein tha, .148f)
+# Saath mein translate + TTS ka chhota in-memory cache: wahi
+# text dobara aaye to foran jawab, server/AI quota bachta hai.
+# ---------------------------------------------------------------------------
+_QGRAB_FAST_CACHE = {}
+_QGRAB_FAST_CACHE_LOCK = threading.Lock()
+
+def _fast_cache_get(key, ttl):
+    with _QGRAB_FAST_CACHE_LOCK:
+        hit = _QGRAB_FAST_CACHE.get(key)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    return None
+
+def _fast_cache_put(key, value):
+    with _QGRAB_FAST_CACHE_LOCK:
+        if len(_QGRAB_FAST_CACHE) > 300:
+            _QGRAB_FAST_CACHE.clear()
+        _QGRAB_FAST_CACHE[key] = (time.time(), value)
+
+def _groq_configured():
+    return bool((os.environ.get("GROQ_API_KEY") or "").strip())
+
+def _groq_chat(system_instruction, user_text, timeout=15):
+    """Groq fast chat route (OpenAI-compatible). Raises
+    _AntLingUnavailable on any failure so callers fall through
+    to the next backup exactly as before."""
+    key = (os.environ.get("GROQ_API_KEY") or "").strip()
+    if not key:
+        raise _AntLingUnavailable("groq not configured")
+    model = (os.environ.get("GROQ_MODEL") or "").strip() \
+        or "llama-3.1-8b-instant"
+    body = json.dumps({
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_instruction or ""},
+            {"role": "user", "content": user_text},
+        ],
+        "temperature": 0.7,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.groq.com/openai/v1/chat/completions",
+        data=body, method="POST",
+        headers={"Content-Type": "application/json",
+                 "Authorization": "Bearer " + key})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout or 15) as resp:
+            data = json.loads(resp.read().decode("utf-8", "ignore"))
+    except Exception as e:
+        raise _AntLingUnavailable("groq " + type(e).__name__) from e
+    try:
+        out = data["choices"][0]["message"]["content"].strip()
+    except Exception:
+        out = ""
+    if not out:
+        raise _AntLingUnavailable("groq empty response")
+    return out, "groq:" + model
+
+def _deepl_configured():
+    return bool((os.environ.get("DEEPL_API_KEY") or "").strip())
+
+def _deepl_translate(text, target_lang):
+    """DeepL API Free route (500k chars/month, Urdu supported).
+    Free-plan keys end in :fx and use the api-free host.
+    Raises on any failure; caller uses the free routes."""
+    key = (os.environ.get("DEEPL_API_KEY") or "").strip()
+    if not key:
+        raise _GeminiUnavailable("deepl not configured")
+    host = ("https://api-free.deepl.com" if key.endswith(":fx")
+            else "https://api.deepl.com")
+    body = urlencode({
+        "text": text,
+        "target_lang": target_lang[:2].upper(),
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        host + "/v2/translate", data=body, method="POST",
+        headers={"Authorization": "DeepL-Auth-Key " + key,
+                 "Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8", "ignore"))
+    out = ((data.get("translations") or [{}])[0].get("text") or "").strip()
+    if not out:
+        raise _GeminiUnavailable("deepl empty response")
+    return out
+
+def _cloudflare_configured():
+    return bool((os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+                and (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip())
+
+
 def _ai_text_call(parts, system_instruction, timeout,
                   slow_max_attempts=None, thinking_budget=None,
                   antling_timeout=None):
-    """One TEXT generation: Ant Ling first when configured, the
-    Gemini cascade as the fallback. Same contract as _gemini_call
+    """One TEXT generation: Gemini FIRST (.148h owner order —
+    connected Gemini website ke har kaam mein fast route hai:
+    script, titles, assistant, TTS translation), Ant Ling sirf
+    fallback jab Gemini cascade fail ho. Same contract as _gemini_call
     — (raw_text, model_used), raising _GeminiUnavailable when
     every route failed — so existing callers and their error
     handling are untouched. A call carrying an inline_data part
     (audio, an image) is not text-eligible and goes straight to
     Gemini, whose cascade is the multimodal route."""
-    if _antling_configured() and not any(
-            isinstance(p, dict) and "inline_data" in p for p in parts):
+    try:
+        return _gemini_call(parts, system_instruction, timeout,
+                            slow_max_attempts=slow_max_attempts,
+                            thinking_budget=thinking_budget)
+    except _GeminiUnavailable:
+        if any(isinstance(p, dict) and "inline_data" in p
+               for p in parts):
+            raise
         user_text = "\n".join(
             p["text"] for p in parts
             if isinstance(p, dict) and isinstance(p.get("text"), str))
-        if user_text.strip():
+        if not user_text.strip():
+            raise
+        # .154: Groq fast route pehle (key ho to), phir Ant Ling.
+        if _groq_configured():
             try:
-                return _antling_chat(system_instruction, user_text,
-                                     timeout=antling_timeout)
-            except _AntLingUnavailable as e:
                 app.logger.warning(
-                    "ant ling failed, falling back to gemini: %s", e)
-    return _gemini_call(parts, system_instruction, timeout,
-                        slow_max_attempts=slow_max_attempts,
-                        thinking_budget=thinking_budget)
+                    "gemini failed, falling back to groq")
+                return _groq_chat(system_instruction, user_text,
+                                  timeout=antling_timeout or 15)
+            except _AntLingUnavailable:
+                pass
+        if not _antling_configured():
+            raise
+        app.logger.warning(
+            "gemini failed, falling back to ant ling")
+        try:
+            return _antling_chat(system_instruction, user_text,
+                                 timeout=antling_timeout)
+        except _AntLingUnavailable:
+            raise _GeminiUnavailable("gemini+groq+antling unavailable")
 
 
 def _sp_transcribe_chunks_parallel(transcribe_one, chunks):
@@ -8600,7 +8808,7 @@ def _sp_quota_snapshot():
 # itself can never be answered from a cache.
 # ---------------------------------------------------------------------------
 
-APP_VERSION = "2026-12-30.146"
+APP_VERSION = "2027-01-01.154"
 
 
 @app.route("/api/lang/<code>", methods=["GET"])
@@ -8863,7 +9071,7 @@ def _ai_cache_put(key, items):
                          key=lambda k: _ai_result_cache[k][0])
             del _ai_result_cache[oldest]
 AI_INPUT_LIMIT = 300          # max topic characters sent to Gemini
-AI_GEMINI_TIMEOUT = 12        # seconds, per model attempt
+AI_GEMINI_TIMEOUT = 8         # seconds, per model attempt (.148h fast lite)
 AI_SLOW_MAX_ATTEMPTS = 4      # pairs tried after a slow failure
 # (2026-12-12 speed pass: 15 s x 6 pairs = ~90 s worst case for
 # the synchronous Assistant/AI-Tools routes. The cascade now
@@ -8975,6 +9183,78 @@ AI_TOOL_PROMPTS = {
         "numbered hooks, item 2 is trending hashtags. Newlines "
         "inside an item are allowed.\n\n"
         + _AI_LANG_RULE + "\n\n" + _AI_JSON_RULE),
+    "paraphrase_simple": (
+        "You rewrite text in simple, clear, fresh words, keeping "
+        "the exact meaning, in the output language instructed. "
+        "Return exactly 3 different rewritten versions, one per "
+        "item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_professional": (
+        "You rewrite text in a professional, polished tone, "
+        "keeping the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_friendly": (
+        "You rewrite text in a warm, friendly tone, keeping the "
+        "exact meaning, in the output language instructed. "
+        "Return exactly 3 different rewritten versions, one per "
+        "item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_short": (
+        "You rewrite text much shorter with the same meaning, in "
+        "the output language instructed. Return exactly 3 "
+        "different short versions, one per item.\n\n"
+        + _AI_JSON_RULE),
+    "paraphrase_detailed": (
+        "You rewrite text with more detail and clarity, keeping "
+        "the meaning, in the output language instructed. Return "
+        "exactly 3 different detailed versions, one per item.\n\n"
+        + _AI_JSON_RULE),
+    "paraphrase_formal": (
+        "You rewrite text in formal and respectful tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_casual": (
+        "You rewrite text in casual and relaxed, like talking to a friend tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_academic": (
+        "You rewrite text in academic essay style with clear structure tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_business": (
+        "You rewrite text in business and office style tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_creative": (
+        "You rewrite text in creative and vivid, like a story tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_persuasive": (
+        "You rewrite text in persuasive selling style that makes people act tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_funny": (
+        "You rewrite text in funny and light-hearted tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_emotional": (
+        "You rewrite text in warm and emotional tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_bullets": (
+        "You rewrite text in bullet points, one point per line starting with • tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_grammar": (
+        "You rewrite text in only fixing grammar, spelling and punctuation, changing as little as possible tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_summarize": (
+        "You rewrite text in a short summary of the main point only tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
+    "paraphrase_expand": (
+        "You rewrite text in expanded with more detail, examples and clarity tone, keeping "
+        "the exact meaning and the output language instructed. Return exactly 3 different rewritten versions, "
+        "one per item.\n\n" + _AI_JSON_RULE),
 }
 
 # How many items of each tool the endpoint returns at most
@@ -8984,7 +9264,14 @@ AI_TOOL_MAX_ITEMS = {"titles": 10, "tags": 20, "hashtags": 20,
                      "channel_names": 12, "keywords": 15,
                      "thumbnail_ideas": 5, "storyboard": 1,
                      "script": 1, "seo": 3, "bio": 2, "reply": 3,
-                     "caption": 1, "hooks": 2}
+                     "caption": 1, "hooks": 2,
+                     **{f"paraphrase_{k}": 3 for k in (
+                         "simple", "professional", "friendly",
+                         "short", "detailed", "formal", "casual",
+                         "academic", "business", "creative",
+                         "persuasive", "funny", "emotional",
+                         "bullets", "grammar", "summarize",
+                         "expand")}}
 
 _ai_daily_lock = threading.Lock()
 _ai_daily = {"date": None, "done": 0, "reserved": 0}
@@ -9113,7 +9400,7 @@ def _ai_parse_items(raw, tool):
             continue
         seen.add(marker)
         out.append(item)
-    return out[:AI_TOOL_MAX_ITEMS[tool]]
+    return out[:AI_TOOL_MAX_ITEMS.get(tool, 3)]
 
 
 
@@ -9344,7 +9631,12 @@ def _ai_fallback_localized(tool, topic, short, keys, phrase, lang):
     (end, shock, full, best, simple, why, miss, must,
      follow, thanks) = _FB_PHRASES[lang]
     core = " ".join(w.title() for w in keys[:2]) or short
-    if tool == "titles":
+    if str(tool).startswith("paraphrase_"):
+        # AI down + selected language: topic itself 3 ways is
+        # wrong-language; return [] so caller uses the local
+        # paraphrase fallback instead of a dead single copy.
+        return []
+    elif tool == "titles":
         return [short, f"{short} — {end}", f"{shock}: {short}",
                 f"{short} | {full}", f"{best}: {short}",
                 f"{short} — {simple}", f"{why}: {short}",
@@ -9411,7 +9703,63 @@ def _ai_fallback_items(tool, topic, lang=""):
             tool, topic, short, keys, phrase, lang)
         if localized:
             return localized
-    if tool == "titles":
+    if str(tool).startswith("paraphrase_"):
+        style = str(tool).split("_", 1)[1]
+        text = topic.strip()
+        syn = [("very", "really"), ("good", "great"),
+               ("big", "large"), ("help", "support"),
+               ("make", "create"), ("get", "receive"),
+               ("show", "present"), ("buy", "purchase"),
+               ("fast", "quick"), ("easy", "simple"),
+               ("happy", "glad"), ("important", "essential"),
+               ("new", "fresh"), ("use", "utilize"),
+               ("start", "begin"), ("hello", "hi")]
+        def _swap(t, pairs):
+            for a, b in pairs:
+                t = re.sub(r"\b" + a + r"\b", b, t, flags=re.I)
+            return t
+        def _cap(t):
+            return t[:1].upper() + t[1:] if t else t
+        def _punct(t):
+            return t if t.endswith((".", "!", "?")) else t + "."
+        v1 = _punct(_cap(_swap(text, syn)))
+        v2 = _punct(_cap(_swap(text, syn[::-1])))
+        if style in ("short", "summarize"):
+            words = re.sub(r"\b(very|really|just|actually|basically)\b",
+                           "", text, flags=re.I)
+            words = " ".join(words.split())
+            items = [_punct(_cap(words)),
+                     _punct(_cap(" ".join(words.split()[:max(5, len(words.split()) * 7 // 10)]))),
+                     _punct(_cap(_swap(words, syn)))]
+        elif style == "bullets":
+            parts = [x.strip() for x in re.split(r"(?<=[.!?])\s+|,\s+", text) if x.strip()]
+            bullets = "\n".join("• " + _cap(x) for x in parts)
+            items = [bullets, "Key points:\n" + bullets,
+                     bullets.replace("•", "-")]
+        elif style == "grammar":
+            g = _cap(re.sub(r"\bi\b", "I", text))
+            g = re.sub(r"\s+([,.!?])", r"\1", g)
+            items = [_punct(g), _punct(_cap(_swap(g, syn))), _punct(g)]
+        elif style in ("detailed", "expand", "academic"):
+            items = [v1 + " This is explained in a clear and complete way so everyone can understand it easily.",
+                     "In detail, " + text[:1].lower() + text[1:] + " Every important point is covered step by step.",
+                     v2 + " With this approach, the result becomes clearer, stronger and more useful."]
+        elif style in ("professional", "formal", "business"):
+            items = [_punct(_cap(_swap(text, [("hello", "Greetings"), ("thanks", "Thank you"), ("get", "receive"), ("buy", "purchase")]))),
+                     "We are pleased to share that " + text[:1].lower() + text[1:].rstrip(".!?") + ".",
+                     v1]
+        elif style in ("friendly", "casual", "funny", "emotional"):
+            emo = " 😄" if style == "funny" else " ❤️" if style == "emotional" else " 😊"
+            items = [_punct(_cap(_swap(text, [("hello", "Hey there")]))) + emo,
+                     "Great news — " + text[:1].lower() + text[1:].rstrip(".!?") + "!" + emo,
+                     v1 + emo]
+        elif style in ("creative", "persuasive"):
+            items = ["Imagine this: " + text[:1].lower() + text[1:],
+                     "Do not miss it — " + text[:1].lower() + text[1:].rstrip(".!?") + "!",
+                     v2]
+        else:
+            items = [v1, v2, _punct(_cap(text))]
+    elif tool == "titles":
         items = [
             short,
             f"{short} — Watch Till The End!",
@@ -9527,6 +9875,26 @@ def _ai_fallback_items(tool, topic, lang=""):
             f"Text: ENDING SHOCK\nColors: dark background, neon yellow text\nLayout: close-up face, red circle on the key detail",
             f"Text: {big}\nColors: white background, bold black and red text\nLayout: one huge subject, clean empty space around it",
         ]
+    if str(tool).startswith("paraphrase_") and lang:
+        # .149c AI down tab bhi selected language: local rewrite
+        # ko selected language mein translate karo; na ho sake to
+        # [] (frontend khud translate karega) — wrong language
+        # kabhi mat do. English select + Urdu text bhi English.
+        _loc = {"en": "en-US", "ur": "ur-PK", "hi": "hi-IN",
+                "ar": "ar-SA", "bn": "bn-BD", "ps": "ps-AF",
+                "fa": "fa-IR", "tr": "tr-TR", "es": "es-ES",
+                "pt": "pt-BR", "fr": "fr-FR", "de": "de-DE",
+                "it": "it-IT", "nl": "nl-NL", "pl": "pl-PL",
+                "ru": "ru-RU", "uk": "uk-UA", "id": "id-ID",
+                "ms": "ms-MY", "vi": "vi-VN", "th": "th-TH",
+                "zh": "zh-CN", "ja": "ja-JP", "ko": "ko-KR",
+                "tl": "tl-PH", "ta": "ta-IN", "te": "te-IN",
+                "sw": "sw-KE", "pa": "pa-IN", "sd": "sd-PK"}
+        try:
+            items = [_tts_translate_free(str(x), _loc.get(lang, lang), None)
+                     for x in items]
+        except Exception:
+            return []
     out, seen = [], set()
     for item in items:
         item = (_ai_clean_item(item, tool)
@@ -9536,7 +9904,7 @@ def _ai_fallback_items(tool, topic, lang=""):
         if item and item.lower() not in seen:
             seen.add(item.lower())
             out.append(item)
-    return out[:AI_TOOL_MAX_ITEMS[tool]]
+    return out[:AI_TOOL_MAX_ITEMS.get(tool, 3)]
 
 
 _AI_SCRIPT_RANGES = {
@@ -9578,7 +9946,7 @@ def _ai_generate(tool, topic, lang=""):
     clean_topic = _ai_topic_clean(topic)
     system = AI_TOOL_PROMPTS[tool]
     name = ""
-    if lang in i18n.LANG_CODES and lang != "en":
+    if lang in i18n.LANG_CODES:
         name = next((x["en_name"] for x in i18n.LANGUAGES
                      if x["code"] == lang), lang)
         rule = (
@@ -9632,7 +10000,7 @@ def api_ai_tools_generate():
     if tool not in AI_TOOL_PROMPTS \
             or not isinstance(topic, str) \
             or not topic.strip() \
-            or len(topic.strip()) > AI_INPUT_LIMIT:
+            or len(topic.strip()) > (2000 if str(tool).startswith("paraphrase_") else AI_INPUT_LIMIT):
         return jsonify({"error": "invalid_request"}), 400
     topic = topic.strip()
     if _ai_topic_clean(topic) == "" :
@@ -9706,8 +10074,18 @@ def api_ai_tools_quota():
 # a sane size for a phone browser.
 # ---------------------------------------------------------------------------
 
-AI_THUMB_IMAGE_MODEL = "gemini-2.5-flash-image"
-AI_THUMB_IMAGE_TIMEOUT = 30        # seconds, per attempt
+AI_THUMB_IMAGE_MODEL = "gemini-3.1-flash-lite-image"
+# .148h: har image model ki quota alag hai. Asal test 2026-12-30:
+# connected key par 3.1-flash-lite-image aur 2.5-flash-image dono
+# HTTP 429 quota (0.75s/0.79s fast fail) — is liye ek model par
+# rukna galat tha. Chain ke sab model try hote hain, phir race ke
+# baqi free services image deti hain. Billing/quota wapas aate hi
+# Gemini pehla fast route khud chalega, code badalna nahi padega.
+AI_IMAGE_MODELS = ["gemini-3.1-flash-lite-image",
+                   "gemini-3.1-flash-image",
+                   "gemini-2.5-flash-image",
+                   "gemini-3-pro-image"]
+AI_THUMB_IMAGE_TIMEOUT = 20        # seconds, per attempt
 AI_THUMB_IMAGE_MAX_BYTES = 2_500_000   # ~2.5 MB payload guard
 AI_THUMB_IMAGE_UA = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -9734,7 +10112,7 @@ def _ai_thumbnail_prompt(topic):
         "logos and no watermarks anywhere in the image.")
 
 
-def _gemini_thumbnail_image(prompt):
+def _gemini_thumbnail_image(prompt, aspect="16:9"):
     """One image from Gemini's image model, trying each
     configured key in rotation order. Returns (mime, bytes);
     raises _GeminiUnavailable when every key failed or no
@@ -9747,13 +10125,18 @@ def _gemini_thumbnail_image(prompt):
         }],
         "generationConfig": {
             "responseModalities": ["TEXT", "IMAGE"],
+            "imageConfig": {"aspectRatio": aspect},
         },
     }
     body = json.dumps(payload).encode("utf-8")
     last_error = None
-    for api_key in _gemini_api_keys():
+    _models = [os.environ.get("GEMINI_IMAGE_MODEL", "").strip()] \
+        if os.environ.get("GEMINI_IMAGE_MODEL", "").strip() \
+        else AI_IMAGE_MODELS
+    for _model in _models:
+     for api_key in _gemini_api_keys():
         req = urllib.request.Request(
-            GEMINI_API_URL.format(model=AI_THUMB_IMAGE_MODEL),
+            GEMINI_API_URL.format(model=_model),
             data=body, method="POST",
             headers={"Content-Type": "application/json",
                      "x-goog-api-key": api_key})
@@ -10118,6 +10501,682 @@ def api_ai_tools_thumbnail_images():
             data.get("input"), _clean, lang),
         "unlimited": True})
 
+
+
+# ---------------------------------------------------------------------------
+# AI Image Generator (.148, fast race .148f): POST /api/ai-image
+# Owner complaint: "busy" error again and again, make it fast,
+# every type of image. Root cause: ONE free service with a
+# 1-image/45s limit was the only real path (Gemini image quota
+# is often exhausted), and its JPEGs can arrive truncated
+# (IncompleteRead) which the old code counted as failure.
+# Now several providers RACE in parallel, staggered so the
+# rate-limited one is only spent when the fast ones fail:
+#   t=0   Pollinations "turbo" model (tested ~5s, separate
+#         limit from the default model) + Gemini image model
+#         + Cloudflare Workers AI FLUX schnell IF configured
+#         (env CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN,
+#         free ~170 images/day, very fast)
+#         + Pollinations default/flux model in parallel
+#   t=20s AI Horde anonymous (free volunteer GPUs, slow queue)
+# First real image wins. Truncated JPEGs are repaired.
+# Same prompt+style+size repeats come from a 1-hour cache
+# instantly; "fresh": true forces a new variation.
+# No fake/local picture: all fail -> honest 502.
+# ---------------------------------------------------------------------------
+_AI_IMAGE_STYLES = {
+    "photo": "photorealistic, natural light, sharp details",
+    "cartoon": "bright 3D cartoon style, cute and colourful",
+    "anime": "beautiful anime illustration style",
+    "poster": "bold poster design, dramatic composition",
+    "logo": "clean simple logo design on a plain background",
+    "wallpaper": "stunning phone wallpaper, rich colours",
+    "cinematic": "cinematic film still, dramatic lighting, moody colours",
+    "watercolor": "soft watercolor painting, gentle colours",
+    "pixel": "retro pixel art, 16-bit game style",
+    "sketch": "detailed pencil sketch drawing, black and white",
+    "product": "professional product photography, studio light, clean background",
+    "food": "delicious food photography, restaurant presentation",
+    "fashion": "fashion photography, stylish outfit, studio pose",
+    "architecture": "beautiful architecture photography, golden hour",
+    "nature": "breathtaking nature photography, vivid colours",
+    "space": "epic space scene, stars and nebula, ultra detailed",
+    "storybook": "children's storybook illustration, warm and friendly",
+    "render3d": "polished 3D render, soft studio lighting",
+}
+_AI_IMAGE_SIZES = {
+    "square": (768, 768, "square 1:1 composition"),
+    "wide": (768, 432, "wide 16:9 composition"),
+    "story": (432, 768, "vertical 9:16 composition"),
+    "portrait": (614, 768, "portrait 4:5 composition"),
+}
+_AI_IMAGE_CACHE = {}
+_AI_IMAGE_CACHE_LOCK = threading.Lock()
+
+
+def _ai_image_valid(mime, raw):
+    if not raw or len(raw) > AI_THUMB_IMAGE_MAX_BYTES:
+        return None
+    magic = raw[:3] == b"\xff\xd8\xff" or \
+        raw[:8] == b"\x89PNG\r\n\x1a\n" or raw[:4] == b"RIFF"
+    if not magic:
+        return None
+    if raw[:3] == b"\xff\xd8\xff" and not raw.endswith(b"\xff\xd9"):
+        raw = raw + b"\xff\xd9"  # repair truncated JPEG
+    if not str(mime).startswith("image/"):
+        mime = "image/jpeg"
+    return (mime, raw)
+
+
+def _ai_image_read(resp):
+    raw = b""
+    while len(raw) <= AI_THUMB_IMAGE_MAX_BYTES:
+        try:
+            chunk = resp.read(65536)
+        except Exception as e:  # IncompleteRead keeps partial
+            raw += getattr(e, "partial", b"") or b""
+            break
+        if not chunk:
+            break
+        raw += chunk
+    return raw
+
+
+def _ai_image_pollinations(model, full, w, h, seed):
+    # .148g asal wajah: urllib chunked JPEG ko IncompleteRead
+    # (0 bytes partial) se gira deta tha — image banti thi,
+    # server parh nahi pata tha, user ko busy/fail milta tha.
+    # requests wahi image poori parhta hai (asal test
+    # 2026-12-30: 200, 768x768 JPEG, 46 KB, 6.8s).
+    import urllib.parse as _up
+    import requests as _rq
+    url = ("https://image.pollinations.ai/prompt/" + _up.quote(full) +
+           f"?width={w}&height={h}&seed={seed}&model={model}")
+    resp = _rq.get(url, headers=AI_THUMB_IMAGE_UA, timeout=60)
+    if resp.status_code != 200:
+        raise RuntimeError("pollinations %s" % resp.status_code)
+    out = _ai_image_valid(
+        resp.headers.get("content-type") or "image/jpeg",
+        resp.content)
+    if out is None:
+        raise RuntimeError("pollinations non-image reply")
+    return out
+
+
+def _ai_image_ovh(full, w, h):
+    # OVHcloud AI Endpoints SDXL: free model, anonymous
+    # 2 requests/minute per IP, no key. Races the others;
+    # if it hangs/fails the race simply ignores it.
+    import requests as _rq
+    size = "%dx%d" % (min(1024, w * 4 // 3), min(1024, h * 4 // 3))
+    resp = _rq.post(
+        "https://oai.endpoints.kepler.ai.cloud.ovh.net"
+        "/v1/images/generations",
+        json={"model": "stable-diffusion-xl-base-v10",
+              "prompt": full, "n": 1, "size": size,
+              "response_format": "b64_json"},
+        headers=AI_THUMB_IMAGE_UA, timeout=55)
+    if resp.status_code != 200:
+        raise RuntimeError("ovh %s" % resp.status_code)
+    data = (resp.json().get("data") or [{}])[0]
+    b64 = data.get("b64_json") or ""
+    if not b64:
+        raise RuntimeError("ovh no image")
+    out = _ai_image_valid("image/png", base64.b64decode(b64))
+    if out is None:
+        raise RuntimeError("ovh non-image reply")
+    return out
+
+
+def _ai_image_cloudflare(full, w, h):
+    acct = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+    token = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
+    if not acct or not token:
+        raise RuntimeError("cloudflare not configured")
+    url = ("https://api.cloudflare.com/client/v4/accounts/" + acct +
+           "/ai/run/@cf/black-forest-labs/flux-1-schnell")
+    body = json.dumps({"prompt": full, "steps": 4,
+                       "width": w, "height": h}).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json",
+                 "Authorization": "Bearer " + token})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        ctype = resp.headers.get_content_type() or ""
+        raw = _ai_image_read(resp)
+    if ctype.startswith("image/"):
+        out = _ai_image_valid(ctype, raw)
+    else:  # JSON with base64 result.image
+        data = json.loads(raw.decode("utf-8", "replace"))
+        b64 = (data.get("result") or {}).get("image") or ""
+        out = _ai_image_valid("image/jpeg",
+                              base64.b64decode(b64)) if b64 else None
+    if out is None:
+        raise RuntimeError("cloudflare non-image reply")
+    return out
+
+
+def _ai_image_horde(full, w, h):
+    # AI Horde anonymous key; size capped by the free tier.
+    hw = max(256, min(576, (w // 64) * 64))
+    hh = max(256, min(576, (h // 64) * 64))
+    body = json.dumps({
+        "prompt": full,
+        "params": {"width": hw, "height": hh, "steps": 8,
+                   "n": 1},
+        "nsfw": False, "censor_nsfw": True, "r2": True,
+    }).encode("utf-8")
+    headers = {"Content-Type": "application/json",
+               "apikey": "0000000000",
+               "Client-Agent": "QGrab:1.0:qgrab",
+               "User-Agent": AI_THUMB_IMAGE_UA["User-Agent"]}
+    import requests as _rq
+    _resp = _rq.post("https://aihorde.net/api/v2/generate/async",
+                     data=body, headers=headers, timeout=30)
+    if _resp.status_code not in (200, 201, 202):
+        raise RuntimeError("horde %s" % _resp.status_code)
+    job = _resp.json()
+    job_id = job.get("id")
+    if not job_id:
+        raise RuntimeError("horde no job id")
+    deadline = time.time() + 80
+    while time.time() < deadline:
+        time.sleep(3)
+        st = _rq.get(
+            "https://aihorde.net/api/v2/generate/status/" + job_id,
+            headers=headers, timeout=30).json()
+        if st.get("faulted"):
+            raise RuntimeError("horde faulted")
+        if st.get("done"):
+            gens = st.get("generations") or []
+            img = (gens[0].get("img") if gens else "") or ""
+            if img.startswith("http"):
+                req = urllib.request.Request(
+                    img, headers=AI_THUMB_IMAGE_UA)
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    raw = _ai_image_read(resp)
+                    mime = resp.headers.get_content_type() \
+                        or "image/jpeg"
+                out = _ai_image_valid(mime, raw)
+            elif img:
+                out = _ai_image_valid("image/webp",
+                                      base64.b64decode(img))
+            else:
+                out = None
+            if out is None:
+                raise RuntimeError("horde non-image reply")
+            return out
+    raise RuntimeError("horde timeout")
+
+
+@app.route("/api/ai-status")
+def api_ai_status():
+    """Gemini website mein laga hai ya nahi — key kabhi nahi
+    dikhta, sirf configured hai ya nahi aur fast model names."""
+    return jsonify({
+        "ok": True,
+        "gemini_configured": bool(_gemini_api_keys()),
+        "gemini_keys": len(_gemini_api_keys()),
+        "text_model": SP_DEFAULT_MODEL,
+        "text_chain": _gemini_models(),
+        "image_models": AI_IMAGE_MODELS,
+        "route": "Gemini first, backups race in parallel",
+        "groq_configured": _groq_configured(),
+        "deepl_configured": _deepl_configured(),
+        "cloudflare_configured": _cloudflare_configured(),
+        "antling_configured": _antling_configured(),
+        "speed_layer": ".154 translate/TTS cache + Groq/DeepL/"
+                       "Cloudflare optional fast routes",
+    })
+
+
+@app.route("/api/ai-image", methods=["POST"])
+def api_ai_image():
+    data = request.get_json(silent=True) or {}
+    prompt = data.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip() \
+            or len(prompt.strip()) > 500:
+        return jsonify({"error": "invalid_request"}), 400
+    prompt = prompt.strip()
+    style = data.get("style") if data.get("style") in _AI_IMAGE_STYLES else "photo"
+    size = data.get("size") if data.get("size") in _AI_IMAGE_SIZES else "square"
+    w, h, comp = _AI_IMAGE_SIZES[size]
+    _aspect = {"square": "1:1", "wide": "16:9",
+               "story": "9:16", "portrait": "4:5"}[size]
+    full = (prompt + ". Style: " + _AI_IMAGE_STYLES[style] +
+            ". " + comp + ". High quality, detailed, no watermark.")
+    cache_key = (prompt.lower(), style, size)
+    if not data.get("fresh"):
+        with _AI_IMAGE_CACHE_LOCK:
+            hit = _AI_IMAGE_CACHE.get(cache_key)
+        if hit and time.time() - hit[0] < 3600:
+            _stats_bump("ai_image_generator")
+            return jsonify({"ok": True, "provider": "cache",
+                            "image": "data:%s;base64,%s" % (
+                                hit[1],
+                                base64.b64encode(hit[2]).decode("ascii"))})
+    _ai_quota_reserve()
+    import random as _rnd
+    seed = _rnd.randint(1, 999999)
+    # Staggered race: (delay_seconds, provider, callable)
+    plan = [
+        (0, "Gemini", lambda: _gemini_thumbnail_image(full, _aspect)),
+        (0, "ovh", lambda: _ai_image_ovh(full, w, h)),
+        (0, "pollinations", lambda: _ai_image_pollinations(
+            "turbo", full, w, h, seed)),
+        (0, "cloudflare", lambda: _ai_image_cloudflare(full, w, h)),
+        (15, "horde", lambda: _ai_image_horde(full, w, h)),
+    ]
+    from concurrent.futures import ThreadPoolExecutor, wait, \
+        FIRST_COMPLETED
+    image = None; provider = ""
+    started = time.time(); deadline = started + 95
+    pending = list(plan); running = {}
+    pool = ThreadPoolExecutor(max_workers=5)
+    try:
+        while image is None and time.time() < deadline:
+            now = time.time() - started
+            still = []
+            for delay, name, fn in pending:
+                if now >= delay:
+                    running[pool.submit(fn)] = name
+                else:
+                    still.append((delay, name, fn))
+            pending = still
+            if not running:
+                if not pending:
+                    break
+                time.sleep(0.5); continue
+            next_delay = min([d for d, _, _ in pending],
+                             default=999)
+            timeout = max(0.5, min(5.0, next_delay - now,
+                                   deadline - time.time()))
+            done, _ = wait(list(running), timeout=timeout,
+                           return_when=FIRST_COMPLETED)
+            for fut in done:
+                name = running.pop(fut)
+                try:
+                    out = fut.result()
+                except Exception as e:
+                    app.logger.warning(
+                        "ai-image: %s failed: %s", name, e)
+                    continue
+                if out:
+                    image, provider = out, name
+                    break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    if image is None:
+        _ai_quota_settle(False)
+        return jsonify({"error": "ai_unavailable",
+                        "retry_after": 15,
+                        "message": "All image services are busy "
+                                   "right now. Please tap Generate "
+                                   "Image again in a few seconds."}), 502
+    mime, raw = image
+    with _AI_IMAGE_CACHE_LOCK:
+        if len(_AI_IMAGE_CACHE) > 30:
+            _AI_IMAGE_CACHE.clear()
+        _AI_IMAGE_CACHE[cache_key] = (time.time(), mime, raw)
+    _ai_quota_settle(True); _stats_bump("ai_image_generator")
+    return jsonify({"ok": True, "provider": provider,
+                    "elapsed_ms": int((time.time() - started) * 1000),
+                    "image": "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode("ascii"))})
+
+
+# ---------------------------------------------------------------------------
+# Text to Speech (.148 fix): POST /api/tts
+# Owner complaint: browser speechSynthesis par Male select karne
+# par bhi female awaz aati thi (device voice par depend tha, pitch
+# wala farq asal male awaz nahi). Ab server-side neural voices:
+# har language ki ASAL alag Male aur Female voice (Microsoft Edge
+# neural voice names, edge-tts). Language select ki ho to text
+# pehle usi language mein TRANSLATE hota hai (Roman Urdu text +
+# English select = English bolega; Spanish text + Urdu select =
+# Urdu bolega). Auto Detect par text ki apni language chalti hai.
+# Translation ya voice fail ho to saaf error — galat language ya
+# galat gender chup chaap kabhi nahi chalega.
+# ---------------------------------------------------------------------------
+_TTS_VOICES = {
+    "en-US": {"male": "en-US-GuyNeural", "female": "en-US-AriaNeural"},
+    "en-GB": {"male": "en-GB-OliverNeural", "female": "en-GB-HollieNeural"},
+    "ur-PK": {"male": "ur-PK-AsadNeural", "female": "ur-PK-UzmaNeural"},
+    "hi-IN": {"male": "hi-IN-MadhurNeural", "female": "hi-IN-SwaraNeural"},
+    "ar-SA": {"male": "ar-SA-HamedNeural", "female": "ar-SA-ZariyahNeural"},
+    "bn-BD": {"male": "bn-BD-PradeepNeural", "female": "bn-BD-NabanitaNeural"},
+    "es-ES": {"male": "es-ES-AlvaroNeural", "female": "es-ES-ElviraNeural"},
+    "fr-FR": {"male": "fr-FR-YvesNeural", "female": "fr-FR-YvetteNeural"},
+    "de-DE": {"male": "de-DE-ChristophNeural", "female": "de-DE-TanjaNeural"},
+    "pt-BR": {"male": "pt-BR-AntonioNeural", "female": "pt-BR-FranciscaNeural"},
+    "id-ID": {"male": "id-ID-ArdiNeural", "female": "id-ID-GadisNeural"},
+    "tr-TR": {"male": "tr-TR-AhmetNeural", "female": "tr-TR-EmelNeural"},
+    "it-IT": {"male": "it-IT-DiegoNeural", "female": "it-IT-IsabellaNeural"},
+    "ru-RU": {"male": "ru-RU-DmitryNeural", "female": "ru-RU-SvetlanaNeural"},
+    "ja-JP": {"male": "ja-JP-KeitaNeural", "female": "ja-JP-NanamiNeural"},
+    "ko-KR": {"male": "ko-KR-InJoonNeural", "female": "ko-KR-SunHiNeural"},
+    "zh-CN": {"male": "zh-CN-YunxiNeural", "female": "zh-CN-XiaoxiaoNeural"},
+    "fa-IR": {"male": "fa-IR-FaridNeural", "female": "fa-IR-DilaraNeural"},
+    "ps-AF": {"male": "ps-AF-GulNawazNeural", "female": "ps-AF-LatifaNeural"},
+    "nl-NL": {"male": "nl-NL-MaartenNeural", "female": "nl-NL-ColetteNeural"},
+    "mr-IN": {"male": "mr-IN-ManoharNeural", "female": "mr-IN-AarohiNeural"},
+    "ta-IN": {"male": "ta-IN-ValluvarNeural", "female": "ta-IN-PallaviNeural"},
+    "te-IN": {"male": "te-IN-MohanNeural", "female": "te-IN-ShrutiNeural"},
+    "th-TH": {"male": "th-TH-NiwatNeural", "female": "th-TH-PremwadeeNeural"},
+    "vi-VN": {"male": "vi-VN-NamMinhNeural", "female": "vi-VN-HoaiMyNeural"},
+    "uk-UA": {"male": "uk-UA-OstapNeural", "female": "uk-UA-PolinaNeural"},
+    "pl-PL": {"male": "pl-PL-MarekNeural", "female": "pl-PL-ZofiaNeural"},
+    "sv-SE": {"male": "sv-SE-MattiasNeural", "female": "sv-SE-SofieNeural"},
+}
+_TTS_LANG_NAMES = {
+    "en-US": "English", "en-GB": "English", "ur-PK": "Urdu",
+    "hi-IN": "Hindi", "ar-SA": "Arabic", "bn-BD": "Bengali",
+    "es-ES": "Spanish", "fr-FR": "French", "de-DE": "German",
+    "pt-BR": "Portuguese", "id-ID": "Indonesian", "tr-TR": "Turkish",
+    "it-IT": "Italian", "ru-RU": "Russian", "ja-JP": "Japanese",
+    "ko-KR": "Korean", "zh-CN": "Chinese", "fa-IR": "Persian",
+    "ps-AF": "Pashto", "nl-NL": "Dutch", "mr-IN": "Marathi",
+    "ta-IN": "Tamil", "te-IN": "Telugu", "th-TH": "Thai",
+    "vi-VN": "Vietnamese", "uk-UA": "Ukrainian", "pl-PL": "Polish",
+    "sv-SE": "Swedish",
+}
+_TTS_ROMAN_URDU = {"hai","hain","mein","mera","meri","aap","aur","nahi",
+    "bhi","kya","yeh","woh","karo","raha","rahi","assalam","alaikum",
+    "shukriya","kaise","kyun","bhai","dost","chahiye","theek","bohat",
+    "kuch","sab","mera","naam","badshah","likh","raha","hun","hoon"}
+
+def _tts_detect_lang(text):
+    if len(re.findall(r"[぀-ヿ]", text)) >= 2: return "ja-JP"
+    if len(re.findall(r"[가-힯]", text)) >= 2: return "ko-KR"
+    if len(re.findall(r"[฀-๿]", text)) >= 2: return "th-TH"
+    if len(re.findall(r"[஀-௿]", text)) >= 2: return "ta-IN"
+    if len(re.findall(r"[ఀ-౿]", text)) >= 2: return "te-IN"
+    if len(re.findall(r"[一-鿿]", text)) >= 2: return "zh-CN"
+    if len(re.findall(r"[Ѐ-ӿ]", text)) >= 2:
+        return "uk-UA" if re.search(r"[іїєґІЇЄҐ]", text) else "ru-RU"
+    if len(re.findall(r"[ऀ-ॿ]", text)) >= 2: return "hi-IN"
+    if len(re.findall(r"[ঀ-৿]", text)) >= 2: return "bn-BD"
+    if len(re.findall(r"[؀-ۿ]", text)) >= 2:
+        if re.search(r"[ټډړږښڼېۍ]", text): return "ps-AF"
+        if re.search(r"[ٹڈڑھہےیں]", text): return "ur-PK"
+        if re.search(r"[پچگژ]", text): return "fa-IR"
+        return "ar-SA"
+    words = re.findall(r"[a-zà-ÿğışçöü]+", text.lower())
+    if sum(1 for w in words if w in _TTS_ROMAN_URDU) >= 2:
+        return "ur-PK"
+    lists = {
+        "es-ES": {"hola","gracias","los","las","una","muy","buenos","dias","favor","como","esta","amigos","bienvenidos","canal","hoy","quiero","para"},
+        "fr-FR": {"bonjour","merci","je","tu","est","les","des","une","vous","avec","pour"},
+        "de-DE": {"und","die","das","ist","ich","nicht","ein","eine","guten","danke","mit"},
+        "pt-BR": {"obrigado","obrigada","voce","nao","muito","bom","dia","para","com","uma"},
+        "id-ID": {"saya","anda","dan","yang","ini","itu","terima","kasih","selamat","untuk"},
+        "tr-TR": {"merhaba","tesekkur","bir","ve","cok","guzel","icin","ile","evet"},
+    }
+    best, score_best = None, 0
+    for lang, vocab in lists.items():
+        score = sum(1 for w in words if w in vocab)
+        if score > score_best: best, score_best = lang, score
+    return best if score_best >= 2 else "en-US"
+
+def _tts_translate_free(text, target_lang, source_lang):
+    """Free translation routes (no key): Google gtx, then MyMemory.
+    Raises on failure. Used when the AI route is busy so the
+    SELECTED language still speaks — never English-only."""
+    tl = target_lang[:2]
+    sl = (source_lang or "auto")[:2]
+    # Roman Urdu/Hindi source: let the service auto-detect.
+    if sl in ("ur", "hi") and not re.search(r"[^\x00-\x7F]", text):
+        sl = "auto"
+    chunks = [text[i:i + 450] for i in range(0, len(text), 450)]
+    out_parts = []
+    for chunk in chunks:
+        done = None
+        # .149d: teen Google routes ek ke baad ek (gtx,
+        # dict-chrome-ex, clients5) — ek busy/block ho to
+        # dusra de; MyMemory sab se aakhir mein (429 aata hai).
+        _g_routes = [
+            ("https://translate.googleapis.com/translate_a/single"
+             "?client=gtx&sl=" + sl + "&tl=" + tl +
+             "&dt=t&q=" + quote(chunk), "gtx"),
+            ("https://translate.googleapis.com/translate_a/single"
+             "?client=dict-chrome-ex&sl=" + sl + "&tl=" + tl +
+             "&dt=t&q=" + quote(chunk), "gtx"),
+            ("https://clients5.google.com/translate_a/t"
+             "?client=dict-chrome-ex&sl=" + sl + "&tl=" + tl +
+             "&q=" + quote(chunk), "clients5"),
+        ]
+        for _url, _kind in _g_routes:
+            if done:
+                break
+            try:
+                req = urllib.request.Request(
+                    _url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=12) as r:
+                    data = json.loads(
+                        r.read().decode("utf-8", "ignore"))
+                if _kind == "clients5":
+                    done = str(data[0][0]).strip() \
+                        if data and data[0] and data[0][0] else None
+                else:
+                    done = "".join(seg[0] for seg in data[0]
+                                   if seg and seg[0]).strip()
+            except Exception:
+                done = None
+        if not done:
+            src = "en" if sl == "auto" else sl
+            url = ("https://api.mymemory.translated.net/get?q=" +
+                   quote(chunk) + "&langpair=" + src + "|" + tl)
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                data = json.loads(r.read().decode("utf-8", "ignore"))
+            done = ((data.get("responseData") or {})
+                    .get("translatedText") or "").strip()
+            if done.upper().startswith("QUERY LENGTH LIMIT") or \
+                    "INVALID" in done.upper()[:40]:
+                done = None
+        if not done:
+            raise _GeminiUnavailable("free translation failed")
+        out_parts.append(done)
+    return " ".join(out_parts).strip()
+
+
+def _tts_translate(text, target_lang, source_lang=None):
+    """Translate into the SELECTED language (native script).
+    AI route first (best for Roman Urdu), free routes after it,
+    so a busy AI never leaves the voice in English."""
+    _ck = ("tr", target_lang, text.strip().lower())
+    _hit = _fast_cache_get(_ck, 3600)
+    if _hit:
+        return _hit
+    # .154: DeepL key ho to pehle wahi (tez + Urdu), fail ho to
+    # neeche wali AI/free routes waisi hi.
+    if _deepl_configured():
+        try:
+            _out = _deepl_translate(text, target_lang)
+            _fast_cache_put(_ck, _out)
+            return _out
+        except Exception:
+            pass
+    name = _TTS_LANG_NAMES[target_lang]
+    system = (
+        "You are a translator. Translate the user's text into "
+        + name + " faithfully, in the native script of " + name +
+        " (Urdu must be Urdu script, Hindi Devanagari, Arabic "
+        "Arabic script, Bengali Bengali script). The input may be "
+        "Roman Urdu, Roman Hindi or any other language. Output "
+        "ONLY the translated text \u2014 no quotes, no explanation, "
+        "no transliteration. Keep names and numbers as they are.")
+    try:
+        raw, _model = _ai_text_call(
+            [{"text": text}], system, timeout=30,
+            slow_max_attempts=SP_TEXT_SLOW_MAX_ATTEMPTS
+            if "SP_TEXT_SLOW_MAX_ATTEMPTS" in globals() else None,
+            thinking_budget=0)
+        out = (raw or "").strip().strip('"').strip()
+        if out.startswith("{"):
+            try:
+                parsed = json.loads(out)
+                if isinstance(parsed, dict):
+                    for key in ("translation", "text", "result"):
+                        if isinstance(parsed.get(key), str) and parsed[key].strip():
+                            out = parsed[key].strip(); break
+            except Exception:
+                pass
+        if out:
+            _fast_cache_put(_ck, out)
+            return out
+        raise _GeminiUnavailable("empty translation")
+    except Exception:
+        _out = _tts_translate_free(text, target_lang, source_lang)
+        _fast_cache_put(_ck, _out)
+        return _out
+
+@app.route("/api/translate", methods=["POST"])
+def api_translate():
+    """Translate text into the SELECTED language (.149d).
+    Body: {"text": ..., "lang": <site language code>}.
+    Gemini first (key server par hai), free routes after —
+    frontend ka direct-browser translation busy/block ho to
+    bhi selected language aati hai. Same-origin call hai,
+    phone/browser mein block nahi hoti."""
+    data = request.get_json(silent=True) or {}
+    text = data.get("text")
+    lang = data.get("lang")
+    if not isinstance(text, str) or not text.strip() \
+            or len(text.strip()) > 2000 \
+            or lang not in i18n.LANG_CODES:
+        return jsonify({"error": "invalid_request"}), 400
+    _loc = {"en": "en-US", "ur": "ur-PK", "hi": "hi-IN",
+            "ar": "ar-SA", "bn": "bn-BD", "ps": "ps-AF",
+            "fa": "fa-IR", "tr": "tr-TR", "es": "es-ES",
+            "pt": "pt-BR", "fr": "fr-FR", "de": "de-DE",
+            "it": "it-IT", "nl": "nl-NL", "pl": "pl-PL",
+            "ru": "ru-RU", "uk": "uk-UA", "id": "id-ID",
+            "ms": "ms-MY", "vi": "vi-VN", "th": "th-TH",
+            "zh": "zh-CN", "ja": "ja-JP", "ko": "ko-KR",
+            "tl": "tl-PH", "ta": "ta-IN", "te": "te-IN",
+            "sw": "sw-KE", "pa": "pa-IN", "sd": "sd-PK"}
+    target = _loc.get(lang, "en-US")
+    # _tts_translate ko _TTS_LANG_NAMES wala target chahiye;
+    # jo locale wahan nahi (ms/tl/pa/sd) un ke liye free
+    # routes seedha — wahan naam ki zaroorat nahi.
+    try:
+        if target in _TTS_LANG_NAMES:
+            out = _tts_translate(text.strip(), target, None)
+        else:
+            out = _tts_translate_free(text.strip(), target, None)
+    except Exception as e:
+        app.logger.warning("api translate failed: %s", e)
+        return jsonify({"error": "translate_unavailable"}), 502
+    if not out or not out.strip():
+        return jsonify({"error": "translate_unavailable"}), 502
+    return jsonify({"ok": True, "lang": lang, "text": out.strip()})
+
+
+@app.route("/api/tts", methods=["POST"])
+def api_tts():
+    data = request.get_json(silent=True) or {}
+    text = data.get("text")
+    if not isinstance(text, str) or not text.strip() \
+            or len(text.strip()) > 1500:
+        return jsonify({"error": "invalid_request",
+                        "message": "Write some text first (up to 1500 characters)."}), 400
+    text = text.strip()
+    gender = data.get("gender")
+    if gender not in ("male", "female"):
+        gender = "female"
+    selected = data.get("language")
+    detected = _tts_detect_lang(text)
+    if selected in _TTS_VOICES:
+        target = selected
+        # Selected language hamesha jeetegi: text dusri language
+        # (ya Roman Urdu) ho to pehle translate, phir bolo.
+        _script = {
+            "ur-PK": r"[؀-ۿ]", "ar-SA": r"[؀-ۿ]",
+            "fa-IR": r"[؀-ۿ]", "ps-AF": r"[؀-ۿ]",
+            "hi-IN": r"[ऀ-ॿ]", "mr-IN": r"[ऀ-ॿ]",
+            "bn-BD": r"[ঀ-৿]", "ta-IN": r"[஀-௿]",
+            "te-IN": r"[ఀ-౿]", "th-TH": r"[฀-๿]",
+            "ja-JP": r"[぀-ヿ一-鿿]", "ko-KR": r"[가-힯]",
+            "zh-CN": r"[一-鿿]", "ru-RU": r"[Ѐ-ӿ]",
+            "uk-UA": r"[Ѐ-ӿ]",
+        }.get(target)
+        needs_translate = (
+            detected[:2] != target[:2]
+            or (_script is not None
+                and not re.search(_script, text)))
+        spoken = text
+        if needs_translate:
+            try:
+                spoken = _tts_translate(text, target, detected)
+            except Exception as e:
+                app.logger.warning("tts translate failed: %s", e)
+                return jsonify({"error": "translate_unavailable",
+                    "message": "Translation is busy right now, so the selected language could not be spoken. Please try again in a little while."}), 502
+    else:
+        target = detected
+        spoken = text
+        # Auto + Roman Urdu: Urdu script mein badal kar bolo,
+        # warna Urdu voice Roman alfaaz galat parhegi.
+        if target == "ur-PK" and not re.search(r"[؀-ۿ]", text):
+            try:
+                spoken = _tts_translate(text, "ur-PK", detected)
+            except Exception:
+                spoken = text
+    voice = _TTS_VOICES[target][gender]
+    try:
+        rate = float(data.get("rate") or 1)
+    except (TypeError, ValueError):
+        rate = 1.0
+    rate = max(0.5, min(2.0, rate))
+    rate_str = "%+d%%" % round((rate - 1) * 100)
+    _tk = ("tts", voice, rate_str, spoken.strip().lower())
+    audio = _fast_cache_get(_tk, 3600)
+    if audio:
+        _stats_bump("text_to_speech")
+        return jsonify({
+            "ok": True,
+            "audio": "data:audio/mpeg;base64," +
+                     base64.b64encode(audio).decode("ascii"),
+            "spoken_text": spoken,
+            "language": target,
+            "language_name": _TTS_LANG_NAMES[target],
+            "gender": gender,
+            "voice": voice,
+            "translated": spoken.strip() != text,
+            "cached": True,
+        })
+    try:
+        import asyncio
+        import edge_tts
+        async def _synth():
+            chunks = []
+            comm = edge_tts.Communicate(spoken, voice, rate=rate_str)
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    chunks.append(chunk["data"])
+            return b"".join(chunks)
+        audio = asyncio.run(asyncio.wait_for(_synth(), timeout=60))
+    except Exception as e:
+        app.logger.warning("tts synth failed (%s): %s", voice, e)
+        return jsonify({"error": "tts_unavailable",
+            "message": "Voice could not be generated right now. Please try again in a little while."}), 502
+    if not audio:
+        return jsonify({"error": "tts_unavailable",
+            "message": "Voice could not be generated right now. Please try again."}), 502
+    _fast_cache_put(_tk, audio)
+    _stats_bump("text_to_speech")
+    return jsonify({
+        "ok": True,
+        "audio": "data:audio/mpeg;base64," +
+                 base64.b64encode(audio).decode("ascii"),
+        "spoken_text": spoken,
+        "language": target,
+        "language_name": _TTS_LANG_NAMES[target],
+        "gender": gender,
+        "voice": voice,
+        "translated": spoken.strip() != text,
+    })
 
 # ---------------------------------------------------------------------------
 # Support Assistant: POST /api/assistant (chat) + POST

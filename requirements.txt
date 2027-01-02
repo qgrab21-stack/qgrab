@@ -5,3 +5,5 @@ psycopg[binary]>=3.2,<4
 Pillow>=10,<12
 bgutil-ytdlp-pot-provider==2.0.2
 PySocks>=1.7,<2
+edge-tts>=7.4.3,<8
+requests>=2.31,<3
