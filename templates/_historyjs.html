@@ -42,6 +42,13 @@
     } catch (e) { return u; }
   }
   function itemKey(it) {
+    /* Tool file rows (TTS MP3 waghera) ka url nahi hota — un ki
+       pehchan file_id / naam+time hai, warna saari MP3 rows ek
+       samajh kar dedupe mein gayab ho jati theen. */
+    if (it && !it.url) {
+      return 'file:' + String(it.file_id ||
+        (String(it.filename || '') + ':' + String(it.ts || '')));
+    }
     return canonUrl(it && it.url) + '|' +
       String((it && it.format_id) || (it && it.format) || '');
   }
@@ -635,6 +642,26 @@
      ek <a download> click hota hai (blob/data/server file), is
      liye ek global capture sab tools ko cover karta hai: Voiceover
      Recorder, thumbnails, subtitles, audio, images, PDFs, sab. */
+  /* Tool file ko seedha History mein record karo (TTS MP3):
+     blob IndexedDB mein, is liye History row par play LEFT aur
+     download RIGHT dono dobara kaam karte hain, Downloads se
+     file delete ho jaye tab bhi. */
+  window.qgrabHistoryRecordFile = function (blob, name, title, kind, platform) {
+    try {
+      var recItem = {filename: name, title: title || name,
+        kind: kind || kindOf(name), platform: platform || 'QGrab Tool',
+        format: (String(name).split('.').pop() || '').toUpperCase()};
+      if (blob && window.indexedDB && blob.size <= 80 * 1024 * 1024) {
+        var fid = 'f' + Date.now() + '-' +
+          Math.random().toString(36).slice(2, 8);
+        return histFilePut(fid, name, blob).then(function () {
+          recItem.file_id = fid; record(recItem); return true;
+        }).catch(function () { record(recItem); return false; });
+      }
+      record(recItem);
+      return Promise.resolve(false);
+    } catch (e) { return Promise.resolve(false); }
+  };
   function captureDownload(a) {
     try {
       if (!a || a.__qgHistSeen) return;
@@ -660,7 +687,7 @@
       var voice = /voiceover|voice/i.test(name);
       var recItem = {filename: name, title: name,
               kind: voice ? 'Voice' : kindOf(name),
-              platform: voice ? 'Voiceover Recorder' : 'QGrab Tool',
+              platform: /tts|text-to-speech/i.test(name) ? 'Text to Speech' : (voice ? 'Voiceover Recorder' : 'QGrab Tool'),
               format: (name.split('.').pop() || '').toUpperCase()};
       if (isBlob && window.fetch && window.indexedDB) {
         /* Blob isi device par save: History se play/download dobara.
